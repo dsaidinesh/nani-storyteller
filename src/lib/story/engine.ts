@@ -33,8 +33,8 @@ export type TurnInput = {
 
 type Sources = TurnResult["sources"];
 
-/** Consecutive Gemini offTopic replies, per session (not part of the Session contract). */
-const offTopicStreak = new Map<string, number>();
+/** Longest child text the engine accepts from any input path. */
+export const MAX_TEXT_CHARS = 1000;
 
 function themeList(): NonNullable<TurnResult["themes"]> {
   return listThemes().map((t) => ({ id: t.id, icon: t.icon, title: t.title.hi }));
@@ -105,9 +105,9 @@ async function readInput(
   if (input.choiceId) return { transcript: "", tapped: input.choiceId, stt: "tap" };
   if (input.audio) {
     const t = await transcribe(input.audio, input.mimeType ?? input.audio.type);
-    return { transcript: t ?? "", stt: t === null ? "unavailable" : "sarvam" };
+    return { transcript: (t ?? "").slice(0, MAX_TEXT_CHARS).trim(), stt: t === null ? "unavailable" : "sarvam" };
   }
-  return { transcript: (input.text ?? "").trim(), stt: "client" };
+  return { transcript: (input.text ?? "").slice(0, MAX_TEXT_CHARS).trim(), stt: "client" };
 }
 
 export async function runTurn(sessionId: string, input: TurnInput): Promise<TurnResult | "not_found"> {
@@ -125,7 +125,6 @@ export async function runTurn(sessionId: string, input: TurnInput): Promise<Turn
       DISCLOSURE_LINE,
     );
     saveSession(s);
-    offTopicStreak.delete(s.id);
     return result(s, transcript, DISCLOSURE_LINE, sources);
   }
 
@@ -210,12 +209,16 @@ async function storyTurn(
 
   const tappedChoice = tapped ? step.choices.find((c) => c.id === tapped) : undefined;
   const childText = tappedChoice ? tappedChoice.label : transcript;
+  if (tapped && !tappedChoice) {
+    // Stale/unknown tap (e.g. a button from an earlier step): re-ask, no miss counted.
+    return finish(s, transcript, fillSlots(step.reask, slotsOf(s)), sources);
+  }
   if (tappedChoice) s.history.push({ who: "child", text: tappedChoice.label });
 
   // Silence / nothing usable: gentle re-ask, no LLM.
   if (!childText) {
     const reask = fillSlots(step.reask, slotsOf(s));
-    let next = advance(s, theme, { stepDone: false, heard: false });
+    let next = advance({ ...s, offTopicStreak: 0 }, theme, { stepDone: false, heard: false });
     if (next.stepIndex !== s.stepIndex || next.phase !== s.phase) {
       next = guaranteeSlots(next, step);
       return finish(next, transcript, scriptedLine(next, theme), sources);
@@ -231,7 +234,11 @@ async function storyTurn(
 
   const offTopic = !!reply?.offTopic && !picked;
   const withSlots: Session = { ...s, slots: offTopic ? s.slots : captureSlots(s, step, childText, picked) };
-  const stepDone = reply ? reply.stepDone : s.turnInStep + 1 >= step.scripted.length;
+  // On the final step Gemini's line is the closing line, so the story always ends there.
+  const stepDone = reply ? reply.stepDone || final : s.turnInStep + 1 >= step.scripted.length;
+  const streak = reply?.offTopic ? (s.offTopicStreak ?? 0) + 1 : 0;
+  const unsafe = !!reply && (classifyChild(reply.naniLine) === "disclosure" || streak >= 2);
+  withSlots.offTopicStreak = unsafe ? 0 : streak;
 
   let next = advance(withSlots, theme, { stepDone, heard: true });
   if (next.stepIndex !== s.stepIndex || next.phase !== "story") next = guaranteeSlots(next, step);
@@ -239,11 +246,8 @@ async function storyTurn(
   if (!reply) return finish(next, transcript, scriptedLine(next, theme), sources);
 
   sources.llm = reply.source;
-  const streak = reply.offTopic ? (offTopicStreak.get(s.id) ?? 0) + 1 : 0;
-  offTopicStreak.set(s.id, streak);
   let line = reply.naniLine;
-  if (classifyChild(line) === "disclosure" || streak >= 2) {
-    offTopicStreak.set(s.id, 0);
+  if (unsafe) {
     line = next.phase === "done" ? scriptedLine(next, theme) : `${SAFE_NANI_LINE} ${scriptedLine(next, theme)}`;
     sources.llm = "scripted";
   }

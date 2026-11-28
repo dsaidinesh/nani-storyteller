@@ -92,6 +92,57 @@ describe("POST /api/turn", () => {
     expect(body.phase).toBe("pickTheme");
   });
 
+  it("declared content-length over the cap -> 413 without parsing", async () => {
+    const id = await newSession();
+    const req = new Request(`${base}/api/turn`, {
+      method: "POST",
+      headers: { "content-type": "multipart/form-data; boundary=x", "content-length": String(11 * 1024 * 1024) },
+      body: "--x--",
+    });
+    const fd = vi.spyOn(req, "formData");
+    const res = await turnPOST(req);
+    expect(res.status).toBe(413);
+    expect(fd).not.toHaveBeenCalled();
+    expect(id).toBeTruthy();
+  });
+
+  it("streamed body over the cap (no content-length) -> 413", async () => {
+    const chunk = new Uint8Array(1024 * 1024);
+    let sent = 0;
+    const body = new ReadableStream<Uint8Array>({
+      pull(c) {
+        if (sent++ >= 20) return c.close(); // 20 MB if fully read
+        c.enqueue(chunk);
+      },
+    });
+    const req = new Request(`${base}/api/turn`, {
+      method: "POST",
+      headers: { "content-type": "multipart/form-data; boundary=x" },
+      body,
+      duplex: "half",
+    } as RequestInit);
+    const res = await turnPOST(req);
+    expect(res.status).toBe(413);
+    expect(sent).toBeLessThan(20); // stopped reading early
+  });
+
+  it("JSON over 16 KB -> 413", async () => {
+    const id = await newSession();
+    const res = await turnPOST(json("/api/turn", { sessionId: id, text: "a".repeat(17 * 1024) }));
+    expect(res.status).toBe(413);
+  });
+
+  it("multipart text is capped at 1000 characters", async () => {
+    const id = await newSession();
+    const fd = new FormData();
+    fd.set("sessionId", id);
+    fd.set("text", "a".repeat(5000));
+    const res = await turnPOST(new Request(`${base}/api/turn`, { method: "POST", body: fd }));
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.transcript.length).toBe(1000);
+  });
+
   it("bad JSON -> 400", async () => {
     const res = await turnPOST(
       new Request(`${base}/api/turn`, { method: "POST", headers: { "content-type": "application/json" }, body: "{" }),

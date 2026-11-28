@@ -44,6 +44,7 @@ export type Session = {
   spokenMs: number;
   flags: { kind: "disclosure"; words: string }[];
   createdAt: number;
+  offTopicStreak?: number; // consecutive Gemini offTopic replies
 };
 
 // ---- LLM

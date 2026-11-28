@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach, onTestFinished } from "vitest";
 
 vi.mock("@/lib/services/gemini", () => ({ naniReply: vi.fn(async () => null) }));
 vi.mock("@/lib/services/sarvam", () => ({
@@ -255,6 +255,51 @@ describe("safety", () => {
     mockReply.mockResolvedValueOnce(gem("अच्छा! पर हाथी का क्या हुआ ना?", { offTopic: true }));
     const r2 = await turn(id, { text: "cricket cricket" });
     expect(r2.naniLine.startsWith(SAFE_NANI_LINE)).toBe(true);
+  });
+});
+
+describe("fix round 1", () => {
+  it("offTopic streak lives on the session and resets after a scripted turn", async () => {
+    const id = await storyStart();
+    mockReply.mockResolvedValueOnce(gem("अच्छा! पर हाथी का क्या हुआ?", { offTopic: true }));
+    await turn(id, { text: "cricket khelna hai" });
+    expect(getSession(id)!.offTopicStreak).toBe(1);
+    // Gemini fails -> scripted turn resets the streak
+    await turn(id, { text: "kuch bhi" });
+    expect(getSession(id)!.offTopicStreak).toBe(0);
+    mockReply.mockResolvedValueOnce(gem("अच्छा! पर बंदर का क्या हुआ?", { offTopic: true }));
+    const r = await turn(id, { text: "cricket phir se" });
+    // only one in a row again, so Gemini's line is kept
+    expect(r.naniLine).toBe("अच्छा! पर बंदर का क्या हुआ?");
+    expect(getSession(id)!.offTopicStreak).toBe(1);
+  });
+
+  it("a stale choiceId re-asks without counting a miss", async () => {
+    const id = await storyStart();
+    const r = await turn(id, { choiceId: "bandar" }); // a friend-step choice while at opening
+    expect(r.stepId).toBe("opening");
+    expect(r.naniLine).toBe(fillSlots(step("opening").reask, {}));
+    expect(getSession(id)!.misses).toBe(0);
+    expect(mockReply).not.toHaveBeenCalled();
+  });
+
+  it("final step ends the story even when Gemini says stepDone:false", async () => {
+    // maxTurns 1 would end it anyway; raise it so only the final-step rule can.
+    const ending = step("ending");
+    const saved = ending.maxTurns;
+    ending.maxTurns = 3;
+    onTestFinished(() => {
+      ending.maxTurns = saved;
+    });
+    const id = await storyStart();
+    for (const text of ["gajju", "bandar", "pul", "patthar", "help", "party"]) await turn(id, { text });
+    expect(getSession(id)!.phase).toBe("story");
+    expect(getSession(id)!.stepIndex).toBe(theme.steps.length - 1);
+    mockReply.mockResolvedValueOnce(gem("और इस तरह कहानी पूरी हुई, शाबाश!", { stepDone: false }));
+    const r = await turn(id, { text: "brave haathi" });
+    expect(r.phase).toBe("done");
+    expect(r.naniLine).toBe("और इस तरह कहानी पूरी हुई, शाबाश!");
+    expect(mockReply.mock.calls.at(-1)![1]).toBe(true);
   });
 });
 

@@ -1,6 +1,42 @@
 import { runTurn, type TurnInput } from "@/lib/story/engine";
 
 const MAX_AUDIO_BYTES = 10 * 1024 * 1024;
+/** Multipart overhead allowance on top of the audio. */
+const MAX_MULTIPART_BYTES = MAX_AUDIO_BYTES + 64 * 1024;
+const MAX_JSON_BYTES = 16 * 1024;
+
+const tooLarge = () => Response.json({ error: "body_too_large" }, { status: 413 });
+
+/**
+ * Reads the body with a hard byte cap, so an oversized request is rejected
+ * without being buffered. A declared content-length over the cap fails fast;
+ * a missing or false one is caught by counting bytes as they stream in.
+ */
+async function readBounded(request: Request, cap: number): Promise<Uint8Array | "too_large"> {
+  const declared = Number(request.headers.get("content-length"));
+  if (Number.isFinite(declared) && declared > cap) return "too_large";
+  if (!request.body) return new Uint8Array();
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > cap) {
+      await reader.cancel().catch(() => {});
+      return "too_large";
+    }
+    chunks.push(value);
+  }
+  const buf = new Uint8Array(total);
+  let off = 0;
+  for (const c of chunks) {
+    buf.set(c, off);
+    off += c.byteLength;
+  }
+  return buf;
+}
 
 const str = (v: unknown) => (typeof v === "string" ? v : undefined);
 const num = (v: unknown) => {
@@ -12,7 +48,9 @@ async function parse(request: Request): Promise<{ sessionId: string; input: Turn
   const type = request.headers.get("content-type") ?? "";
   try {
     if (type.includes("multipart/form-data")) {
-      const fd = await request.formData();
+      const buf = await readBounded(request, MAX_MULTIPART_BYTES);
+      if (buf === "too_large") return tooLarge();
+      const fd = await new Response(buf as BodyInit, { headers: { "content-type": type } }).formData();
       const audio = fd.get("audio");
       const blob = audio instanceof Blob ? audio : undefined;
       if (blob && blob.size > MAX_AUDIO_BYTES) {
@@ -29,12 +67,14 @@ async function parse(request: Request): Promise<{ sessionId: string; input: Turn
         },
       };
     }
-    const body = (await request.json()) as Record<string, unknown>;
+    const buf = await readBounded(request, MAX_JSON_BYTES);
+    if (buf === "too_large") return tooLarge();
+    const body = JSON.parse(new TextDecoder().decode(buf)) as Record<string, unknown>;
     if (!body || typeof body !== "object") return Response.json({ error: "bad_request" }, { status: 400 });
     return {
       sessionId: str(body.sessionId) ?? "",
       input: {
-        text: str(body.text)?.slice(0, 1000),
+        text: str(body.text),
         choiceId: str(body.choiceId) || undefined,
         durationMs: num(body.durationMs),
       },
