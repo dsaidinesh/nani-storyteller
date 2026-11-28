@@ -73,6 +73,17 @@ describe("startSession", () => {
     expect(isRememberedLine(r.naniLine)).toBe(true);
   });
 
+  it("reports llm 'fixed', not a fallback, for engine-owned lines", async () => {
+    const start = startSession();
+    expect(start.sources.llm).toBe("fixed");
+    const reask = await turn(start.sessionId, { text: "" });
+    expect(reask.sources.llm).toBe("fixed");
+    const themes = await turn(start.sessionId, { text: "Aarav" });
+    expect(themes.sources.llm).toBe("fixed");
+    const opening = await turn(start.sessionId, { choiceId: "elephant-river" });
+    expect(opening.sources.llm).toBe("fixed");
+  });
+
   it("ttsUrl is set when the Sarvam key exists", () => {
     process.env.SARVAM_API_KEY = "k";
     const r = startSession();
