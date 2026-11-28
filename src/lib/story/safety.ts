@@ -9,9 +9,18 @@
  * animals ("monkey ne crocodile ko maara") does not trigger it.
  */
 
-export const DISCLOSURE_LINE =
-  "यह बात बहुत ज़रूरी है, बेटा। किसी बड़े को, जिस पर तुम भरोसा करते हो, ज़रूर बताना। नानी तुम्हारे साथ है।";
-export const SAFE_NANI_LINE = "चलो, कहानी में आगे देखते हैं क्या हुआ?";
+import type { Localized } from "@/lib/types";
+
+/** What Nani says when a child may be disclosing harm; she then ends the story gently. */
+export const DISCLOSURE_LINE: Localized = {
+  en: "Thank you for telling me, my dear. This is very important. Please tell a grown-up you trust. Nani is with you.",
+  hi: "यह बात बहुत ज़रूरी है, बेटा। किसी बड़े को, जिस पर तुम भरोसा करते हो, ज़रूर बताना। नानी तुम्हारे साथ है।",
+};
+/** Said instead of a Gemini line that failed the safety check, before the scripted telling. */
+export const SAFE_NANI_LINE: Localized = {
+  en: "Let us see what happens next in our story.",
+  hi: "चलो, कहानी में आगे देखते हैं क्या हुआ।",
+};
 
 // A "word" boundary that also works next to Devanagari (\b does not).
 const L = String.raw`(?<![\p{L}\p{M}])`;

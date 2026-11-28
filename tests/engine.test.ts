@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach, onTestFinished } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 vi.mock("@/lib/services/gemini", () => ({ naniReply: vi.fn(async () => null) }));
 vi.mock("@/lib/services/sarvam", () => ({
@@ -9,60 +9,53 @@ vi.mock("@/lib/services/sarvam", () => ({
 
 import { naniReply } from "@/lib/services/gemini";
 import { transcribe } from "@/lib/services/sarvam";
-import {
-  startSession,
-  runTurn,
-  getRecap,
-  NAME_QUESTION,
-  NAME_REASK,
-  THEME_REASK,
-} from "@/lib/story/engine";
+import { startSession, runTurn, getRecap, NAME_QUESTION, LINES, CONTINUE_CHOICE } from "@/lib/story/engine";
 import { openSession } from "@/lib/story/session";
-import { getTheme } from "@/lib/themes";
+import { chunkAt, chunkText, getStory, listStories } from "@/lib/stories";
 import { fillSlots } from "@/lib/story/text";
-import { englishWordsUsed } from "@/lib/story/english";
 import { DISCLOSURE_LINE, SAFE_NANI_LINE } from "@/lib/story/safety";
-import { signLine, verifyLine } from "@/lib/story/voiced";
-import type { TurnResult } from "@/lib/types";
+import { unpackLine, verifyLine } from "@/lib/story/voiced";
+import type { Narration, TurnResult } from "@/lib/types";
 
 const mockReply = vi.mocked(naniReply);
 const mockStt = vi.mocked(transcribe);
-const theme = getTheme("elephant-river")!;
-const step = (id: string) => theme.steps.find((s) => s.id === id)!;
+const crow = getStory("clever-crow")!;
 
-const gem = (naniLine: string, over: Partial<{ stepDone: boolean; offTopic: boolean; choice: string }> = {}) => ({
-  naniLine,
-  stepDone: false,
+const gem = (over: Partial<Narration> = {}): Narration => ({
+  reaction: "Wonderful thinking!",
+  childAskedQuestion: false,
+  understood: true,
   offTopic: false,
-  source: "gemini" as const,
+  telling: "Gemini retold this part. What next?",
+  source: "gemini",
   ...over,
 });
 
 /** A client's view of one story: it holds the newest sealed token, like useNani does. */
-type Story = { token: string };
+type Play = { token: string };
 
-function begin(): Story {
+function begin(): Play {
   return { token: startSession().sessionToken };
 }
 
-async function turn(story: Story, input: Parameters<typeof runTurn>[1]): Promise<TurnResult> {
-  const r = await runTurn(story.token, input);
+async function turn(p: Play, input: Parameters<typeof runTurn>[1]): Promise<TurnResult> {
+  const r = await runTurn(p.token, input);
   if (r === "not_found") throw new Error("not_found");
-  story.token = r.sessionToken;
+  p.token = r.sessionToken;
   return r;
 }
 
-/** The session inside the story's current token. */
-function getSession(story: Story) {
-  return openSession(story.token);
-}
+const session = (p: Play) => openSession(p.token)!;
 
-/** Fresh session already in the story phase at the opening step. */
-async function storyStart(): Promise<Story> {
-  const sessionId = begin();
-  await turn(sessionId, { text: "मेरा नाम Aarav है" });
-  await turn(sessionId, { choiceId: "elephant-river" });
-  return sessionId;
+/** Stored text of the chunk starting at segment `i`, as Nani tells it. */
+const stored = (i: number, key: "en" | "hi" = "en", name = "Aarav") => chunkText(crow, chunkAt(crow, i)!, key, name);
+
+/** In the clever-crow story, past the name and the pick (first chunk told, its pause open). */
+async function crowStart(name = "My name is Aarav"): Promise<{ p: Play; first: TurnResult }> {
+  const p = begin();
+  await turn(p, { text: name });
+  const first = await turn(p, { choiceId: "clever-crow" });
+  return { p, first };
 }
 
 beforeEach(() => {
@@ -77,378 +70,337 @@ afterEach(() => {
 });
 
 describe("startSession", () => {
-  it("starts in name with the name question and no choices", () => {
+  it("starts in English in the name phase with no choices", () => {
     const r = startSession();
     expect(r.phase).toBe("name");
+    expect(r.lang).toBe("en");
     expect(r.naniLine).toBe(NAME_QUESTION);
+    expect(NAME_QUESTION).toBe("Hello, my little one! I am your Nani. What is your name?");
     expect(r.choices).toEqual([]);
+    expect(r.stories).toBeUndefined();
+    expect(r.sources).toEqual({ stt: "none", llm: "fixed" });
     expect(r.ttsUrl).toBeNull();
-    expect(openSession(r.sessionToken)?.phase).toBe("name");
   });
 
-  it("reports llm 'fixed', not a fallback, for engine-owned lines", async () => {
-    const start = startSession();
-    expect(start.sources.llm).toBe("fixed");
-    const story = { token: start.sessionToken };
-    const reask = await turn(story, { text: "" });
-    expect(reask.sources.llm).toBe("fixed");
-    const themes = await turn(story, { text: "Aarav" });
-    expect(themes.sources.llm).toBe("fixed");
-    const opening = await turn(story, { choiceId: "elephant-river" });
-    expect(opening.sources.llm).toBe("fixed");
-  });
-
-  it("ttsUrl is set when the Sarvam key exists", () => {
+  it("ttsUrl is signed for the line and its language when the Sarvam key exists", () => {
     process.env.SARVAM_API_KEY = "k";
-    vi.useFakeTimers({ now: 1_000_000 });
-    try {
-      const r = startSession();
-      const exp = 1_000_000 + 60 * 60 * 1000;
-      expect(r.ttsUrl).toBe(
-        `/api/tts?text=${encodeURIComponent(NAME_QUESTION)}&exp=${exp}&sig=${signLine(NAME_QUESTION, exp)}`,
-      );
-      const q = new URL(r.ttsUrl!, "http://x").searchParams;
-      expect(verifyLine(NAME_QUESTION, q.get("sig"), q.get("exp"))).toBe(true);
-    } finally {
-      vi.useRealTimers();
-    }
+    const r = startSession();
+    const u = new URL(r.ttsUrl!, "http://x");
+    expect(u.searchParams.get("lang")).toBe("en");
+    expect(unpackLine(u.searchParams.get("z"))).toBe(NAME_QUESTION);
+    expect(verifyLine(NAME_QUESTION, "en", u.searchParams.get("sig"), u.searchParams.get("exp"))).toBe(true);
+    expect(verifyLine(NAME_QUESTION, "hi", u.searchParams.get("sig"), u.searchParams.get("exp"))).toBe(false);
   });
 });
 
-describe("name phase", () => {
-  it("captures the name and moves to pickTheme with themes", async () => {
-    const sessionId = begin();
-    const r = await turn(sessionId, { text: "मेरा नाम Aarav है" });
-    expect(getSession(sessionId)!.childName).toBe("Aarav");
-    expect(r.phase).toBe("pickTheme");
-    expect(r.naniLine).toContain("Aarav");
-    expect(r.themes?.length).toBe(5);
-    expect(r.themes?.[0]).toEqual({ id: "elephant-river", icon: "🐘", title: theme.title.hi });
-    expect(mockReply).not.toHaveBeenCalled();
+describe("name and story pick", () => {
+  it.each(["My name is Aarav", "I am Aarav", "I'm Aarav", "Aarav"])("%s -> pickStory in English", async (said) => {
+    const p = begin();
+    const r = await turn(p, { text: said });
+    expect(r.phase).toBe("pickStory");
+    expect(r.lang).toBe("en");
+    expect(session(p).childName).toBe("Aarav");
+    expect(r.naniLine).toMatch(/^What a lovely name, Aarav! Which story shall Nani tell you tonight\?/);
+    for (const s of listStories()) expect(r.naniLine).toContain(s.title.en);
+    expect(r.stories).toEqual(listStories().map((s) => ({ id: s.id, icon: s.icon, title: s.title.en })));
+    expect(r.sources.llm).toBe("fixed");
   });
 
-  it("empty text re-asks and stays in name", async () => {
-    const sessionId = begin();
-    const r = await turn(sessionId, { text: "" });
+  it("a Hindi answer switches Nani to Hindi; the story cards stay English", async () => {
+    const p = begin();
+    const r = await turn(p, { text: "मेरा नाम आरव है" });
+    expect(r.lang).toBe("hi");
+    expect(r.naniLine).toContain("वाह आरव");
+    expect(r.naniLine).toContain("चतुर कौआ");
+    expect(r.stories!.map((s) => s.title)).toContain("The Clever Crow");
+  });
+
+  it("empty text re-asks the name and stays in English", async () => {
+    const p = begin();
+    const r = await turn(p, { text: "" });
     expect(r.phase).toBe("name");
-    expect(r.naniLine).toBe(NAME_REASK);
+    expect(r.naniLine).toBe(LINES.nameReask.en);
+  });
+
+  it("a story card tap starts the story: welcome + first chunk + its pause question", async () => {
+    const { p, first } = await crowStart();
+    expect(first.phase).toBe("story");
+    expect(first.segmentId).toBe("s2");
+    expect(first.naniLine).toBe(`${fillSlots(LINES.picked.en, { title: "The Clever Crow", childName: "Aarav" })} ${stored(0)}`);
+    expect(first.naniLine.endsWith("What do you think is inside the pot?")).toBe(true);
+    expect(first.choices).toEqual([
+      { id: "water", icon: "💧", label: "Water" },
+      { id: "nothing", icon: "🫙", label: "Nothing" },
+      CONTINUE_CHOICE,
+    ]);
+    expect(first.sources.llm).toBe("scripted");
+    expect(session(p)).toMatchObject({ segmentIndex: 2, pausesAsked: 1, answered: 0 });
+  });
+
+  it.each([
+    ["the crow one please", "clever-crow"],
+    ["haathi wali kahani", "elephant-river"],
+    ["बंदर", "monkey-crocodile"],
+  ])("voice pick: %s", async (said, id) => {
+    const p = begin();
+    await turn(p, { text: "Aarav" });
+    const r = await turn(p, { text: said });
+    expect(r.phase).toBe("story");
+    expect(session(p).storyId).toBe(id);
+  });
+
+  it("an unknown story re-asks in the child's language", async () => {
+    const p = begin();
+    await turn(p, { text: "My name is Aarav" });
+    expect((await turn(p, { text: "a dragon story" })).naniLine).toBe(LINES.storyReask.en);
+    const r = await turn(p, { text: "मुझे ड्रैगन वाली" });
+    expect(r.phase).toBe("pickStory");
+    expect(r.naniLine).toBe(LINES.storyReask.hi);
   });
 });
 
-describe("theme pick", () => {
-  it("choiceId starts the story at opening with the scripted opening line", async () => {
-    const sessionId = begin();
-    await turn(sessionId, { text: "मेरा नाम Aarav है" });
-    const r = await turn(sessionId, { choiceId: "elephant-river" });
-    expect(r.phase).toBe("story");
-    expect(r.stepId).toBe("opening");
-    expect(r.naniLine).toBe(fillSlots(step("opening").scripted[0], { childName: "Aarav" }));
-    expect(r.choices).toEqual(step("opening").choices);
+describe("scripted narration (no keys)", () => {
+  it("plays a whole story end to end in English and closes with the moral and good night", async () => {
+    const { p, first } = await crowStart();
+    const lines = [first.naniLine];
+    const answers = ["I think there is water in the pot", "He felt very sad", "Can crows swim?", "He dropped stones"];
+    let r = first;
+    for (const a of answers) {
+      r = await turn(p, { text: a });
+      lines.push(r.naniLine);
+    }
+    expect(r.phase).toBe("done");
+    expect(r.choices).toEqual([]);
+    expect(lines[1]).toBe(`${fillSlots(LINES.predict.en, { childName: "Aarav" })} ${stored(2)}`);
+    expect(lines[2]).toBe(`${fillSlots(LINES.feeling.en, { childName: "Aarav" })} ${stored(3)}`);
+    expect(lines[3]).toBe(`${SAFE_NANI_LINE.en} ${stored(5)}`);
+    expect(lines[4]).toBe(`${fillSlots(LINES.recallHit.en, { childName: "Aarav" })} ${stored(6)}`);
+    expect(lines[4]).toContain(crow.moral.en);
+    expect(lines[4].endsWith("Good night, Aarav. Sweet dreams!")).toBe(true);
+    // Every stored segment was told exactly once, in order.
+    const all = lines.join(" ");
+    let at = 0;
+    for (const s of crow.segments) {
+      const i = all.indexOf(s.text.en, at);
+      expect(i).toBeGreaterThan(-1);
+      at = i;
+    }
+    for (const l of lines) expect(l).not.toMatch(/[ऀ-ॿ]/);
+    expect(mockReply).toHaveBeenCalledTimes(5); // the pick and each answer asked Gemini (no key -> null)
   });
 
-  it("spoken 'haathi wali' picks the elephant theme", async () => {
-    const sessionId = begin();
-    await turn(sessionId, { text: "Aarav" });
-    const r = await turn(sessionId, { text: "haathi wali" });
-    expect(r.phase).toBe("story");
-    expect(r.stepId).toBe("opening");
-    expect(getSession(sessionId)!.themeId).toBe("elephant-river");
+  it.each(listStories().map((s) => s.id))("%s reaches done on scripted lines with 'Tell me more' taps", async (id) => {
+    const p = begin();
+    await turn(p, { text: "Aarav" });
+    let r = await turn(p, { choiceId: id });
+    let guard = 0;
+    while (r.phase === "story" && guard++ < 12) {
+      expect(r.choices.at(-1)).toEqual(CONTINUE_CHOICE);
+      r = await turn(p, { choiceId: CONTINUE_CHOICE.id });
+    }
+    expect(r.phase).toBe("done");
+    const story = getStory(id)!;
+    expect(r.naniLine).toContain(story.moral.en);
+    const s = session(p);
+    expect(s.pausesAsked).toBe(story.segments.filter((g) => g.pause).length);
+    expect(s.answered).toBe(0); // "Tell me more" is not an answer
   });
 
-  it("unknown theme re-asks", async () => {
-    const sessionId = begin();
-    await turn(sessionId, { text: "Aarav" });
-    const r = await turn(sessionId, { text: "pata nahi" });
-    expect(r.phase).toBe("pickTheme");
-    expect(r.naniLine).toBe(THEME_REASK);
-    expect(r.themes?.length).toBe(5);
-  });
-});
-
-describe("story turns", () => {
-  it("uses the Gemini line when naniReply returns one", async () => {
-    const id = await storyStart();
-    mockReply.mockResolvedValueOnce(gem("वाह, गज्जू! अब आगे क्या हुआ?"));
-    const r = await turn(id, { text: "gajju" });
-    expect(r.naniLine).toBe("वाह, गज्जू! अब आगे क्या हुआ?");
-    expect(r.sources.llm).toBe("gemini");
-    expect(mockReply).toHaveBeenCalledTimes(1);
+  it("recall: a matched expect word is praised, a miss gets a kind 'Good try'", async () => {
+    const { p } = await crowStart();
+    for (const a of ["water", "sad", "go on"]) await turn(p, { text: `I say ${a}` });
+    const branch = { token: p.token };
+    const hit = await turn(p, { text: "pathar dale" });
+    expect(hit.naniLine.startsWith(fillSlots(LINES.recallHit.hi, { childName: "Aarav" }))).toBe(true);
+    const miss = await turn(branch, { text: "I think he dropped some leaves" });
+    expect(miss.naniLine.startsWith("Good try, Aarav!")).toBe(true);
+    expect(miss.naniLine).not.toMatch(/wrong|no,/i);
   });
 
-  it("falls back to the scripted line with slots filled when Gemini fails", async () => {
-    const id = await storyStart();
-    const r = await turn(id, { text: "gajju" });
-    expect(r.sources.llm).toBe("scripted");
-    // opening answered -> now at friend, whose scripted line uses {heroName}
-    expect(r.stepId).toBe("friend");
-    expect(r.naniLine).toBe(fillSlots(step("friend").scripted[0], { heroName: "गज्जू" }));
-    expect(r.naniLine).toContain("गज्जू");
+  it("a picture tap answers the pause, counts, and keeps the language", async () => {
+    const { p } = await crowStart();
+    const r = await turn(p, { choiceId: "water" });
+    expect(r.segmentId).toBe("s3");
+    expect(r.lang).toBe("en");
+    expect(session(p).answered).toBe(1);
+    expect(session(p).history.some((h) => h.who === "child" && h.text === "Water")).toBe(true);
   });
 
-  it("silence re-asks with the step's reask and does not call Gemini", async () => {
-    const id = await storyStart();
-    const r = await turn(id, { text: "   " });
-    expect(r.naniLine).toBe(fillSlots(step("opening").reask, {}));
+  it("a stale tap (a button from another pause) re-asks the question, nothing counted", async () => {
+    const { p } = await crowStart();
+    const r = await turn(p, { choiceId: "stones" });
+    expect(r.naniLine).toBe(crow.segments[1].pause!.question.en);
     expect(r.sources.llm).toBe("fixed");
-    expect(r.stepId).toBe("opening");
-    expect(mockReply).not.toHaveBeenCalled();
-    expect(getSession(id)!.misses).toBe(1);
+    expect(session(p)).toMatchObject({ segmentIndex: 2, answered: 0, pauseSilences: 0 });
+  });
+});
+
+describe("silence at a pause", () => {
+  it("first silence checks in kindly, the second goes on with the story (not answered)", async () => {
+    const { p } = await crowStart();
+    const once = await turn(p, { text: "" });
+    expect(once.naniLine).toBe(`Are you still with me, Aarav? ${crow.segments[1].pause!.question.en}`);
+    expect(once.segmentId).toBe("s2");
+    expect(once.sources.llm).toBe("fixed");
+    expect(session(p).pauseSilences).toBe(1);
+    const twice = await turn(p, { text: "" });
+    expect(twice.naniLine).toBe(`${LINES.moveOn.en} ${stored(2)}`);
+    expect(twice.segmentId).toBe("s3");
+    expect(session(p)).toMatchObject({ pauseSilences: 0, answered: 0, pausesAsked: 2 });
+    expect(mockReply).toHaveBeenCalledTimes(1); // only the pick; silence never asks Gemini
   });
 
-  it("audio with STT unavailable re-asks without counting a miss or advancing", async () => {
-    const id = await storyStart();
-    const before = getSession(id)!;
-    const r = await turn(id, { audio: new Blob(["x"], { type: "audio/webm" }) });
+  it("an answer after one silence resets the count for the next pause", async () => {
+    const { p } = await crowStart();
+    await turn(p, { text: "" });
+    await turn(p, { text: "water!" });
+    expect(session(p).pauseSilences).toBe(0);
+    const r = await turn(p, { text: "" });
+    expect(r.naniLine.startsWith("Are you still with me")).toBe(true);
+  });
+
+  it("audio with STT unavailable asks the question again without counting a silence", async () => {
+    mockStt.mockResolvedValue(null);
+    const { p } = await crowStart();
+    const r = await turn(p, { audio: new Blob(["x"], { type: "audio/webm" }), durationMs: 900 });
     expect(r.sources.stt).toBe("unavailable");
-    expect(r.sources.llm).toBe("fixed");
-    expect(r.naniLine).toBe(fillSlots(step("opening").reask, {}));
-    expect(r.stepId).toBe("opening");
-    const after = getSession(id)!;
-    expect(after.misses).toBe(before.misses);
-    expect(after.stepIndex).toBe(before.stepIndex);
-    expect(mockReply).not.toHaveBeenCalled();
-    await turn(id, { audio: new Blob(["x"], { type: "audio/webm" }) });
-    expect(getSession(id)!.misses).toBe(0);
-    expect(getSession(id)!.stepIndex).toBe(0);
+    expect(r.naniLine).toBe(crow.segments[1].pause!.question.en);
+    expect(session(p)).toMatchObject({ pauseSilences: 0, segmentIndex: 2, spokenMs: 0 });
   });
 
   it("audio with STT unavailable in the name phase keeps asking the name", async () => {
-    const sessionId = begin();
-    const r = await turn(sessionId, { audio: new Blob(["x"], { type: "audio/webm" }) });
+    const p = begin();
+    const r = await turn(p, { audio: new Blob(["x"]), durationMs: 900 });
     expect(r.phase).toBe("name");
-    expect(r.naniLine).toBe(NAME_REASK);
-    expect(r.sources).toEqual({ stt: "unavailable", llm: "fixed" });
-    expect(getSession(sessionId)!.misses).toBe(0);
+    expect(r.naniLine).toBe(LINES.nameReask.en);
   });
 
-  it("two silences auto-pick the first choice and move on", async () => {
-    const id = await storyStart();
-    await turn(id, { text: "" });
-    const r = await turn(id, { text: "" });
-    expect(r.stepId).toBe("friend");
-    const s = getSession(id)!;
-    expect(s.slots.heroName).toBe("गज्जू");
-    expect(r.naniLine).toContain("गज्जू");
-  });
-
-  it("first opening answer sets heroName from a free name", async () => {
-    const id = await storyStart();
-    await turn(id, { text: "Bholu" });
-    expect(getSession(id)!.slots.heroName).toBe("Bholu");
-  });
-
-  it("choiceId sets slots[stepId] and friend choice sets {choice}", async () => {
-    const id = await storyStart();
-    await turn(id, { choiceId: "motu" });
-    let s = getSession(id)!;
-    expect(s.slots.opening).toBe("मोटू");
-    expect(s.slots.heroName).toBe("मोटू");
-    const r = await turn(id, { text: "uska dost monkey tha" });
-    s = getSession(id)!;
-    expect(s.slots.friend).toBe("बंदर");
-    expect(s.slots.choice).toBe("बंदर");
-    expect(r.naniLine).toContain("बंदर");
-  });
-
-  it("validates Gemini's choice against the step's choices", async () => {
-    const id = await storyStart();
-    await turn(id, { text: "gajju" });
-    mockReply.mockResolvedValueOnce(gem("अच्छा! फिर क्या हुआ?", { stepDone: true, choice: "मगरमच्छ" }));
-    await turn(id, { text: "koi bhi" });
-    // invalid Gemini choice -> first choice label
-    expect(getSession(id)!.slots.choice).toBe("बंदर");
-  });
-
-  describe("stepDone safety net", () => {
-    async function atFriend(): Promise<Story> {
-      const id = await storyStart();
-      await turn(id, { text: "gajju" }); // scripted path -> friend step
-      expect(getSession(id)!.stepIndex).toBe(1);
-      return id;
-    }
-    it("ignores Gemini's stepDone on a one-word reply with no choice", async () => {
-      const id = await atFriend();
-      mockReply.mockResolvedValueOnce(gem("अच्छा! उसका friend कौन है?", { stepDone: true }));
-      const r = await turn(id, { text: "हाँ" });
-      expect(r.stepId).toBe("friend");
-    });
-    it("one-word reply that matches a choice still advances", async () => {
-      const id = await atFriend();
-      mockReply.mockResolvedValueOnce(gem("अच्छा! फिर क्या हुआ?", { stepDone: true }));
-      const r = await turn(id, { text: "bandar" });
-      expect(r.stepId).toBe("problem");
-    });
-    it("tapped choice advances", async () => {
-      const id = await atFriend();
-      mockReply.mockResolvedValueOnce(gem("अच्छा! फिर क्या हुआ?", { stepDone: true }));
-      const r = await turn(id, { choiceId: "tota" });
-      expect(r.stepId).toBe("problem");
-    });
-    it("a reply of 2+ words trusts Gemini's stepDone", async () => {
-      const id = await atFriend();
-      mockReply.mockResolvedValueOnce(gem("अच्छा! फिर क्या हुआ?", { stepDone: true }));
-      const r = await turn(id, { text: "एक प्यारा हिरण" });
-      expect(r.stepId).toBe("problem");
-    });
-    it("opening: a one-word hero name counts as an answer", async () => {
-      const id = await storyStart();
-      mockReply.mockResolvedValueOnce(gem("वाह, Bholu! उसका friend कौन है?", { stepDone: true }));
-      const r = await turn(id, { text: "Bholu" });
-      expect(r.stepId).toBe("friend");
-    });
-  });
-
-  it("accepts a valid Gemini choice", async () => {
-    const id = await storyStart();
-    await turn(id, { text: "gajju" });
-    mockReply.mockResolvedValueOnce(gem("अच्छा! फिर क्या हुआ?", { stepDone: true, choice: "तोता" }));
-    await turn(id, { text: "woh hara wala" });
-    expect(getSession(id)!.slots.choice).toBe("तोता");
-  });
-
-  it("uses STT on audio input and reports the source", async () => {
-    const id = await storyStart();
-    mockStt.mockResolvedValueOnce("gajju");
-    const r = await turn(id, { audio: new Blob(["x"]), mimeType: "audio/webm", durationMs: 2500 });
-    expect(mockStt).toHaveBeenCalledWith(expect.any(Blob), "audio/webm");
-    expect(r.transcript).toBe("gajju");
+  it("uses STT on audio input, counts spoken time and reports the source", async () => {
+    mockStt.mockResolvedValue("My name is Aarav");
+    const p = begin();
+    const r = await turn(p, { audio: new Blob(["x"], { type: "audio/webm" }), mimeType: "audio/webm", durationMs: 1500 });
     expect(r.sources.stt).toBe("sarvam");
-    expect(getSession(id)!.spokenMs).toBe(2500);
+    expect(r.transcript).toBe("My name is Aarav");
+    expect(session(p).spokenMs).toBe(1500);
+  });
+});
+
+describe("language mirroring mid-story", () => {
+  it("en -> hi -> mix: each spoken turn sets the language; taps and silence keep it", async () => {
+    const { p, first } = await crowStart();
+    expect(first.lang).toBe("en");
+    const hi = await turn(p, { text: "मुझे लगता है उसमें पानी है" });
+    expect(hi.lang).toBe("hi");
+    expect(hi.naniLine).toBe(`${fillSlots(LINES.predict.hi, { childName: "Aarav" })} ${stored(2, "hi")}`);
+    const quiet = await turn(p, { text: "" });
+    expect(quiet.lang).toBe("hi");
+    expect(quiet.naniLine.startsWith("Aarav, तुम मेरे साथ हो ना?")).toBe(true);
+    const mix = await turn(p, { text: "वो बहुत sad था" });
+    expect(mix.lang).toBe("mix");
+    expect(mix.naniLine).toContain(stored(3, "hi"));
+    const tap = await turn(p, { choiceId: CONTINUE_CHOICE.id });
+    expect(tap.lang).toBe("mix");
+    const en = await turn(p, { text: "He dropped stones in the pot" });
+    expect(en.lang).toBe("en");
+    expect(en.naniLine).toContain(crow.moral.en);
+  });
+
+  it("a single word ('yes') keeps the previous language", async () => {
+    const { p } = await crowStart("मेरा नाम आरव है");
+    const r = await turn(p, { text: "yes" });
+    expect(r.lang).toBe("hi");
+  });
+});
+
+describe("Gemini narration (mocked naniReply)", () => {
+  it("uses reaction + telling and asks with the session's language and the right event", async () => {
+    const { p } = await crowStart();
+    mockReply.mockResolvedValueOnce(gem());
+    const r = await turn(p, { text: "Maybe water?" });
+    expect(r.naniLine).toBe("Wonderful thinking! Gemini retold this part. What next?");
+    expect(r.sources.llm).toBe("gemini");
+    expect(r.segmentId).toBe("s3");
+    const prompt = mockReply.mock.calls.at(-1)![0];
+    expect(prompt.check.lang).toBe("en");
+    expect(prompt.check.question).toBe(crow.segments[2].pause!.question.en);
+    expect(prompt.user).toContain("<child_speech>Maybe water?</child_speech>");
+    expect(session(p).answered).toBe(1);
+  });
+
+  it("an off-topic reply is steered back and the story goes on, but it is not counted", async () => {
+    const { p } = await crowStart();
+    mockReply.mockResolvedValue(gem({ offTopic: true, reaction: "Ice cream sounds yummy! Now, back to our crow." }));
+    const r1 = await turn(p, { text: "I like ice cream" });
+    const r2 = await turn(p, { text: "and cartoons" });
+    expect(r1.segmentId).toBe("s3");
+    expect(r2.segmentId).toBe("s5");
+    expect(session(p).answered).toBe(0);
+  });
+
+  it("the recap reports engagement, the child's words, English words and the moral", async () => {
+    const { p } = await crowStart();
+    await turn(p, { text: "There is water in the pot" });
+    mockReply.mockResolvedValueOnce(gem({ offTopic: true }));
+    await turn(p, { text: "I like trains" });
+    await turn(p, { text: "" });
+    await turn(p, { text: "" });
+    await turn(p, { text: "He dropped a stone, he was clever" });
+    const recap = getRecap(p.token);
+    if (recap === "not_found") throw new Error("not_found");
+    expect(recap).toMatchObject({
+      childName: "Aarav",
+      storyTitle: "The Clever Crow",
+      storyIcon: crow.icon,
+      moral: crow.moral.en,
+      questionsAnswered: 2,
+      questionsAsked: 4,
+      targetWords: crow.targetWords,
+      flags: [],
+    });
+    expect(recap.childWords).toEqual(["There is water in the pot", "I like trains", "He dropped a stone, he was clever"]);
+    expect(recap.targetHits.sort()).toEqual(["clever", "pot", "stone", "water"]);
+    expect(recap.englishWords).toEqual(expect.arrayContaining(["water", "pot", "stone", "clever"]));
   });
 });
 
 describe("safety", () => {
-  it("disclosure ends the session gently and flags the exact words", async () => {
-    const id = await storyStart();
-    const r = await turn(id, { text: "papa maarte hain" });
-    expect(r.naniLine).toBe(DISCLOSURE_LINE);
+  it("an English disclosure ends the story gently in English and flags the exact words", async () => {
+    const { p } = await crowStart();
+    const r = await turn(p, { text: "my uncle hits me at home" });
     expect(r.phase).toBe("disclosure-ended");
-    expect(mockReply).not.toHaveBeenCalled();
-    const recap = getRecap(id.token);
-    expect(recap).not.toBe("not_found");
-    if (recap !== "not_found") {
-      expect(recap.flags).toContainEqual({ kind: "disclosure", words: "papa maarte hain" });
-    }
-  });
-
-  it("disclosure is caught in the name phase too", async () => {
-    const sessionId = begin();
-    const r = await turn(sessionId, { text: "papa maarte hain" });
-    expect(r.phase).toBe("disclosure-ended");
-    expect(r.naniLine).toBe(DISCLOSURE_LINE);
-  });
-
-  it("replaces a disclosure-like Nani line with the safe line plus the scripted line", async () => {
-    const id = await storyStart();
-    mockReply.mockResolvedValueOnce(gem("पापा मारते हैं क्या?"));
-    const r = await turn(id, { text: "gajju" });
-    expect(r.naniLine.startsWith(SAFE_NANI_LINE)).toBe(true);
-    expect(r.naniLine).not.toContain("मारते");
-    expect(r.naniLine.length).toBeGreaterThan(SAFE_NANI_LINE.length);
-  });
-
-  it("offTopic twice in a row uses the safe line", async () => {
-    const id = await storyStart();
-    mockReply.mockResolvedValueOnce(gem("अच्छा! पर हाथी का क्या हुआ?", { offTopic: true }));
-    const r1 = await turn(id, { text: "cricket khelna hai" });
-    expect(r1.naniLine).toBe("अच्छा! पर हाथी का क्या हुआ?");
-    mockReply.mockResolvedValueOnce(gem("अच्छा! पर हाथी का क्या हुआ ना?", { offTopic: true }));
-    const r2 = await turn(id, { text: "cricket cricket" });
-    expect(r2.naniLine.startsWith(SAFE_NANI_LINE)).toBe(true);
-  });
-});
-
-describe("fix round 1", () => {
-  it("offTopic streak lives on the session and resets after a scripted turn", async () => {
-    const id = await storyStart();
-    mockReply.mockResolvedValueOnce(gem("अच्छा! पर हाथी का क्या हुआ?", { offTopic: true }));
-    await turn(id, { text: "cricket khelna hai" });
-    expect(getSession(id)!.offTopicStreak).toBe(1);
-    // Gemini fails -> scripted turn resets the streak
-    await turn(id, { text: "kuch bhi" });
-    expect(getSession(id)!.offTopicStreak).toBe(0);
-    mockReply.mockResolvedValueOnce(gem("अच्छा! पर बंदर का क्या हुआ?", { offTopic: true }));
-    const r = await turn(id, { text: "cricket phir se" });
-    // only one in a row again, so Gemini's line is kept
-    expect(r.naniLine).toBe("अच्छा! पर बंदर का क्या हुआ?");
-    expect(getSession(id)!.offTopicStreak).toBe(1);
-  });
-
-  it("a stale choiceId re-asks without counting a miss", async () => {
-    const id = await storyStart();
-    const r = await turn(id, { choiceId: "bandar" }); // a friend-step choice while at opening
-    expect(r.stepId).toBe("opening");
-    expect(r.naniLine).toBe(fillSlots(step("opening").reask, {}));
-    expect(getSession(id)!.misses).toBe(0);
-    expect(r.sources.llm).toBe("fixed");
-    expect(mockReply).not.toHaveBeenCalled();
-  });
-
-  it("final step ends the story even when Gemini says stepDone:false", async () => {
-    // maxTurns 1 would end it anyway; raise it so only the final-step rule can.
-    const ending = step("ending");
-    const saved = ending.maxTurns;
-    ending.maxTurns = 3;
-    onTestFinished(() => {
-      ending.maxTurns = saved;
-    });
-    const id = await storyStart();
-    for (const text of ["gajju", "bandar", "pul", "patthar", "help", "party"]) await turn(id, { text });
-    expect(getSession(id)!.phase).toBe("story");
-    expect(getSession(id)!.stepIndex).toBe(theme.steps.length - 1);
-    mockReply.mockResolvedValueOnce(gem("और इस तरह कहानी पूरी हुई, शाबाश!", { stepDone: false }));
-    const r = await turn(id, { text: "brave haathi" });
-    expect(r.phase).toBe("done");
-    expect(r.naniLine).toBe("और इस तरह कहानी पूरी हुई, शाबाश!");
-    expect(mockReply.mock.calls.at(-1)![1]).toBe(true);
-  });
-});
-
-describe("ending and recap", () => {
-  async function playScripted(id: Story) {
-    const answers = ["gajju", "bandar", "pul banao", "patthar rakho", "help bulao friend", "party", "brave haathi"];
-    let r: TurnResult | undefined;
-    for (const text of answers) r = await turn(id, { text });
-    return r!;
-  }
-
-  it("no keys at all: a whole story with text only reaches done on scripted lines", async () => {
-    const sessionId = begin();
-    await turn(sessionId, { text: "मेरा नाम Aarav है" });
-    await turn(sessionId, { text: "haathi" });
-    const r = await playScripted(sessionId);
-    expect(r.phase).toBe("done");
+    expect(r.naniLine).toBe(DISCLOSURE_LINE.en);
     expect(r.choices).toEqual([]);
-    expect(r.sources.llm).toBe("scripted");
-    expect(r.naniLine).toMatch(/[ऀ-ॿ]/);
+    expect(mockReply).toHaveBeenCalledTimes(1); // the pick only
+    const recap = getRecap(p.token);
+    expect(recap !== "not_found" && recap.flags).toEqual([{ kind: "disclosure", words: "my uncle hits me at home" }]);
+    // Finished stays finished.
+    const again = await turn(p, { text: "hello?" });
+    expect(again.phase).toBe("disclosure-ended");
+    expect(again.naniLine).toBe(DISCLOSURE_LINE.en);
   });
 
-  it("recap englishWords match englishWordsUsed and storyTitle is the ending answer", async () => {
-    const id = await storyStart();
-    await playScripted(id);
-    const s = getSession(id)!;
-    const recap = getRecap(id.token);
-    if (recap === "not_found") throw new Error("not found");
-    const expected = englishWordsUsed(s.childTranscripts, theme.targetWords);
-    expect(recap.englishWords).toEqual(expected.words);
-    expect(recap.targetHits).toEqual(expected.targetHits);
-    expect(recap.englishWords).toContain("help");
-    expect(recap.childName).toBe("Aarav");
-    expect(recap.storyTitle).toBe("छोटा brave हाथी");
-    expect(recap.flags).toEqual([]);
+  it("a Hindi disclosure in the name phase gets the Hindi line", async () => {
+    const p = begin();
+    const r = await turn(p, { text: "पापा मुझे मारते हैं" });
+    expect(r.phase).toBe("disclosure-ended");
+    expect(r.lang).toBe("hi");
+    expect(r.naniLine).toBe(DISCLOSURE_LINE.hi);
   });
 
-  it("turns after done return done without calling Gemini", async () => {
-    const id = await storyStart();
-    await playScripted(id);
-    mockReply.mockClear();
-    const r = await turn(id, { text: "aur sunao" });
-    expect(r.phase).toBe("done");
-    expect(mockReply).not.toHaveBeenCalled();
+  it("turns after done repeat the closing line without calling Gemini", async () => {
+    const p = begin();
+    await turn(p, { text: "Aarav" });
+    let r = await turn(p, { choiceId: "lost-kite" });
+    while (r.phase === "story") r = await turn(p, { choiceId: CONTINUE_CHOICE.id });
+    const calls = mockReply.mock.calls.length;
+    const after = await turn(p, { text: "one more!" });
+    expect(after.phase).toBe("done");
+    expect(after.naniLine).toBe(r.naniLine);
+    expect(mockReply.mock.calls.length).toBe(calls);
   });
 });
 
-describe("not found", () => {
+describe("tokens", () => {
   it("unknown or empty token -> not_found", async () => {
     expect(await runTurn("nope", { text: "hi" })).toBe("not_found");
     expect(await runTurn("", { text: "hi" })).toBe("not_found");
@@ -456,68 +408,53 @@ describe("not found", () => {
   });
 
   it("a tampered token -> not_found", async () => {
-    const story = await storyStart();
-    const t = story.token;
+    const { p } = await crowStart();
+    const t = p.token;
     const i = Math.floor(t.length / 2);
     const bad = t.slice(0, i) + (t[i] === "A" ? "B" : "A") + t.slice(i + 1);
-    expect(await runTurn(bad, { text: "gajju" })).toBe("not_found");
+    expect(await runTurn(bad, { text: "water" })).toBe("not_found");
     expect(getRecap(bad)).toBe("not_found");
   });
 
   it("a token older than 1 hour -> not_found", async () => {
     vi.useFakeTimers();
     try {
-      const story = await storyStart();
+      const { p } = await crowStart();
       vi.setSystemTime(Date.now() + 61 * 60 * 1000);
-      expect(await runTurn(story.token, { text: "gajju" })).toBe("not_found");
-      expect(getRecap(story.token)).toBe("not_found");
+      expect(await runTurn(p.token, { text: "water" })).toBe("not_found");
     } finally {
       vi.useRealTimers();
     }
   });
-});
 
-describe("stateless sessions", () => {
   it("a fresh module instance (another server) continues the same story", async () => {
-    const story = await storyStart();
-    await turn(story, { text: "gajju" });
+    const { p } = await crowStart();
     vi.resetModules();
     const fresh = await import("@/lib/story/engine");
-    const r = await fresh.runTurn(story.token, { text: "bandar" });
+    const r = await fresh.runTurn(p.token, { text: "water" });
     if (r === "not_found") throw new Error("not_found");
-    expect(r.stepId).toBe("problem");
-    expect(openSession(r.sessionToken)!.slots.choice).toBe("बंदर");
+    expect(r.segmentId).toBe("s3");
   });
 
   it("every reply carries a new token; old tokens are not mutated", async () => {
-    const story = await storyStart();
-    const before = story.token;
-    const r = await turn(story, { text: "gajju" });
+    const { p } = await crowStart();
+    const before = p.token;
+    const r = await turn(p, { text: "water" });
     expect(r.sessionToken).not.toBe(before);
-    expect(openSession(before)!.stepIndex).toBe(0);
-    expect(openSession(r.sessionToken)!.stepIndex).toBe(1);
+    expect(openSession(before)!.segmentIndex).toBe(2);
+    expect(openSession(r.sessionToken)!.segmentIndex).toBe(3);
   });
 
-  it("a full 12-turn story with long Gemini lines keeps the token under 16 KB", async () => {
-    // A long, realistic Nani line (~25 words, Devanagari with English words).
-    const line = "वाह बेटा, कितना brave idea है! अब हमारा हाथी river के पास जाकर अपने friend बंदर के साथ क्या करेगा, बताओ ना?";
-    mockReply.mockResolvedValue(gem(line, { stepDone: false }));
-    const story = await storyStart();
-    const child = "मुझे लगता है कि हाथी अपने दोस्त के साथ river पार करेगा और सबकी help करेगा क्योंकि वो बहुत brave है";
-    let turns = 0;
-    let r: TurnResult | undefined;
-    while (getSession(story)!.phase === "story" && turns < 20) {
-      r = await turn(story, { text: `${child} ${turns}` });
-      turns++;
-    }
-    expect(r!.phase).toBe("done");
-    expect(turns).toBe(12);
-    const s = getSession(story)!;
-    expect(s.history.length).toBeLessThanOrEqual(12);
-    expect(s.childTranscripts.length).toBe(13); // name + 12 story turns (the theme was tapped)
-    console.log(`token after a full story: ${story.token.length} chars`);
-    expect(story.token.length).toBeLessThan(16 * 1024);
-    const recap = getRecap(story.token);
-    expect(recap).not.toBe("not_found");
+  it("a whole story with long Hindi Gemini tellings keeps the token under 16 KB", async () => {
+    const long = "कौआ बहुत प्यासा था और पानी ढूँढ रहा था। ".repeat(22) + "आगे क्या हुआ?";
+    mockReply.mockResolvedValue(gem({ reaction: "वाह बेटा, बहुत अच्छा!", telling: long }));
+    const p = begin();
+    await turn(p, { text: "मेरा नाम आरव है" });
+    let r = await turn(p, { choiceId: "monkey-crocodile" });
+    const child = "मुझे लगता है कि बंदर बहुत smart है और वो मगरमच्छ को सबक सिखाएगा क्योंकि वो दोस्त नहीं है";
+    while (r.phase === "story") r = await turn(p, { text: child });
+    expect(r.phase).toBe("done");
+    console.log(`token after a full story: ${p.token.length} chars`);
+    expect(p.token.length).toBeLessThan(16 * 1024);
   });
 });

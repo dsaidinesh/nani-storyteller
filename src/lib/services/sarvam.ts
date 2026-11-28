@@ -4,6 +4,8 @@
  * fall back (browser speech / scripted flow). Keys are never logged.
  */
 
+import type { Lang } from "@/lib/types";
+
 const BASE = "https://api.sarvam.ai";
 const TIMEOUT_MS = 8000;
 
@@ -24,6 +26,25 @@ function voice() {
     pace: Number.isFinite(pace) ? pace : 0.85,
     model: "bulbul:v3",
   };
+}
+
+/** English lines use the Indian English voice; Hindi and Hinglish lines the Hindi one. */
+export function ttsLanguage(lang: Lang): "en-IN" | "hi-IN" {
+  return lang === "en" ? "en-IN" : "hi-IN";
+}
+
+/** Bulbul v3 accepts up to 2,500 characters per request (docs.sarvam.ai, text-to-speech). */
+export const MAX_TTS_CHARS = 2500;
+
+/**
+ * Nani's lines stay far below the limit (a chunk is at most ~1,300 characters),
+ * but never send more: cut at the last sentence end that fits.
+ */
+export function fitTtsText(text: string): string {
+  if (text.length <= MAX_TTS_CHARS) return text;
+  const head = text.slice(0, MAX_TTS_CHARS);
+  const end = Math.max(head.lastIndexOf("।"), head.lastIndexOf("."), head.lastIndexOf("?"), head.lastIndexOf("!"));
+  return end > MAX_TTS_CHARS / 2 ? head.slice(0, end + 1) : head;
 }
 
 function errName(e: unknown): string {
@@ -71,7 +92,7 @@ export async function transcribe(audio: Blob, mimeType: string): Promise<string 
  * TextToSpeechStreamRequest: note `language_code`, not `target_language_code`).
  * The 8 s timeout covers the wait for the first byte only.
  */
-export async function ttsStream(text: string): Promise<ReadableStream<Uint8Array> | null> {
+export async function ttsStream(text: string, lang: Lang = "hi"): Promise<ReadableStream<Uint8Array> | null> {
   const key = process.env.SARVAM_API_KEY;
   if (!key) return null;
   const ctrl = new AbortController();
@@ -80,7 +101,12 @@ export async function ttsStream(text: string): Promise<ReadableStream<Uint8Array
     const res = await fetch(`${BASE}/text-to-speech/stream`, {
       method: "POST",
       headers: { "api-subscription-key": key, "content-type": "application/json" },
-      body: JSON.stringify({ text, language_code: "hi-IN", output_audio_codec: "mp3", ...voice() }),
+      body: JSON.stringify({
+        text: fitTtsText(text),
+        language_code: ttsLanguage(lang),
+        output_audio_codec: "mp3",
+        ...voice(),
+      }),
       signal: ctrl.signal,
     });
     if (!res.ok || !res.body) {
@@ -97,7 +123,7 @@ export async function ttsStream(text: string): Promise<ReadableStream<Uint8Array
 }
 
 /** Non-streaming fallback: POST /text-to-speech, returns the decoded WAV bytes. */
-export async function ttsWav(text: string): Promise<Uint8Array | null> {
+export async function ttsWav(text: string, lang: Lang = "hi"): Promise<Uint8Array | null> {
   const key = process.env.SARVAM_API_KEY;
   if (!key) return null;
   const ctrl = new AbortController();
@@ -106,7 +132,7 @@ export async function ttsWav(text: string): Promise<Uint8Array | null> {
     const res = await fetch(`${BASE}/text-to-speech`, {
       method: "POST",
       headers: { "api-subscription-key": key, "content-type": "application/json" },
-      body: JSON.stringify({ text, target_language_code: "hi-IN", ...voice() }),
+      body: JSON.stringify({ text: fitTtsText(text), target_language_code: ttsLanguage(lang), ...voice() }),
       signal: ctrl.signal,
     });
     if (!res.ok) {

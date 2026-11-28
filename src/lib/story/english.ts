@@ -16,15 +16,18 @@ export function englishWordsUsed(
   targetWords: string[],
 ): { words: string[]; targetHits: string[] } {
   const targets = targetWords.map((x) => x.toLowerCase());
+  // A plural ("stones", "boxes") counts for its target word.
+  const targetOf = (w: string) => targets.find((t) => w === t || w === `${t}s` || w === `${t}es`);
   const words: string[] = [];
+  const targetHits: string[] = [];
   for (const t of childTranscripts) {
     for (const m of t.match(/[a-zA-Z]+/g) ?? []) {
       const w = m.toLowerCase();
-      const isTarget = targets.includes(w);
-      if (!isTarget && (w.length < 3 || HINGLISH_COLLISIONS.has(w))) continue;
-      if ((isTarget || COMMON.has(w)) && !words.includes(w)) words.push(w);
+      const target = targetOf(w);
+      if (!target && (w.length < 3 || HINGLISH_COLLISIONS.has(w))) continue;
+      if ((target || COMMON.has(w)) && !words.includes(w)) words.push(w);
+      if (target && !targetHits.includes(target)) targetHits.push(target);
     }
   }
-  const targetHits = words.filter((w) => targets.includes(w));
   return { words, targetHits };
 }
