@@ -13,6 +13,8 @@ export function createSession(): Session {
     pauseSilences: 0,
     answered: 0,
     pausesAsked: 0,
+    talksAtPause: 0,
+    childQuestions: 0,
     answers: [],
     history: [],
     childTranscripts: [],

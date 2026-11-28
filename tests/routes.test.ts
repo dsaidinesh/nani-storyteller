@@ -337,6 +337,7 @@ describe("POST /api/recap", () => {
     expect(Object.keys(body).sort()).toEqual(
       [
         "childName",
+        "childQuestions",
         "childWords",
         "englishWords",
         "flags",

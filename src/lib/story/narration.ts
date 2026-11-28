@@ -1,13 +1,19 @@
 /**
- * Validation of Gemini's narrator reply before Nani speaks it. Anything that
- * fails here falls back to the stored (scripted) telling.
+ * Validation of Gemini's narrator reply before Nani speaks it. A telling that
+ * fails here falls back to the stored (scripted) telling; a talk line that
+ * fails falls back to the scripted talk line.
  */
-import type { Lang, Narration } from "@/lib/types";
+import type { Intent, Lang, NarrationBody } from "@/lib/types";
 import { classifyChild } from "@/lib/story/safety";
 
 /** Hard cap on a Gemini telling, whatever the stored text. */
 export const MAX_TELLING_CHARS = 1000;
-export const MAX_REACTION_CHARS = 300;
+/** One short, specific sentence. */
+export const MAX_REACTION_CHARS = 200;
+/** 2-3 short sentences of conversation. */
+export const MAX_TALK_CHARS = 320;
+
+export const INTENTS: readonly Intent[] = ["answer", "question", "chat", "continue"];
 
 export type NarrationCheck = {
   lang: Lang;
@@ -17,6 +23,8 @@ export type NarrationCheck = {
   question?: string;
   /** Names (the child's, the story's) that may appear in either script. */
   names?: string[];
+  /** Nani may answer a question / chat without moving the story (fewer than 2 talks at this pause). */
+  talkAllowed?: boolean;
 };
 
 export type NarrationProblem = "shape" | "empty" | "unsafe" | "script" | "too-long" | "too-short" | "reaction";
@@ -28,10 +36,11 @@ const OTHER_SCRIPT = /(?![a-zA-ZÀ-ɏऀ-ॿ])\p{L}/u;
 const MIN_DEVANAGARI: Record<Exclude<Lang, "en">, number> = { hi: 0.6, mix: 0.5 };
 
 const bare = (w: string) => w.replace(/^[^\p{L}\p{M}]+|[^\p{L}\p{M}]+$/gu, "").toLowerCase();
+const squash = (t: string) => t.replace(/\s+/g, " ").trim();
 
-/** Longest telling allowed for a stored chunk of `storedChars`. */
+/** Longest telling allowed for a stored chunk of `storedChars`: the stored length plus one short aside. */
 export function maxTellingChars(storedChars: number): number {
-  return Math.min(MAX_TELLING_CHARS, Math.floor(storedChars * 1.6) + 200);
+  return Math.min(MAX_TELLING_CHARS, Math.floor(storedChars * 1.25) + 80);
 }
 
 /** True when `text` is written in the script `lang` calls for. */
@@ -44,25 +53,37 @@ export function scriptFits(text: string, lang: Lang, names: string[] = []): bool
   return words.filter((w) => DEVANAGARI.test(w)).length / words.length >= MIN_DEVANAGARI[lang];
 }
 
-/** The reply's problems (empty = valid), plus the telling with its pause question ensured. */
+/** Gemini's talk line if it is safe to speak (same checks as any Nani line), else null. */
+export function checkTalk(raw: unknown, c: NarrationCheck): string | null {
+  if (typeof raw !== "string") return null;
+  const talk = squash(raw);
+  if (!talk || talk.length > MAX_TALK_CHARS) return null;
+  if (classifyChild(talk) === "disclosure") return null;
+  if (!scriptFits(talk, c.lang, c.names)) return null;
+  return talk;
+}
+
+/**
+ * The validated reply, or its problems.
+ * Talk mode (the child asked a question or chatted, and Nani may still talk at this pause):
+ * only `talk` matters, and a bad talk line comes back as null for the scripted talk line.
+ * Tell mode (everything else): reaction + telling are checked, with the pause question ensured.
+ */
 export function checkNarration(
   raw: unknown,
   c: NarrationCheck,
-): { ok: Omit<Narration, "source"> } | { problems: NarrationProblem[] } {
+): { ok: NarrationBody } | { problems: NarrationProblem[] } {
   const o = raw as Record<string, unknown>;
-  if (
-    !o ||
-    typeof o !== "object" ||
-    typeof o.reaction !== "string" ||
-    typeof o.telling !== "string" ||
-    typeof o.childAskedQuestion !== "boolean" ||
-    typeof o.understood !== "boolean" ||
-    typeof o.offTopic !== "boolean"
-  ) {
-    return { problems: ["shape"] };
+  if (!o || typeof o !== "object" || typeof o.intent !== "string") return { problems: ["shape"] };
+  // An unknown intent is read as an answer: the story goes on.
+  const intent: Intent = (INTENTS as readonly string[]).includes(o.intent) ? (o.intent as Intent) : "answer";
+  if (c.talkAllowed && (intent === "question" || intent === "chat")) {
+    return { ok: { mode: "talk", intent, talk: checkTalk(o.talk, c) } };
   }
-  const reaction = o.reaction.replace(/\s+/g, " ").trim();
-  let telling = o.telling.replace(/\s+/g, " ").trim();
+  if (typeof o.reaction !== "string" || typeof o.telling !== "string") return { problems: ["shape"] };
+  if (o.understood !== undefined && typeof o.understood !== "boolean") return { problems: ["shape"] };
+  const reaction = squash(o.reaction);
+  let telling = squash(o.telling);
   const problems: NarrationProblem[] = [];
   if (!telling) return { problems: ["empty"] };
   // The telling must end by asking the pause question; if the model dropped it, Nani adds the stored one.
@@ -75,13 +96,5 @@ export function checkNarration(
   // A telling far shorter than the stored text has dropped plot events.
   if (telling.length < c.storedChars * 0.5) problems.push("too-short");
   if (problems.length) return { problems };
-  return {
-    ok: {
-      reaction,
-      telling,
-      childAskedQuestion: o.childAskedQuestion,
-      understood: o.understood,
-      offTopic: o.offTopic,
-    },
-  };
+  return { ok: { mode: "tell", intent, reaction, understood: o.understood !== false, telling } };
 }
