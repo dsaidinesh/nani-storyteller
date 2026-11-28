@@ -1,4 +1,60 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="Nani">
+  <title>Nani</title>
+  <style>
+    g, path, circle, ellipse { transform-box: view-box; }
+    .breathe { animation: breathe 4.8s ease-in-out infinite; }
+    .body { transform-origin: 100px 200px; animation: body 4.8s ease-in-out infinite; }
+    .sway { transform-origin: 100px 130px; animation: sway 10.5s ease-in-out infinite; }
+    .turn { animation: turn 14s ease-in-out infinite; }
+    .earL, .earR { animation: earring 10.5s ease-in-out -0.4s infinite; }
+    .earL { transform-origin: 64px 104px; }
+    .earR { transform-origin: 136px 104px; }
+    .glance { animation: glance 12s ease-in-out infinite; }
+    .blinkA, .blinkB { transform-origin: 100px 97px; }
+    .blinkA { animation: blink 5.3s linear infinite; }
+    .blinkB { animation: blink2 8.9s linear -2.2s infinite; }
+    @keyframes breathe { 0%, 100% { transform: translateY(0); } 45% { transform: translateY(-1.1px); } }
+    @keyframes body { 0%, 100% { transform: scale(1, 1); } 45% { transform: scale(1.012, 1.02); } }
+    @keyframes sway {
+      0%, 100% { transform: translateX(0) rotate(0deg); }
+      16% { transform: translateX(-0.9px) rotate(-2deg); }
+      30% { transform: translateX(-0.5px) rotate(-1.2deg); }
+      52% { transform: translateX(1px) rotate(2.2deg); }
+      68% { transform: translateX(0.6px) rotate(1deg); }
+      84% { transform: translateX(0.8px) rotate(1.6deg); }
+    }
+    @keyframes turn {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-1.6px); }
+      40% { transform: translateX(-1.2px); }
+      65% { transform: translateX(1.4px); }
+      80% { transform: translateX(1px); }
+    }
+    @keyframes earring {
+      0%, 100% { transform: rotate(0deg); }
+      18% { transform: rotate(7deg); }
+      34% { transform: rotate(3deg); }
+      55% { transform: rotate(-7deg); }
+      72% { transform: rotate(-2deg); }
+      88% { transform: rotate(-4deg); }
+    }
+    @keyframes glance {
+      0%, 22%, 100% { transform: translate(0, 0); }
+      25%, 36% { transform: translate(-1.8px, 0.2px); }
+      39%, 62% { transform: translate(0, 0); }
+      65%, 72% { transform: translate(1.6px, -0.6px); }
+      75% { transform: translate(0, 0); }
+    }
+    @keyframes blink { 0%, 95%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
+    @keyframes blink2 {
+      0%, 60%, 64.5%, 67%, 100% { transform: scaleY(1); }
+      62%, 65.8% { transform: scaleY(0.1); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { animation: none !important; }
+      .blinkA { animation: blink 7s linear infinite !important; }
+    }
+  </style>
   <defs>
     <clipPath id="frame"><circle cx="100" cy="100" r="96"/></clipPath>
   </defs>
@@ -6,42 +62,65 @@
   <g clip-path="url(#frame)">
     <!-- lamp glow behind her -->
     <circle cx="100" cy="92" r="70" fill="#FFF7C9"/>
-    <!-- saree -->
-    <path d="M22 210 C26 160 62 140 100 140 C138 140 174 160 178 210 Z" fill="#2F7A68"/>
-    <path d="M58 150 C86 168 118 186 150 214 L176 214 C150 180 116 158 82 142 Z" fill="#F2C14E"/>
-    <path d="M64 147 C90 164 120 182 148 208" fill="none" stroke="#C9972A" stroke-width="2" stroke-dasharray="1 5" stroke-linecap="round"/>
-    <!-- blouse neckline -->
-    <path d="M84 140 Q100 154 116 140 Z" fill="#B97A50"/>
+    <g class="breathe"><g class="body">
+      <!-- saree -->
+      <path d="M22 210 C26 160 62 140 100 140 C138 140 174 160 178 210 Z" fill="#2F7A68"/>
+      <path d="M58 150 C86 168 118 186 150 214 L176 214 C150 180 116 158 82 142 Z" fill="#F2C14E"/>
+      <path d="M64 147 C90 164 120 182 148 208" fill="none" stroke="#C9972A" stroke-width="2" stroke-dasharray="1 5" stroke-linecap="round"/>
+      <!-- blouse neckline -->
+      <path d="M84 140 Q100 154 116 140 Z" fill="#B97A50"/>
+    </g></g>
   </g>
-  <!-- neck -->
-  <rect x="89" y="118" width="22" height="24" rx="8" fill="#B97A50"/>
-  <!-- hair back and bun -->
-  <ellipse cx="100" cy="88" rx="45" ry="47" fill="#E4DED2"/>
-  <circle cx="100" cy="41" r="16" fill="#E4DED2"/>
-  <path d="M88 38 Q100 30 112 38" fill="none" stroke="#CFC7B7" stroke-width="2" stroke-linecap="round"/>
-  <!-- ears and earrings -->
-  <circle cx="64" cy="97" r="6" fill="#BE8156"/>
-  <circle cx="136" cy="97" r="6" fill="#BE8156"/>
-  <circle cx="64" cy="107" r="3.5" fill="#E6B23C"/>
-  <circle cx="136" cy="107" r="3.5" fill="#E6B23C"/>
-  <!-- face -->
-  <ellipse cx="100" cy="94" rx="35" ry="38" fill="#C98B5E"/>
-  <!-- hair front with centre parting -->
-  <path d="M65 88 C66 62 86 52 100 56 C114 52 134 62 135 88 C128 72 114 66 100 68 C86 66 72 72 65 88 Z" fill="#F1EDE4"/>
-  <path d="M100 56 L100 67" stroke="#D8D1C2" stroke-width="1.5" stroke-linecap="round"/>
-  <!-- bindi -->
-  <circle cx="100" cy="78" r="3.2" fill="#C2362B"/>
-  <!-- cheeks -->
-  <ellipse cx="78" cy="110" rx="6.5" ry="4" fill="#E58B72" opacity="0.45"/>
-  <ellipse cx="122" cy="110" rx="6.5" ry="4" fill="#E58B72" opacity="0.45"/>
-  <!-- smiling eyes -->
-  <path d="M80 96 Q86 101 92 96" fill="none" stroke="#3A2A1E" stroke-width="2.6" stroke-linecap="round"/>
-  <path d="M108 96 Q114 101 120 96" fill="none" stroke="#3A2A1E" stroke-width="2.6" stroke-linecap="round"/>
-  <!-- round glasses -->
-  <circle cx="86" cy="96" r="11.5" fill="#FFFFFF" fill-opacity="0.18" stroke="#5A4632" stroke-width="2.6"/>
-  <circle cx="114" cy="96" r="11.5" fill="#FFFFFF" fill-opacity="0.18" stroke="#5A4632" stroke-width="2.6"/>
-  <path d="M97.5 95 Q100 93 102.5 95" fill="none" stroke="#5A4632" stroke-width="2.6" stroke-linecap="round"/>
-  <!-- nose and smile -->
-  <path d="M100 101 Q97 107 100.5 109" fill="none" stroke="#A86E46" stroke-width="2" stroke-linecap="round"/>
-  <path d="M89 115 Q100 124 111 115" fill="none" stroke="#6B3B2A" stroke-width="2.6" stroke-linecap="round"/>
+  <g class="breathe">
+    <!-- neck -->
+    <rect x="89" y="118" width="22" height="24" rx="8" fill="#B97A50"/>
+    <g class="sway">
+      <!-- hair back and bun -->
+      <ellipse cx="100" cy="88" rx="45" ry="47" fill="#E4DED2"/>
+      <circle cx="100" cy="41" r="16" fill="#E4DED2"/>
+      <path d="M88 38 Q100 30 112 38" fill="none" stroke="#CFC7B7" stroke-width="2" stroke-linecap="round"/>
+      <!-- ears and earrings -->
+      <circle cx="64" cy="97" r="6" fill="#BE8156"/>
+      <circle cx="136" cy="97" r="6" fill="#BE8156"/>
+      <g class="earL"><circle cx="64" cy="107" r="3.5" fill="#E6B23C"/><circle cx="64" cy="112" r="1.6" fill="#C9972A"/></g>
+      <g class="earR"><circle cx="136" cy="107" r="3.5" fill="#E6B23C"/><circle cx="136" cy="112" r="1.6" fill="#C9972A"/></g>
+      <!-- face -->
+      <ellipse cx="100" cy="94" rx="35" ry="38" fill="#C98B5E"/>
+      <g class="turn">
+        <!-- cheeks -->
+        <ellipse cx="78" cy="110" rx="6.5" ry="4" fill="#E58B72" opacity="0.45"/>
+        <ellipse cx="122" cy="110" rx="6.5" ry="4" fill="#E58B72" opacity="0.45"/>
+        <!-- eyes -->
+        <g class="glance"><g class="blinkA"><g class="blinkB">
+          <ellipse cx="86" cy="97" rx="3.5" ry="4.2" fill="#3A2A1E"/>
+          <circle cx="87.4" cy="95.3" r="1.25" fill="#FFF8EC"/>
+          <ellipse cx="114" cy="97" rx="3.5" ry="4.2" fill="#3A2A1E"/>
+          <circle cx="115.4" cy="95.3" r="1.25" fill="#FFF8EC"/>
+        </g></g></g>
+        <g fill="none" stroke="#3A2A1E" stroke-width="1.6" stroke-linecap="round" opacity="0.5">
+          <path d="M80.5 92 Q86 88.4 91.5 92"/>
+          <path d="M108.5 92 Q114 88.4 119.5 92"/>
+        </g>
+        <!-- eyebrows -->
+        <g fill="none" stroke="#8C7866" stroke-width="2.4" stroke-linecap="round">
+          <path d="M79 81.5 Q85.5 77.8 92.5 80.5"/>
+          <path d="M107.5 80.5 Q114.5 77.8 121 81.5"/>
+        </g>
+        <!-- bindi -->
+        <circle cx="100" cy="74" r="3.2" fill="#C2362B"/>
+        <!-- round glasses -->
+        <g stroke="#5A4632" stroke-width="2.6">
+          <circle cx="86" cy="96" r="11.5" fill="#FFFFFF" fill-opacity="0.18"/>
+          <circle cx="114" cy="96" r="11.5" fill="#FFFFFF" fill-opacity="0.18"/>
+          <path d="M97.5 95 Q100 93 102.5 95" fill="none" stroke-linecap="round"/>
+        </g>
+        <!-- nose and smile -->
+        <path d="M100 101 Q97 107 100.5 109" fill="none" stroke="#A86E46" stroke-width="2" stroke-linecap="round"/>
+        <path d="M89 115 Q100 124 111 115" fill="none" stroke="#6B3B2A" stroke-width="2.6" stroke-linecap="round"/>
+      </g>
+      <!-- hair front with centre parting -->
+      <path d="M65 88 C66 62 86 52 100 56 C114 52 134 62 135 88 C128 72 114 66 100 68 C86 66 72 72 65 88 Z" fill="#F1EDE4"/>
+      <path d="M100 56 L100 67" stroke="#D8D1C2" stroke-width="1.5" stroke-linecap="round"/>
+    </g>
+  </g>
 </svg>
