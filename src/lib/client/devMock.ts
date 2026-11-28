@@ -168,6 +168,7 @@ export function installDevMock(): void {
         moral: "When we think calmly and keep trying, we can solve even a big problem.",
         questionsAnswered: 3,
         questionsAsked: 4,
+        childQuestions: 1,
         childWords: ["I think there is water in the pot", "the crow was sad", "stones!"],
         englishWords: ["think", "water", "pot", "crow", "sad", "stones"],
         targetWords: ["thirsty", "pot", "stone", "clever", "water"],

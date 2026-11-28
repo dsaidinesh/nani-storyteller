@@ -67,6 +67,22 @@ Hinglish mix). UI text is English only. Nani's avatar becomes a living animated 
   - Engagement: a pause counts as answered when the child replied with on-topic, non-silent speech.
 - Safety: keep `classifyChild` and DISCLOSURE flow (line in lang), check every Gemini line before speaking.
 
+## Conversation turns (2026-11-29, supersedes the reaction/telling rules above where they differ)
+User feedback: every reply was generic praise + a throwaway one-liner + a 350-470 char chunk; Nani never conversed.
+- At a pause Gemini classifies the turn: `intent: "answer" | "question" | "chat" | "continue"`. One schema, only
+  `intent` required: `{intent, talk}` when talking, `{intent, reaction, understood, telling}` when telling.
+- question / chat with `talksAtPause < 2`: Nani does not narrate. `talk` = 2-3 short sentences (≤ 320 chars), a
+  true, simple answer (or a warm reply linked to the story), ending in ONE question back or "Shall I go on with the
+  story?". Story position unchanged, pause and choices stay open. Taps never talk. Unsure facts → "Nani is not sure,
+  what do you think?"; scary / violent / medical / adult topics → gently back to the story.
+- Otherwise (answer, continue, 2 talks used, second silence): reaction = ONE short specific sentence (no praise of the
+  question, name / pet name only now and then) + telling with at most ONE aside; cap 1.25× stored + 80 (≤ 1000).
+- `talk` gets the Nani-line safety + script checks; a bad talk line → scripted talk line, no second-model retry.
+- Scripted (no key / Gemini down): a question-looking turn (`?` or why/what/how/who/where/kyun/kya/kaise/क्यों/क्या/कैसे
+  as whole words) gets one fixed talk line per pause, then the story goes on; "go on" gets a plain bridge line.
+- Session: optional `talksAtPause` (reset when the story moves) and `childQuestions` (recap: "Questions {name} asked
+  Nani"). Optional, so token version stays 2 and older tokens still open.
+
 ## Language mirroring
 `detectLang(text): "en" | "hi" | "mix" | null` (null for empty/too short → keep previous):
 Devanagari share, plus for Latin text a romanized-Hindi lexicon (hai, nahi, kya, mera, naam, mujhe, kaun,

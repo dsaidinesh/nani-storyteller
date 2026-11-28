@@ -10,26 +10,31 @@ vi.mock("@/lib/services/sarvam", () => ({
 import { naniReply } from "@/lib/services/gemini";
 import { transcribe } from "@/lib/services/sarvam";
 import { startSession, runTurn, getRecap, NAME_QUESTION, LINES, CONTINUE_CHOICE } from "@/lib/story/engine";
-import { openSession } from "@/lib/story/session";
+import { openSession, sealSession } from "@/lib/story/session";
 import { chunkAt, chunkText, getStory, listStories } from "@/lib/stories";
 import { fillSlots } from "@/lib/story/text";
 import { DISCLOSURE_LINE, SAFE_NANI_LINE } from "@/lib/story/safety";
 import { unpackLine, verifyLine } from "@/lib/story/voiced";
-import type { Narration, TurnResult } from "@/lib/types";
+import type { Narration, Session, TurnResult } from "@/lib/types";
 
 const mockReply = vi.mocked(naniReply);
 const mockStt = vi.mocked(transcribe);
 const crow = getStory("clever-crow")!;
 
-const gem = (over: Partial<Narration> = {}): Narration => ({
+type Tell = Extract<Narration, { mode: "tell" }>;
+type Talk = Extract<Narration, { mode: "talk" }>;
+
+const gem = (over: Partial<Tell> = {}): Tell => ({
+  mode: "tell",
+  intent: "answer",
   reaction: "Wonderful thinking!",
-  childAskedQuestion: false,
   understood: true,
-  offTopic: false,
   telling: "Gemini retold this part. What next?",
   source: "gemini",
   ...over,
 });
+
+const talk = (line: string | null, intent: Talk["intent"] = "question"): Talk => ({ mode: "talk", intent, talk: line, source: "gemini" });
 
 /** A client's view of one story: it holds the newest sealed token, like useNani does. */
 type Play = { token: string };
@@ -163,7 +168,8 @@ describe("scripted narration (no keys)", () => {
   it("plays a whole story end to end in English and closes with the moral and good night", async () => {
     const { p, first } = await crowStart();
     const lines = [first.naniLine];
-    const answers = ["I think there is water in the pot", "He felt very sad", "Can crows swim?", "He dropped stones"];
+    // "Can crows swim?" at the open pause gets one scripted talk turn; "go on" then moves the story.
+    const answers = ["I think there is water in the pot", "He felt very sad", "Can crows swim?", "go on", "He dropped stones"];
     let r = first;
     for (const a of answers) {
       r = await turn(p, { text: a });
@@ -173,10 +179,11 @@ describe("scripted narration (no keys)", () => {
     expect(r.choices).toEqual([]);
     expect(lines[1]).toBe(`${fillSlots(LINES.predict.en, { childName: "Aarav" })} ${stored(2)}`);
     expect(lines[2]).toBe(`${fillSlots(LINES.feeling.en, { childName: "Aarav" })} ${stored(3)}`);
-    expect(lines[3]).toBe(`${SAFE_NANI_LINE.en} ${stored(5)}`);
-    expect(lines[4]).toBe(`${fillSlots(LINES.recallHit.en, { childName: "Aarav" })} ${stored(6)}`);
-    expect(lines[4]).toContain(crow.moral.en);
-    expect(lines[4].endsWith("Good night, Aarav. Sweet dreams!")).toBe(true);
+    expect(lines[3]).toBe(LINES.talkScripted.en);
+    expect(lines[4]).toBe(`${LINES.continueTap.en} ${stored(5)}`);
+    expect(lines[5]).toBe(`${fillSlots(LINES.recallHit.en, { childName: "Aarav" })} ${stored(6)}`);
+    expect(lines[5]).toContain(crow.moral.en);
+    expect(lines[5].endsWith("Good night, Aarav. Sweet dreams!")).toBe(true);
     // Every stored segment was told exactly once, in order.
     const all = lines.join(" ");
     let at = 0;
@@ -186,7 +193,8 @@ describe("scripted narration (no keys)", () => {
       at = i;
     }
     for (const l of lines) expect(l).not.toMatch(/[ऀ-ॿ]/);
-    expect(mockReply).toHaveBeenCalledTimes(5); // the pick and each answer asked Gemini (no key -> null)
+    expect(mockReply).toHaveBeenCalledTimes(6); // the pick and each answer asked Gemini (no key -> null)
+    expect(session(p).childQuestions).toBe(1);
   });
 
   it.each(listStories().map((s) => s.id))("%s reaches done on scripted lines with 'Tell me more' taps", async (id) => {
@@ -328,9 +336,9 @@ describe("Gemini narration (mocked naniReply)", () => {
     expect(session(p).answered).toBe(1);
   });
 
-  it("an off-topic reply is steered back and the story goes on, but it is not counted", async () => {
+  it("a chat that is told on (tell reply with intent chat) moves the story, but is not counted as answered", async () => {
     const { p } = await crowStart();
-    mockReply.mockResolvedValue(gem({ offTopic: true, reaction: "Ice cream sounds yummy! Now, back to our crow." }));
+    mockReply.mockResolvedValue(gem({ intent: "chat", reaction: "Ice cream sounds yummy! Now, back to our crow." }));
     const r1 = await turn(p, { text: "I like ice cream" });
     const r2 = await turn(p, { text: "and cartoons" });
     expect(r1.segmentId).toBe("s3");
@@ -341,7 +349,7 @@ describe("Gemini narration (mocked naniReply)", () => {
   it("the recap reports engagement, the child's words, English words and the moral", async () => {
     const { p } = await crowStart();
     await turn(p, { text: "There is water in the pot" });
-    mockReply.mockResolvedValueOnce(gem({ offTopic: true }));
+    mockReply.mockResolvedValueOnce(gem({ intent: "chat" }));
     await turn(p, { text: "I like trains" });
     await turn(p, { text: "" });
     await turn(p, { text: "" });
@@ -355,12 +363,161 @@ describe("Gemini narration (mocked naniReply)", () => {
       moral: crow.moral.en,
       questionsAnswered: 2,
       questionsAsked: 4,
+      childQuestions: 1, // the chat about trains
       targetWords: crow.targetWords,
       flags: [],
     });
     expect(recap.childWords).toEqual(["There is water in the pot", "I like trains", "He dropped a stone, he was clever"]);
     expect(recap.targetHits.sort()).toEqual(["clever", "pot", "stone", "water"]);
     expect(recap.englishWords).toEqual(expect.arrayContaining(["water", "pot", "stone", "clever"]));
+  });
+});
+
+describe("conversation at a pause", () => {
+  const firstChoices = [
+    { id: "water", icon: "💧", label: "Water" },
+    { id: "nothing", icon: "🫙", label: "Nothing" },
+    CONTINUE_CHOICE,
+  ];
+  const lastPrompt = () => mockReply.mock.calls.at(-1)![0];
+
+  it("a question gets a talk turn only: the story does not move and the pause stays open", async () => {
+    const { p } = await crowStart();
+    const line = "Crows are very clever birds. They can even use sticks as tools! What would you use?";
+    mockReply.mockResolvedValueOnce(talk(line));
+    const r = await turn(p, { text: "why are crows black?" });
+    expect(lastPrompt().check.talkAllowed).toBe(true);
+    expect(r.naniLine).toBe(line);
+    expect(r.sources.llm).toBe("gemini");
+    expect(r.phase).toBe("story");
+    expect(r.segmentId).toBe("s2");
+    expect(r.choices).toEqual(firstChoices);
+    expect(session(p)).toMatchObject({ segmentIndex: 2, pausesAsked: 1, answered: 0, talksAtPause: 1, childQuestions: 1 });
+    expect(session(p).history.at(-1)).toEqual({ who: "nani", text: line });
+  });
+
+  it("second question talks again; the third goes on with the story; talks reset for the next pause", async () => {
+    const { p } = await crowStart();
+    mockReply.mockResolvedValueOnce(talk("Crows love shiny things. Shall I go on with the story?"));
+    await turn(p, { text: "do crows like shiny things?" });
+    mockReply.mockResolvedValueOnce(talk("Some crows live for twenty years! What do you think?"));
+    const second = await turn(p, { text: "how long do crows live?" });
+    expect(second.segmentId).toBe("s2");
+    expect(session(p).talksAtPause).toBe(2);
+    mockReply.mockResolvedValueOnce(gem({ intent: "question", reaction: "Crows do sleep in trees." }));
+    const third = await turn(p, { text: "where do crows sleep?" });
+    expect(lastPrompt().check.talkAllowed).toBe(false);
+    expect(lastPrompt().system).toContain("ALWAYS go on with the story");
+    expect(third.naniLine).toBe("Crows do sleep in trees. Gemini retold this part. What next?");
+    expect(third.segmentId).toBe("s3");
+    expect(session(p)).toMatchObject({ talksAtPause: 0, childQuestions: 3, answered: 1 });
+    // A fresh pause allows talking again.
+    mockReply.mockResolvedValueOnce(talk("Yes, birds feel sad too. Shall I go on with the story?"));
+    await turn(p, { text: "can birds feel sad?" });
+    expect(lastPrompt().check.talkAllowed).toBe(true);
+    expect(session(p)).toMatchObject({ segmentIndex: 3, talksAtPause: 1 });
+  });
+
+  it('"go on" after a talk continues the story and counts the pause as answered', async () => {
+    const { p } = await crowStart();
+    mockReply.mockResolvedValueOnce(talk("Crows are clever. Shall I go on with the story?"));
+    await turn(p, { text: "are crows clever?" });
+    mockReply.mockResolvedValueOnce(gem({ intent: "continue", reaction: "Here we go." }));
+    const r = await turn(p, { text: "go on" });
+    expect(r.naniLine).toBe("Here we go. Gemini retold this part. What next?");
+    expect(r.segmentId).toBe("s3");
+    expect(session(p)).toMatchObject({ answered: 1, childQuestions: 1, talksAtPause: 0 });
+  });
+
+  it("chat gets a talk turn too, and a talk line without a question hands the turn back", async () => {
+    const { p } = await crowStart();
+    mockReply.mockResolvedValueOnce(talk("A puppy at home! Puppies love water too.", "chat"));
+    const r = await turn(p, { text: "I have a puppy" });
+    expect(r.naniLine).toBe(`A puppy at home! Puppies love water too. ${LINES.goOnAsk.en}`);
+    expect(r.segmentId).toBe("s2");
+    expect(session(p)).toMatchObject({ talksAtPause: 1, childQuestions: 1 });
+  });
+
+  it("an invalid talk line (null) becomes the scripted talk line", async () => {
+    const { p } = await crowStart();
+    mockReply.mockResolvedValueOnce(talk(null));
+    const r = await turn(p, { text: "why is the sky blue?" });
+    expect(r.naniLine).toBe(LINES.talkScripted.en);
+    expect(r.sources.llm).toBe("scripted");
+    expect(r.segmentId).toBe("s2");
+    expect(session(p).talksAtPause).toBe(1);
+  });
+
+  it("a picture tap never talks", async () => {
+    const { p } = await crowStart();
+    const r = await turn(p, { choiceId: "water" });
+    expect(lastPrompt().check.talkAllowed).toBe(false);
+    expect(r.segmentId).toBe("s3");
+  });
+
+  describe("scripted (Gemini down)", () => {
+    it.each(["why is the pot so big", "can crows swim?", "who made the pot", "कौआ काला क्यों होता है", "ye kaise hua"])(
+      "%s -> one scripted talk turn",
+      async (said) => {
+        const { p } = await crowStart();
+        const r = await turn(p, { text: said });
+        expect(r.naniLine).toBe(LINES.talkScripted[r.lang === "en" ? "en" : "hi"]);
+        expect(r.segmentId).toBe("s2");
+        expect(r.choices).toEqual(firstChoices);
+        expect(session(p)).toMatchObject({ talksAtPause: 1, childQuestions: 1, segmentIndex: 2 });
+      },
+    );
+
+    it("a second question goes on with the story (the fixed line is said once per pause)", async () => {
+      const { p } = await crowStart();
+      await turn(p, { text: "why is the pot so big?" });
+      const r = await turn(p, { text: "why is it so deep?" });
+      expect(r.naniLine).toBe(`${fillSlots(LINES.predict.en, { childName: "Aarav" })} ${stored(2)}`);
+      expect(r.segmentId).toBe("s3");
+      expect(session(p)).toMatchObject({ talksAtPause: 0, childQuestions: 2, answered: 1 });
+    });
+
+    it("a plain answer (and 'because' in Hindi) is not a question", async () => {
+      const { p } = await crowStart();
+      const r = await turn(p, { text: "मुझे लगता है पानी है क्योंकि कौआ प्यासा है" });
+      expect(r.segmentId).toBe("s3");
+      expect(session(p).childQuestions).toBe(0);
+    });
+
+    it('"go on" gets a plain bridge instead of praise; other words at the open pause get the safe line', async () => {
+      const { p } = await crowStart();
+      const r = await turn(p, { text: "go on" });
+      expect(r.naniLine).toBe(`${LINES.continueTap.en} ${stored(2)}`);
+      expect(session(p).answered).toBe(1);
+      await turn(p, { text: "very sad" });
+      const open = await turn(p, { text: "crows can fly high" });
+      expect(open.naniLine).toBe(`${SAFE_NANI_LINE.en} ${stored(5)}`);
+    });
+  });
+
+  it("the recap counts the child's questions", async () => {
+    const { p } = await crowStart();
+    mockReply.mockResolvedValueOnce(talk("Crows are clever. Shall I go on with the story?"));
+    await turn(p, { text: "are crows clever?" });
+    mockReply.mockResolvedValueOnce(talk("Yes, a little. What do you think?", "chat"));
+    await turn(p, { text: "my crow toy is black" });
+    await turn(p, { text: "water" });
+    const recap = getRecap(p.token);
+    if (recap === "not_found") throw new Error("not_found");
+    expect(recap.childQuestions).toBe(2);
+    expect(recap.questionsAnswered).toBe(1);
+  });
+
+  it("an older token without the talk fields still opens and plays", async () => {
+    const { p } = await crowStart();
+    const old: Session = { ...session(p) };
+    delete old.talksAtPause;
+    delete old.childQuestions;
+    const token = sealSession(old);
+    const r = await runTurn(token, { text: "why is the pot there?" });
+    if (r === "not_found") throw new Error("not_found");
+    expect(r.naniLine).toBe(LINES.talkScripted.en);
+    expect(openSession(r.sessionToken)).toMatchObject({ talksAtPause: 1, childQuestions: 1 });
   });
 });
 

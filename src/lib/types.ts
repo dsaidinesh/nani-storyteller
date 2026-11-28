@@ -52,6 +52,13 @@ export type Session = {
   answered: number;
   /** Pauses Nani has asked so far. */
   pausesAsked: number;
+  /**
+   * Conversation turns (Nani answered the child's own question or chat) at the open pause;
+   * back to 0 when the story moves on. Optional so v2 tokens sealed before it still open.
+   */
+  talksAtPause?: number;
+  /** Turns where the child asked Nani a question or shared something of their own (recap). Optional, as above. */
+  childQuestions?: number;
   childName?: string;
   /** A few of the child's own answers during the story, for the recap. */
   answers: string[];
@@ -63,15 +70,21 @@ export type Session = {
 };
 
 // ---- LLM
+/**
+ * What the child's turn at a pause was:
+ * answer = replied to Nani's pause question; question = asked their own question;
+ * chat = shared something of their own / off-topic; continue = "go on", "no question", "next".
+ */
+export type Intent = "answer" | "question" | "chat" | "continue";
+
 /** Gemini's narrator reply, already validated for this turn. */
-export type Narration = {
-  reaction: string;
-  childAskedQuestion: boolean;
-  understood: boolean;
-  offTopic: boolean;
-  telling: string;
-  source: "gemini" | "gemini-fallback";
-};
+export type NarrationBody =
+  /** Nani converses: the story does not move. `talk` is null when Gemini's line failed validation. */
+  | { mode: "talk"; intent: Intent; talk: string | null }
+  /** Nani reacts and tells the next chunk. */
+  | { mode: "tell"; intent: Intent; reaction: string; understood: boolean; telling: string };
+
+export type Narration = NarrationBody & { source: "gemini" | "gemini-fallback" };
 
 // ---- API contract (server -> client)
 /** A tap answer the client shows (labels are English: the UI is English only). */
@@ -105,6 +118,8 @@ export type Recap = {
   /** Pauses answered with on-topic speech, out of the pauses asked. */
   questionsAnswered: number;
   questionsAsked: number;
+  /** Turns where the child asked Nani their own question or shared something of their own. */
+  childQuestions: number;
   /** A few of the child's own words from the story. */
   childWords: string[];
   englishWords: string[];

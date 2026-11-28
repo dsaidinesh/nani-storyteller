@@ -3,7 +3,9 @@
  *
  * Flow: name -> pickStory -> story (chunks with pauses) -> done | disclosure-ended.
  * Order per turn: STT -> language mirroring -> classifyChild -> reply -> ttsUrl.
- * In the story, every reply is a short reaction to the child plus the next stored
+ * In the story, a reply is either a conversation turn (the child asked Nani a
+ * question or shared something: Nani answers in 2-3 sentences and the pause stays
+ * open, at most MAX_TALKS_PER_PAUSE times) or a short reaction plus the next stored
  * chunk ending in its pause question. Gemini may retell the chunk for this child
  * (in the child's language); anything off-spec falls back to the stored text.
  */
@@ -61,6 +63,13 @@ export const LINES = {
   feeling: { en: "Thank you for telling me how you feel, {childName}.", hi: "मुझे अपने मन की बात बताने के लिए शुक्रिया, {childName}।" },
   moveOn: { en: "That's all right, my dear. Let me go on.", hi: "कोई बात नहीं, बेटा। मैं आगे सुनाती हूँ।" },
   continueTap: { en: "All right, let us go on!", hi: "ठीक है, चलो आगे सुनते हैं!" },
+  /** Nani's talk turn when Gemini is down or its talk line failed validation. */
+  talkScripted: {
+    en: "What a lovely question! Nani will think about it. Shall we listen to the story and find out more?",
+    hi: "कितना प्यारा सवाल है! नानी इसके बारे में सोचेगी। चलो, कहानी सुनें और आगे जानें?",
+  },
+  /** Added to a talk line that forgot to hand the turn back to the child. */
+  goOnAsk: { en: "Shall I go on with the story?", hi: "कहानी आगे सुनाऊँ?" },
   storyOver: { en: "Our story is over for tonight. Good night, {childName}!", hi: "आज की कहानी पूरी हुई। शुभ रात्रि, {childName}!" },
 } satisfies Record<string, Localized>;
 
@@ -81,6 +90,21 @@ type Sources = TurnResult["sources"];
 export const MAX_TEXT_CHARS = 1000;
 /** A child answer kept for the recap is cut to this length. */
 const MAX_ANSWER_CHARS = 120;
+/** Conversation turns Nani allows at one pause before the story goes on. */
+export const MAX_TALKS_PER_PAUSE = 2;
+
+type TellReply = Extract<Narration, { mode: "tell" }>;
+
+// A question word as a whole word (\b does not work next to Devanagari: "क्योंकि" is not "क्यों").
+const QUESTION_WORD =
+  /(?<![\p{L}\p{M}])(?:why|what|how|who|where|kyun|kyon|kyu|kya|kaise|क्यों|क्या|कैसे)(?![\p{L}\p{M}])/iu;
+
+const GO_ON = /(?<![\p{L}\p{M}])(?:go on|carry on|continue|next|tell me more|no question|aage|आगे)(?![\p{L}\p{M}])/iu;
+
+/** Scripted (no Gemini) guess that the child asked Nani a question. */
+export function looksLikeQuestion(text: string): boolean {
+  return text.includes("?") || QUESTION_WORD.test(text);
+}
 
 const say = (line: Localized, lang: Lang, slots: Record<string, string | undefined> = {}) =>
   fillSlots(line[textKey(lang)], slots);
@@ -223,9 +247,10 @@ function nameTurn(s: Session, transcript: string, sources: Sources): TurnResult 
 async function pickTurn(s: Session, transcript: string, tapped: string | undefined, sources: Sources): Promise<TurnResult> {
   const story = (tapped ? getStory(tapped) : undefined) ?? (transcript ? matchStory(transcript) : undefined);
   if (!story) return finish(s, transcript, say(LINES.storyReask, s.lang), sources);
-  const next: Session = { ...s, phase: "story", storyId: story.id, segmentIndex: 0, pauseSilences: 0 };
+  const next: Session = { ...s, phase: "story", storyId: story.id, segmentIndex: 0, pauseSilences: 0, talksAtPause: 0 };
   const scripted = say(LINES.picked, s.lang, { title: story.title[textKey(s.lang)], childName: s.childName });
-  return tellNext(next, story, transcript, scripted, { kind: "picked" }, sources);
+  const reply = await naniReply(buildNarratorPrompt(next, story, { kind: "picked" }));
+  return tellNext(next, story, transcript, scripted, reply?.mode === "tell" ? reply : null, 0, sources);
 }
 
 /** The scripted reaction to an answer at `pause` (Gemini down or off-spec). */
@@ -244,38 +269,51 @@ function scriptedReaction(s: Session, pause: Pause, recallHit: boolean): string 
 }
 
 /**
- * Tells the chunk at s.segmentIndex: Gemini's reaction + retelling when `event`
- * allows it and the reply validates, else `scripted` + the stored text.
- * Moves the session past the chunk (to its pause, or to "done").
+ * Tells the chunk at s.segmentIndex: Gemini's reaction + retelling when it
+ * validated, else `scripted` + the stored text. `answered` (0/1) is added to
+ * the engagement count. Moves the session past the chunk (to its pause, or to "done").
  */
-async function tellNext(
+function tellNext(
   s: Session,
   story: Story,
   transcript: string,
   scripted: string,
-  event: NarratorEvent | null,
+  reply: TellReply | null,
+  answered: number,
   sources: Sources,
-): Promise<TurnResult> {
+): TurnResult {
   const chunk = chunkAt(story, s.segmentIndex);
   if (!chunk) {
     return finish({ ...s, phase: "done" }, transcript, say(LINES.storyOver, s.lang, { childName: s.childName }), sources);
   }
-  let reply: Narration | null = null;
-  if (event) reply = await naniReply(buildNarratorPrompt(s, story, event));
   const line = reply
     ? `${reply.reaction} ${reply.telling}`.trim()
     : `${scripted} ${chunkText(story, chunk, textKey(s.lang), s.childName ?? "")}`;
   sources.llm = reply ? reply.source : "scripted";
-  // Engagement: the child's answer to the open pause counts unless Gemini found it off-topic
-  // (the scripted path can't judge, so it counts; a picture tap counts too).
-  const answered = event?.kind === "answer" && !reply?.offTopic ? 1 : 0;
   const next: Session = {
     ...s,
     answered: s.answered + answered,
     segmentIndex: chunk.end + 1,
     pauseSilences: 0,
+    talksAtPause: 0,
     pausesAsked: s.pausesAsked + (chunk.pause ? 1 : 0),
     phase: chunk.final ? "done" : "story",
+  };
+  return finish(next, transcript, line, sources);
+}
+
+/**
+ * A conversation turn: Nani answers the child's question (or what they shared)
+ * and the story waits. The pause stays open, its choices are still offered.
+ */
+function talkTurn(s: Session, transcript: string, talk: string, llm: string, sources: Sources): TurnResult {
+  const line = talk.includes("?") ? talk : `${talk} ${say(LINES.goOnAsk, s.lang)}`;
+  sources.llm = llm;
+  const next: Session = {
+    ...s,
+    talksAtPause: (s.talksAtPause ?? 0) + 1,
+    childQuestions: (s.childQuestions ?? 0) + 1,
+    pauseSilences: 0,
   };
   return finish(next, transcript, line, sources);
 }
@@ -295,7 +333,7 @@ async function storyTurn(
   const { pause } = open;
   const key = textKey(s.lang);
 
-  if (tapped === CONTINUE_CHOICE_ID) return tellNext(s, story, "", say(LINES.continueTap, s.lang), null, sources);
+  if (tapped === CONTINUE_CHOICE_ID) return tellNext(s, story, "", say(LINES.continueTap, s.lang), null, 0, sources);
 
   let childText = transcript;
   if (tapped) {
@@ -315,16 +353,39 @@ async function storyTurn(
       const line = `${say(LINES.stillThere, s.lang, { childName: s.childName })} ${pause.question[key]}`;
       return finish({ ...s, pauseSilences: silences }, "", line, sources);
     }
-    return tellNext(s, story, "", say(LINES.moveOn, s.lang), null, sources);
+    return tellNext(s, story, "", say(LINES.moveOn, s.lang), null, 0, sources);
   }
 
   const recallHit =
     pause.kind === "recall" &&
     (matchesKeyword(childText, pause.expect) ||
       (!!tapped && matchesKeyword(Object.values(pause.choices?.find((c) => c.id === tapped)?.label ?? {}).join(" "), pause.expect)));
-  const event: NarratorEvent = { kind: "answer", pause, childText, recallHit };
+  // Nani may chat (answer the child's own question) up to twice per pause; a picture tap is always an answer.
+  const talks = s.talksAtPause ?? 0;
+  const talkAllowed = !tapped && talks < MAX_TALKS_PER_PAUSE;
+  const event: NarratorEvent = { kind: "answer", pause, childText, recallHit, talkAllowed };
   const before: Session = transcript ? { ...s, answers: [...s.answers, transcript.slice(0, MAX_ANSWER_CHARS)] } : s;
-  return tellNext(before, story, transcript, scriptedReaction(s, pause, recallHit), event, sources);
+  const reply = await naniReply(buildNarratorPrompt(before, story, event));
+
+  // Conversation: the story does not move. A talk line that failed validation becomes the scripted one.
+  if (reply?.mode === "talk") {
+    return reply.talk
+      ? talkTurn(before, transcript, reply.talk, reply.source, sources)
+      : talkTurn(before, transcript, say(LINES.talkScripted, s.lang), "scripted", sources);
+  }
+  // Gemini down: a question-looking turn gets one scripted talk turn, then the story goes on as usual.
+  const asked = reply ? reply.intent === "question" || reply.intent === "chat" : !tapped && looksLikeQuestion(childText);
+  if (!reply && asked && talks === 0) {
+    return talkTurn(before, transcript, say(LINES.talkScripted, s.lang), "scripted", sources);
+  }
+
+  // Engagement: the pause counts as answered unless Gemini found the turn off-topic chat
+  // (the scripted path can't judge, so it counts; a picture tap counts too).
+  const answered = reply?.intent === "chat" ? 0 : 1;
+  const next: Session = { ...before, childQuestions: (before.childQuestions ?? 0) + (asked ? 1 : 0) };
+  // Scripted: "go on" gets a plain bridge, not praise for a guess the child never made.
+  const scripted = !tapped && !asked && GO_ON.test(childText) ? say(LINES.continueTap, s.lang) : scriptedReaction(s, pause, recallHit);
+  return tellNext(next, story, transcript, scripted, reply, answered, sources);
 }
 
 export function getRecap(token: string): Recap | "not_found" {
@@ -338,6 +399,7 @@ export function getRecap(token: string): Recap | "not_found" {
     ...(story ? { storyIcon: story.icon, moral: story.moral.en } : {}),
     questionsAnswered: s.answered,
     questionsAsked: s.pausesAsked,
+    childQuestions: s.childQuestions ?? 0,
     childWords: s.answers.slice(-3),
     englishWords: words,
     targetWords: story?.targetWords ?? [],

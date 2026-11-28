@@ -80,6 +80,9 @@ export function RecapCard({ recap, onRestart }: { recap: Recap; onRestart: () =>
                   : `${recap.questionsAnswered} of ${recap.questionsAsked}`}
               </Text>
             </MetadataListItem>
+            <MetadataListItem label={`Questions ${name} asked Nani`}>
+              <Text>{recap.childQuestions}</Text>
+            </MetadataListItem>
             {recap.childWords.length > 0 ? (
               <MetadataListItem label={`In ${name}'s own words`}>
                 <VStack gap={2}>

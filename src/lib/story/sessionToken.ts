@@ -5,6 +5,7 @@
  * Token = base64url( 0x02 | iv(12) | tag(16) | AES-256-GCM(deflateRaw(JSON(session))) )
  * The client can neither read nor change it; any failure opens as "not found".
  * Version 2 is the narrator session (story/segment/lang); version 1 tokens no longer open.
+ * Fields added later (talksAtPause, childQuestions) are optional, so older v2 tokens still open.
  */
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import { deflateRawSync, inflateRawSync } from "node:zlib";
@@ -63,6 +64,7 @@ const PHASES = new Set<string>(["name", "pickStory", "story", "done", "disclosur
 const LANGS = new Set<string>(["en", "hi", "mix"]);
 const num = (v: unknown) => typeof v === "number" && Number.isFinite(v);
 const str = (v: unknown) => typeof v === "string";
+const optNum = (v: unknown) => v === undefined || num(v);
 
 function isSession(v: unknown): v is Session {
   const s = v as Session;
@@ -78,6 +80,8 @@ function isSession(v: unknown): v is Session {
     num(s.answered) &&
     num(s.pausesAsked) &&
     num(s.spokenMs) &&
+    optNum(s.talksAtPause) &&
+    optNum(s.childQuestions) &&
     (s.storyId === undefined || str(s.storyId)) &&
     Array.isArray(s.answers) &&
     s.answers.every(str) &&

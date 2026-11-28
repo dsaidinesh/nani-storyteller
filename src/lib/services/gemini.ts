@@ -1,4 +1,4 @@
-import type { Narration } from "@/lib/types";
+import type { Narration, NarrationBody } from "@/lib/types";
 import { checkNarration } from "@/lib/story/narration";
 import type { NaniPrompt } from "@/lib/story/prompt";
 
@@ -13,17 +13,22 @@ const SAFETY = [
   "HARM_CATEGORY_DANGEROUS_CONTENT",
 ].map((category) => ({ category, threshold: "BLOCK_LOW_AND_ABOVE" }));
 
+/**
+ * One schema for both reply shapes: only `intent` is required.
+ * Talking: { intent, talk }. Telling: { intent, reaction, understood, telling }.
+ * The engine decides by intent + how many talks the pause has had (see checkNarration).
+ */
 const SCHEMA = {
   type: "OBJECT",
   properties: {
+    intent: { type: "STRING", enum: ["answer", "question", "chat", "continue"] },
+    talk: { type: "STRING" },
     reaction: { type: "STRING" },
-    childAskedQuestion: { type: "BOOLEAN" },
     understood: { type: "BOOLEAN" },
-    offTopic: { type: "BOOLEAN" },
     telling: { type: "STRING" },
   },
-  required: ["reaction", "childAskedQuestion", "understood", "offTopic", "telling"],
-  propertyOrdering: ["reaction", "childAskedQuestion", "understood", "offTopic", "telling"],
+  required: ["intent"],
+  propertyOrdering: ["intent", "talk", "reaction", "understood", "telling"],
 };
 
 /** A 1000-character Devanagari telling plus the reaction and the JSON keys fits comfortably. */
@@ -36,7 +41,7 @@ async function callModel(
   model: string,
   key: string,
   p: NaniPrompt,
-): Promise<Omit<Narration, "source"> | "blocked" | null> {
+): Promise<NarrationBody | "blocked" | null> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
   try {
@@ -89,6 +94,8 @@ async function callModel(
       console.warn(`gemini: ${model} off-spec output (${checked.problems.join(",")})`);
       return null;
     }
+    // A bad talk line is not retried: the engine says its scripted talk line at once.
+    if (checked.ok.mode === "talk" && checked.ok.talk === null) console.warn(`gemini: ${model} off-spec talk`);
     return checked.ok;
   } catch (e) {
     console.warn(`gemini: ${model} failed (${e instanceof Error ? e.name : "error"})`);
@@ -98,7 +105,10 @@ async function callModel(
   }
 }
 
-/** Gemini's validated narration, or null (no key, failure, safety block, off-spec) so the engine tells the stored text. */
+/**
+ * Gemini's validated narration, or null (no key, failure, safety block, off-spec telling) so the engine
+ * falls back to its scripted lines. A talk reply whose line failed validation comes back with talk: null.
+ */
 export async function naniReply(p: NaniPrompt): Promise<Narration | null> {
   const key = process.env.GEMINI_API_KEY;
   if (!key) return null;

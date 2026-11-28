@@ -19,7 +19,7 @@ const stored = (i: number, key: "en" | "hi" = "en") => chunkText(crow, chunkAt(c
 const reply = (o: Record<string, unknown>) =>
   new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(o) }] } }] }), { status: 200 });
 const narration = (telling: string, over: Record<string, unknown> = {}) =>
-  reply({ reaction: "What a clever guess, Aarav!", childAskedQuestion: false, understood: true, offTopic: false, telling, ...over });
+  reply({ intent: "answer", reaction: "Water inside, you think? Let us look.", understood: true, telling, ...over });
 
 async function turn(p: { token: string }, input: Parameters<typeof runTurn>[1]): Promise<TurnResult> {
   const r = await runTurn(p.token, input);
@@ -61,7 +61,7 @@ describe("Gemini narration through the engine (mocked fetch)", () => {
     const p = await inCrow();
     fetchMock.mockResolvedValueOnce(narration(goodEnglish));
     const r = await turn(p, { text: "I think there is water inside" });
-    expect(r.naniLine).toBe(`What a clever guess, Aarav! ${goodEnglish}`);
+    expect(r.naniLine).toBe(`Water inside, you think? Let us look. ${goodEnglish}`);
     expect(r.sources.llm).toBe("gemini");
     expect(r.segmentId).toBe("s3");
   });
@@ -108,6 +108,40 @@ describe("Gemini narration through the engine (mocked fetch)", () => {
     const fallback = await turn(branch, { text: "मुझे लगता है उसमें पानी है" });
     expect(fallback.sources.llm).toBe("scripted");
     expect(fallback.naniLine).toContain(stored(2, "hi"));
+  });
+
+  it("a question at a pause: Gemini's talk line is spoken, the story waits, choices stay", async () => {
+    const p = await inCrow();
+    const talk = "Crows are very clever birds. They can even use sticks as tools! What would you use, Aarav?";
+    fetchMock.mockResolvedValueOnce(reply({ intent: "question", talk }));
+    const r = await turn(p, { text: "are crows clever?" });
+    expect(r.naniLine).toBe(talk);
+    expect(r.sources.llm).toBe("gemini");
+    expect(r.segmentId).toBe("s2");
+    expect(r.choices.map((c) => c.id)).toEqual(["water", "nothing", "continue"]);
+    const body = JSON.parse(fetchMock.mock.calls.at(-1)![1].body);
+    expect(body.systemInstruction.parts[0].text).toContain("do NOT tell the story now");
+  });
+
+  it("a Hindi talk line on an English turn falls back to the scripted talk line at once", async () => {
+    const p = await inCrow();
+    fetchMock.mockResolvedValueOnce(reply({ intent: "question", talk: "कौए बहुत चतुर होते हैं। तुम क्या सोचते हो?" }));
+    const r = await turn(p, { text: "are crows clever?" });
+    expect(fetchMock).toHaveBeenCalledTimes(3); // 2 for the pick, 1 for this turn (no retry)
+    expect(r.naniLine).toBe(LINES.talkScripted.en);
+    expect(r.sources.llm).toBe("scripted");
+    expect(r.segmentId).toBe("s2");
+  });
+
+  it("a telling over 1.25x + 80 of the stored chunk falls back to the stored text", async () => {
+    const p = await inCrow();
+    const long = goodEnglish.replace(" How do you think", " The crow was hot and tired after flying so far. The sun was so hot. Nani remembers hot days like that, when even the dogs hid in the shade. How do you think");
+    // The old cap (1.6x + 200) would have let this padded telling through.
+    expect(long.length).toBeLessThan(Math.floor(stored(2).length * 1.6) + 200);
+    expect(long.length).toBeGreaterThan(Math.floor(stored(2).length * 1.25) + 80);
+    fetchMock.mockResolvedValueOnce(narration(long)).mockResolvedValueOnce(narration(long));
+    const r = await turn(p, { text: "water" });
+    expect(r.sources.llm).toBe("scripted");
   });
 
   it("a telling that forgot the pause question gets it appended", async () => {
