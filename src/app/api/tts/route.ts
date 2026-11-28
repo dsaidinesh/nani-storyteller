@@ -1,12 +1,16 @@
-import { isRememberedLine } from "@/lib/story/voiced";
+import { verifyLine } from "@/lib/story/voiced";
 import { ttsStream, ttsWav } from "@/lib/services/sarvam";
+
+// Streaming a long line from Sarvam can outlast the default function limit.
+export const maxDuration = 60;
 
 // Reading request.url makes this GET request-time under Cache Components.
 export async function GET(request: Request) {
-  const text = new URL(request.url).searchParams.get("text") ?? "";
+  const params = new URL(request.url).searchParams;
+  const text = params.get("text") ?? "";
   if (!process.env.SARVAM_API_KEY) return new Response(null, { status: 204 });
-  // Only voice lines the engine produced recently: not an open TTS proxy.
-  if (!text || !isRememberedLine(text)) return Response.json({ error: "unknown_line" }, { status: 404 });
+  // Only voice lines the engine signed: not an open TTS proxy.
+  if (!verifyLine(text, params.get("sig"))) return Response.json({ error: "unknown_line" }, { status: 404 });
 
   const stream = await ttsStream(text);
   if (stream) {

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { transcribe, ttsStream, ttsWav } from "@/lib/services/sarvam";
 import { serviceStatus } from "@/lib/services/status";
-import { rememberLine, isRememberedLine } from "@/lib/story/voiced";
+import { signLine, verifyLine } from "@/lib/story/voiced";
 
 const fetchMock = vi.fn();
 
@@ -116,16 +116,27 @@ describe("serviceStatus", () => {
 });
 
 describe("voiced lines", () => {
-  it("remembers lines for 5 minutes", () => {
-    vi.useFakeTimers();
+  it("only a line's own signature verifies", () => {
+    const sig = signLine("नानी की लाइन");
+    expect(sig).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(verifyLine("नानी की लाइन", sig)).toBe(true);
+    expect(verifyLine("something else", sig)).toBe(false);
+    expect(verifyLine("नानी की लाइन", sig.slice(0, -1) + (sig.endsWith("A") ? "B" : "A"))).toBe(false);
+    expect(verifyLine("नानी की लाइन", "")).toBe(false);
+    expect(verifyLine("नानी की लाइन", null)).toBe(false);
+    expect(verifyLine("", signLine(""))).toBe(false);
+  });
+
+  it("is stateless: a signature stays valid on any instance with the same key", () => {
+    const sig = signLine("नानी की लाइन");
+    expect(verifyLine("नानी की लाइन", sig)).toBe(true);
+    const saved = process.env.NANI_SESSION_SECRET;
+    process.env.NANI_SESSION_SECRET = "another-deployment";
     try {
-      rememberLine("नानी की लाइन");
-      expect(isRememberedLine("नानी की लाइन")).toBe(true);
-      expect(isRememberedLine("something else")).toBe(false);
-      vi.advanceTimersByTime(5 * 60 * 1000 + 1);
-      expect(isRememberedLine("नानी की लाइन")).toBe(false);
+      expect(verifyLine("नानी की लाइन", sig)).toBe(false);
     } finally {
-      vi.useRealTimers();
+      if (saved === undefined) delete process.env.NANI_SESSION_SECRET;
+      else process.env.NANI_SESSION_SECRET = saved;
     }
   });
 });

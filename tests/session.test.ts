@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { createSession, getSession, saveSession, advance } from "@/lib/story/session";
+import { createSession, sealSession, openSession, advance } from "@/lib/story/session";
 import type { Theme, Session } from "@/lib/types";
 
 const choices = [
@@ -69,21 +69,98 @@ describe("session", () => {
     expect(advance(s, theme, { heard: true, stepDone: true })).toEqual(s);
   });
 
-  it("evicts sessions older than 60 minutes", () => {
-    const s = createSession();
-    saveSession(s);
-    expect(getSession(s.id)).toBeDefined();
-    vi.setSystemTime(Date.now() + 61 * 60 * 1000);
-    expect(getSession(s.id)).toBeUndefined();
+  it("tokens older than 60 minutes no longer open", () => {
+    const token = sealSession(createSession());
+    expect(openSession(token)).toBeDefined();
+    vi.setSystemTime(Date.now() + 59 * 60 * 1000);
+    expect(openSession(token)).toBeDefined();
+    vi.setSystemTime(Date.now() + 2 * 60 * 1000);
+    expect(openSession(token)).toBeUndefined();
   });
 
-  it("a 10-minute interval sweep purges expired sessions without any access", async () => {
-    vi.resetModules();
-    const mod = await import("@/lib/story/session");
-    mod.createSession();
-    const del = vi.spyOn(Map.prototype, "delete");
-    vi.advanceTimersByTime(70 * 60 * 1000);
-    expect(del).toHaveBeenCalledTimes(1);
-    del.mockRestore();
+  it("keeps no timers or module state", () => {
+    expect(vi.getTimerCount()).toBe(0);
+    createSession();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe("session tokens", () => {
+  const env = { ...process.env };
+  afterEach(() => {
+    process.env = { ...env };
+  });
+
+  it("round-trips the whole session", () => {
+    const s = storySession({ childName: "Aarav", slots: { heroName: "गज्जू" }, history: [{ who: "nani", text: "नमस्ते" }] });
+    expect(openSession(sealSession(s))).toEqual(s);
+  });
+
+  it("is opaque: the client can't read the child's words", () => {
+    const token = sealSession(storySession({ childName: "Aarav", childTranscripts: ["मेरा नाम Aarav है"] }));
+    expect(token).toMatch(/^[A-Za-z0-9_-]+$/);
+    const raw = Buffer.from(token, "base64url").toString("latin1");
+    expect(raw).not.toContain("Aarav");
+  });
+
+  it("every byte is authenticated: any single flipped bit fails", () => {
+    const raw = Buffer.from(sealSession(createSession()), "base64url");
+    for (const i of [0, 1, 12, 13, 28, 29, raw.length - 1]) {
+      const bad = Buffer.from(raw);
+      bad[i] ^= 1;
+      expect(openSession(bad.toString("base64url"))).toBeUndefined();
+    }
+  });
+
+  it("rejects garbage, empty, non-string and oversized input", () => {
+    for (const t of ["", "nope", "AAAA", "%%%", 42, null, undefined, {}, "A".repeat(60 * 1024)]) {
+      expect(openSession(t)).toBeUndefined();
+    }
+  });
+
+  it("a token sealed under another key does not open", () => {
+    process.env.NANI_SESSION_SECRET = "one";
+    const token = sealSession(createSession());
+    expect(openSession(token)).toBeDefined();
+    process.env.NANI_SESSION_SECRET = "two";
+    expect(openSession(token)).toBeUndefined();
+  });
+
+  it("without NANI_SESSION_SECRET the key is derived from the API keys (stable across instances)", () => {
+    delete process.env.NANI_SESSION_SECRET;
+    process.env.GEMINI_API_KEY = "g";
+    const token = sealSession(createSession());
+    expect(openSession(token)).toBeDefined();
+    process.env.GEMINI_API_KEY = "other";
+    expect(openSession(token)).toBeUndefined();
+  });
+
+  it("stays under 16 KB even with incompressible long lines at the caps", () => {
+    let seed = 7;
+    const rnd = () => (seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31;
+    // Random Devanagari letters and spaces: far less compressible than real speech.
+    const noise = (n: number) =>
+      Array.from({ length: n }, () => (rnd() < 0.15 ? " " : String.fromCharCode(0x0905 + Math.floor(rnd() * 0x34)))).join("");
+    const s = storySession({
+      history: Array.from({ length: 12 }, (_, i) => ({ who: i % 2 ? ("child" as const) : ("nani" as const), text: noise(150) })),
+      childTranscripts: Array.from({ length: 20 }, () => noise(120)),
+    });
+    const token = sealSession(s);
+    console.log(`token at the caps with noise: ${token.length} chars`);
+    expect(token.length).toBeLessThan(16 * 1024);
+  });
+
+  it("caps history, transcripts and flags to keep tokens small", () => {
+    const s = storySession({
+      history: Array.from({ length: 40 }, (_, i) => ({ who: "nani" as const, text: `line ${i}` })),
+      childTranscripts: Array.from({ length: 40 }, (_, i) => `said ${i}`),
+      flags: Array.from({ length: 9 }, (_, i) => ({ kind: "disclosure" as const, words: `w${i}` })),
+    });
+    const out = openSession(sealSession(s))!;
+    expect(out.history.length).toBe(12);
+    expect(out.history.at(-1)!.text).toBe("line 39");
+    expect(out.childTranscripts.length).toBe(20);
+    expect(out.childTranscripts.at(-1)).toBe("said 39");
+    expect(out.flags.length).toBe(5);
   });
 });

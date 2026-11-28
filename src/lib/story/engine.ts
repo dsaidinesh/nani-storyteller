@@ -6,13 +6,13 @@
  * engine-owned with fixed lines; only story steps ever reach Gemini.
  */
 import type { Choice, Recap, Session, Step, Theme, TurnResult } from "@/lib/types";
-import { getSession, saveSession, createSession, advance } from "@/lib/story/session";
+import { createSession, advance, openSession, sealSession } from "@/lib/story/session";
 import { getTheme, listThemes, matchTheme } from "@/lib/themes";
 import { extractName, fillSlots, matchChoice } from "@/lib/story/text";
 import { classifyChild, DISCLOSURE_LINE, SAFE_NANI_LINE } from "@/lib/story/safety";
 import { buildNaniPrompt } from "@/lib/story/prompt";
 import { englishWordsUsed } from "@/lib/story/english";
-import { rememberLine } from "@/lib/story/voiced";
+import { ttsPath } from "@/lib/story/voiced";
 import { naniReply } from "@/lib/services/gemini";
 import { transcribe } from "@/lib/services/sarvam";
 
@@ -52,15 +52,16 @@ function scriptedLine(s: Session, theme: Theme): string {
 }
 
 function ttsUrl(line: string): string | null {
-  return process.env.SARVAM_API_KEY ? `/api/tts?text=${encodeURIComponent(line)}` : null;
+  return process.env.SARVAM_API_KEY ? ttsPath(line) : null;
 }
 
+/** The reply for session `s`, which is sealed into the returned token (nothing is kept server-side). */
 function result(s: Session, transcript: string, naniLine: string, sources: Sources): TurnResult {
-  rememberLine(naniLine);
   const theme = s.themeId ? getTheme(s.themeId) : undefined;
   const step = s.phase === "story" && theme ? theme.steps[s.stepIndex] : undefined;
   return {
     sessionId: s.id,
+    sessionToken: sealSession(s),
     transcript,
     naniLine,
     ttsUrl: ttsUrl(naniLine),
@@ -79,7 +80,6 @@ function withNani(s: Session, line: string): Session {
 
 export function startSession(): TurnResult {
   const s = withNani(createSession(), NAME_QUESTION);
-  saveSession(s);
   return result(s, "", NAME_QUESTION, { stt: "none", llm: "fixed" });
 }
 
@@ -110,8 +110,9 @@ async function readInput(
   return { transcript: (input.text ?? "").slice(0, MAX_TEXT_CHARS).trim(), stt: "client" };
 }
 
-export async function runTurn(sessionId: string, input: TurnInput): Promise<TurnResult | "not_found"> {
-  const found = getSession(sessionId);
+/** Runs one turn on the session sealed in `token`; the result carries the new token. */
+export async function runTurn(token: string, input: TurnInput): Promise<TurnResult | "not_found"> {
+  const found = openSession(token);
   if (!found) return "not_found";
   let s: Session = { ...found, history: [...found.history], childTranscripts: [...found.childTranscripts] };
 
@@ -125,7 +126,6 @@ export async function runTurn(sessionId: string, input: TurnInput): Promise<Turn
       { ...s, phase: "disclosure-ended", flags: [...s.flags, { kind: "disclosure", words: transcript }] },
       DISCLOSURE_LINE,
     );
-    saveSession(s);
     return result(s, transcript, DISCLOSURE_LINE, sources);
   }
 
@@ -163,7 +163,6 @@ export async function runTurn(sessionId: string, input: TurnInput): Promise<Turn
 
 function finish(s: Session, transcript: string, line: string, sources: Sources): TurnResult {
   const out = withNani(s, line);
-  saveSession(out);
   return result(out, transcript, line, sources);
 }
 
@@ -280,8 +279,8 @@ async function storyTurn(
   return finish(next, transcript, line, sources);
 }
 
-export function getRecap(sessionId: string): Recap | "not_found" {
-  const s = getSession(sessionId);
+export function getRecap(token: string): Recap | "not_found" {
+  const s = openSession(token);
   if (!s) return "not_found";
   const theme = s.themeId ? getTheme(s.themeId) : undefined;
   const { words, targetHits } = englishWordsUsed(s.childTranscripts, theme?.targetWords ?? []);

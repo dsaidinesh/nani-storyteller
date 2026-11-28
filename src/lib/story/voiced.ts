@@ -1,25 +1,23 @@
-import { createHash } from "node:crypto";
+import { createHmac, timingSafeEqual } from "node:crypto";
+import { subkey } from "@/lib/story/secret";
 
 /**
- * Lines the engine produced recently. /api/tts only voices these, so it can't
- * be used as an open text-to-speech proxy. Only hashes are kept.
+ * /api/tts only voices lines the engine signed, so it can't be used as an open
+ * text-to-speech proxy. Stateless: the signature travels in the URL.
  */
-const TTL_MS = 5 * 60 * 1000;
-const lines = new Map<string, number>(); // hash -> expiresAt
-
-const hash = (text: string) => createHash("sha256").update(text).digest("hex");
-
-function evict(now: number): void {
-  for (const [k, exp] of lines) if (exp <= now) lines.delete(k);
+export function signLine(text: string): string {
+  return createHmac("sha256", subkey("tts")).update(text, "utf8").digest("base64url");
 }
 
-export function rememberLine(text: string): void {
-  const now = Date.now();
-  evict(now);
-  lines.set(hash(text), now + TTL_MS);
+export function verifyLine(text: string, sig: string | null | undefined): boolean {
+  if (!text || !sig) return false;
+  // Compare the canonical strings, so no alternate encoding of the same bytes passes.
+  const want = Buffer.from(signLine(text), "utf8");
+  const got = Buffer.from(sig, "utf8");
+  return got.length === want.length && timingSafeEqual(got, want);
 }
 
-export function isRememberedLine(text: string): boolean {
-  const exp = lines.get(hash(text));
-  return exp !== undefined && exp > Date.now();
+/** The URL the client fetches Nani's voice from. */
+export function ttsPath(text: string): string {
+  return `/api/tts?text=${encodeURIComponent(text)}&sig=${signLine(text)}`;
 }

@@ -50,6 +50,7 @@ No keys are needed. Without them the app runs on scripted lines, the browser's o
 | `GEMINI_API_KEY` | Writes Nani's line for each story step | Nani speaks the scripted line for the step. The story still completes. |
 | `NANI_TTS_VOICE` | Bulbul speaker (default `ritu`) | Default is used. |
 | `NANI_TTS_PACE` | Speaking pace (default `0.85`, slower for kids) | Default is used. |
+| `NANI_SESSION_SECRET` | Key (any string, hashed to 256 bits) that encrypts the session token and signs Nani's voice URLs. Set a long random value on every real deployment, the same on all instances. | A key is derived from the API keys. That is stable across instances, but only good enough for a demo: with no keys at all it is a public constant. |
 
 Keys stay on the server and are never logged or sent to the browser.
 
@@ -58,7 +59,7 @@ Keys stay on the server and are never logged or sent to the browser.
 - **Closed story world.** Five fixed themes and a fixed step frame. Gemini cannot take the story elsewhere. Off-topic answers are steered back, and after repeated off-topic replies Nani's line is replaced by a safe line plus the step's scripted line. The step itself moves on only when the child answers it or its turn limit is reached.
 - **Two-sided checks.** The child's words are checked before the story moves on, and Nani's line is checked before it is spoken. An unsafe Gemini line is replaced by a safe line plus the scripted one.
 - **Disclosure handling.** If the child says something that suggests they are being hurt or are in danger, the story stops with a gentle line and the parent view shows a flag. The parent screen shows CHILDLINE 1098.
-- **No accounts, no ads, no analytics.** No audio is stored. Transcripts live in server memory only, expired after 1 hour of age and swept every 10 minutes.
+- **No accounts, no ads, no analytics.** No audio is stored. Nothing about the session is kept on the server: the story state, including transcripts, is held in an encrypted token (AES-256-GCM) on the child's device, which the browser can't read or change, and it expires 1 hour after the story started.
 - **Honest limits.**
   - The child's transcripts are sent to Google Gemini to write Nani's lines, and the child's audio is sent to Sarvam for speech-to-text and voice (when keys are set).
   - Chrome's browser speech recognition (the fallback without a Sarvam key) sends audio to Google. With a Sarvam key, audio goes to Sarvam instead.
@@ -110,7 +111,17 @@ These need a real browser with a microphone, so they are not automated:
 
 ## Docker
 
-Verified with `docker compose up --build` (Docker Compose v5.8 on Podman 6.2, Windows/WSL2) from a clean clone with **no `.env`**: the image builds, the app serves on port 3000, `/api/status` reports "key not set" for every service, the hands-free assets under `/vad/` are served, and a full story plus recap plays through `/api/session`, `/api/turn` and `/api/recap` on the fallbacks. `docker-compose.yml` uses `env_file` with `required: false`, which needs Docker Compose 2.24 or newer. The image build needs network access, because `next/font` downloads Noto Sans Devanagari at build time. The container runs as the non-root `node` user. The Dockerfile copies `src/data` because the English word list is read from disk at runtime.
+Verified with `docker compose up --build` (Docker Compose v5.8 on Podman 6.2, Windows/WSL2) from a clean clone with **no `.env`**: the image builds, the app serves on port 3000, `/api/status` reports "key not set" for every service, the hands-free assets under `/vad/` are served, and a full story plus recap plays through `/api/session`, `/api/turn` and `/api/recap` on the fallbacks. `docker-compose.yml` uses `env_file` with `required: false`, which needs Docker Compose 2.24 or newer. The image build needs network access, because `next/font` downloads Noto Sans Devanagari at build time. The container runs as the non-root `node` user.
+
+## Deploy on Vercel
+
+The server is stateless, so it runs on Vercel's serverless functions as is: each reply carries the whole session as an encrypted token, which the browser sends back with the next turn, and voice URLs carry their own signature. Any instance can serve any request.
+
+1. Import the repo in Vercel (framework preset: Next.js; the defaults `npm install` and `next build` work, and `prebuild` copies the hands-free VAD files into `public/vad/`).
+2. Set the environment variables: `NANI_SESSION_SECRET` (a long random string, required for a real deployment), plus `SARVAM_API_KEY` and `GEMINI_API_KEY` if you want the live services.
+3. Deploy. `/api/turn` and `/api/tts` set `maxDuration` (30 s and 60 s) for slow STT, Gemini and voice streaming. Uploads are capped at 4 MB, under Vercel's 4.5 MB request limit; a child's turn is about 1 MB at most.
+
+`output: "standalone"` in `next.config.ts` is for the Docker image; Vercel ignores it.
 
 ## Stack
 
