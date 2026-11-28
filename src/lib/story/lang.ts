@@ -61,3 +61,58 @@ export function detectLang(text: string | null | undefined): Lang | null {
   }
   return "en";
 }
+
+/**
+ * English words as Sarvam sometimes writes them in Devanagari ("आई एम साई" for "I am Sai").
+ * They count as English, never as Hindi.
+ */
+const DEVANAGARI_ENGLISH = new Set(
+  (
+    "आई एम माय मायी नेम इज़ इज ईज़ द दि ए एन यस येस नो ओके ओक़े ओकेय थैंक थैंक्यू थैंक्स यू प्लीज़ प्लीज " +
+    "स्टोरी क्रो मंकी एलीफेंट काइट स्वीट्स स्वीट माउस हैप्पी सैड गुड नाइस कूल वॉव वाओ लाइक आई'एम " +
+    "व्हाट व्हाई हाउ व्हेन व्हेयर ही शी इट दे वी बिकॉज़ बट एंड ऑर सो देन थिंक नो"
+  ).split(/\s+/),
+);
+
+/** Sounds that say nothing about language. */
+const FILLERS = new Set(["uh", "um", "umm", "hmm", "hm", "mm", "ah", "oh", "ok", "okay", "हम्म", "हम", "उम", "आह", "ओह", "अ"]);
+
+export type LangScore = { hi: number; en: number };
+
+/** Count Hindi-ish and English-ish words; names, fillers and unknowns count for neither. */
+export function scoreLang(text: string | null | undefined): LangScore {
+  const score = { hi: 0, en: 0 };
+  tokens(text ?? "").forEach((t, i) => {
+    const lower = t.toLowerCase();
+    if (FILLERS.has(lower)) return;
+    if (DEVANAGARI.test(t)) {
+      if (DEVANAGARI_ENGLISH.has(t)) score.en++;
+      else score.hi++;
+      return;
+    }
+    if (!LATIN.test(t)) return;
+    if (ROMAN_HINDI.has(lower)) score.hi++;
+    else if (isEnglish(t, i)) score.en++;
+  });
+  return score;
+}
+
+/** Fewest language words a reply needs before Nani changes language. */
+export const MIN_SWITCH_WORDS = 3;
+
+/**
+ * Nani's language after the child said `text`. Sticky on purpose: a short reply,
+ * a name, a filler, or one stray Hindi word from noisy audio never flips the story.
+ * Switching needs at least MIN_SWITCH_WORDS words in the new language.
+ */
+export function nextLang(current: Lang, text: string | null | undefined): Lang {
+  const { hi, en } = scoreLang(text);
+  if (hi + en < MIN_SWITCH_WORDS) return current;
+  const share = hi / (hi + en);
+  const target: Lang = share >= 0.75 ? "hi" : share <= 0.25 ? "en" : "mix";
+  if (target === current) return current;
+  if (target === "en") return en >= MIN_SWITCH_WORDS ? "en" : current;
+  if (target === "hi") return hi >= MIN_SWITCH_WORDS ? "hi" : current;
+  // Into Hinglish: both languages must really be there.
+  return hi >= 2 && en >= 2 ? "mix" : current;
+}

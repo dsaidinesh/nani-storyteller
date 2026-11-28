@@ -22,7 +22,7 @@ import {
 import { createSession, openSession, sealSession } from "@/lib/story/session";
 import { chunkAt, chunkText, getStory, listStories, matchStory, textKey } from "@/lib/stories";
 import { extractName, fillSlots, matchesKeyword } from "@/lib/story/text";
-import { detectLang } from "@/lib/story/lang";
+import { nextLang, scoreLang } from "@/lib/story/lang";
 import { classifyChild, DISCLOSURE_LINE, SAFE_NANI_LINE } from "@/lib/story/safety";
 import { buildNarratorPrompt, type NarratorEvent } from "@/lib/story/prompt";
 import { englishWordsUsed } from "@/lib/story/english";
@@ -169,8 +169,14 @@ export async function runTurn(token: string, input: TurnInput): Promise<TurnResu
     return result(s, transcript, last, sources);
   }
 
-  // Nani mirrors the child: every turn with words sets the language (taps and silence keep it).
-  if (transcript) s.lang = detectLang(transcript) ?? s.lang;
+  // Nani mirrors the child, but only on clear evidence (taps, silence, short or noisy replies keep it).
+  if (transcript) {
+    const before = s.lang;
+    s.lang = nextLang(s.lang, transcript);
+    // Diagnostics only: counts and languages, never the child's words.
+    const { hi, en } = scoreLang(transcript);
+    console.info(`[nani] turn phase=${s.phase} stt=${stt} words hi=${hi} en=${en} lang ${before}->${s.lang}`);
+  }
 
   // Safety first, in every phase.
   if (transcript && classifyChild(transcript) === "disclosure") {

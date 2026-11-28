@@ -211,7 +211,8 @@ describe("scripted narration (no keys)", () => {
     for (const a of ["water", "sad", "go on"]) await turn(p, { text: `I say ${a}` });
     const branch = { token: p.token };
     const hit = await turn(p, { text: "pathar dale" });
-    expect(hit.naniLine.startsWith(fillSlots(LINES.recallHit.hi, { childName: "Aarav" }))).toBe(true);
+    // Two words are too few to switch language: the praise stays English.
+    expect(hit.naniLine.startsWith(fillSlots(LINES.recallHit.en, { childName: "Aarav" }))).toBe(true);
     const miss = await turn(branch, { text: "I think he dropped some leaves" });
     expect(miss.naniLine.startsWith("Good try, Aarav!")).toBe(true);
     expect(miss.naniLine).not.toMatch(/wrong|no,/i);
@@ -295,7 +296,7 @@ describe("language mirroring mid-story", () => {
     const quiet = await turn(p, { text: "" });
     expect(quiet.lang).toBe("hi");
     expect(quiet.naniLine.startsWith("Aarav, तुम मेरे साथ हो ना?")).toBe(true);
-    const mix = await turn(p, { text: "वो बहुत sad था" });
+    const mix = await turn(p, { text: "वो बहुत sad था, very very sad" });
     expect(mix.lang).toBe("mix");
     expect(mix.naniLine).toContain(stored(3, "hi"));
     const tap = await turn(p, { choiceId: CONTINUE_CHOICE.id });

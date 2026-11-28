@@ -25,7 +25,7 @@ child's voice
 
 - **Flow:** name (asked in English) -> pick a story (5 stories, by voice or a card) -> the story, chunk by chunk -> recap. A chunk is the run of segments up to the next pause; each of Nani's replies is a short reaction to the child plus the next chunk ending in its pause question. The last chunk ends with the moral and a soft good night.
 - **Gemini's part:** it returns `{ reaction, childAskedQuestion, understood, offTopic, telling }`. The telling must keep every event of the stored chunk (it may add up to 2 sentences of a grandmother's aside, or simplify if the child is confused). It is checked before Nani speaks it: the safety classifier, the script for the language (English: Latin letters only; Hindi/Hinglish: mostly Devanagari), and the length (at most 1.6x the stored text + 200 characters, at most 1000, and not under half the stored text). A telling that forgot the pause question gets the stored question appended. Any other failure, a missing key or a timeout means Nani tells the stored text with a scripted reaction, and the story goes on.
-- **Language mirroring:** every turn with words sets the language (`src/lib/story/lang.ts`): Devanagari share, plus a romanized-Hindi word list for Latin text ("mera naam Aarav hai" is Hindi). Devanagari with English words is Hinglish. A single Latin word ("yes") or silence keeps the previous language. Hinglish is spoken from the Hindi text. The UI itself is English only.
+- **Language mirroring:** `nextLang` in `src/lib/story/lang.ts` counts Hindi words (Devanagari, or romanized like "mera naam ... hai") and English words in each reply. Names, fillers ("uh", "हम्म") and English that the speech-to-text wrote in Devanagari ("आई एम") are not counted as Hindi. Nani switches only when a reply has at least 3 words in the new language. Mostly Hindi means Hindi, mostly English means English, and a real mix means Hinglish. So a short reply, a name, or a stray word from noisy audio never flips the story. Taps and silence keep the language. Each turn logs only word counts and the language change (`[nani] turn ... lang en->en`), never the child's words. Hinglish is spoken from the Hindi text. The UI itself is English only.
 - **Pauses:** a wrong recall answer gets a kind "Good try" and the story goes on; nothing blocks on an answer. Silence at a pause: the first time Nani asks "Are you still with me?", the second time she goes on. Off-topic replies are gently steered back and the story moves forward. A "Tell me more" card always moves on without the mic.
 - **Recap:** questions answered (n of the pauses asked, counting on-topic spoken answers and picture taps), a few of the child's own words, the English words they used, the story's 5 words they hit, the moral, how long they spoke, and a safety note with CHILDLINE 1098 if a disclosure was flagged.
 
@@ -107,7 +107,7 @@ Manual check: Chrome with a mic, a Sarvam key, and the volume up. Start a story,
 ## Tests
 
 ```bash
-npm test      # 335 tests (Vitest)
+npm test      # 340 tests (Vitest)
 npm run build # production build
 ```
 
