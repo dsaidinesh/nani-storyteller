@@ -1,51 +1,90 @@
 // Plays Nani's line: server TTS stream when available, browser voice otherwise.
 import { browserSpeak, stopBrowserSpeak } from "./speech";
 
-let current: HTMLAudioElement | null = null;
+// 44-byte silent WAV, played once inside the start tap to unlock audio on iOS.
+const SILENT_WAV = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
+
+// One element reused for every line: iOS only lets an element that was
+// started inside a user gesture play later without one.
+let audio: HTMLAudioElement | null = null;
+// Bumped by stopNani(); a line started under an older token must not go on to
+// the browser voice after being stopped (restart, unmount).
+let token = 0;
+
+function element(): HTMLAudioElement {
+  if (!audio) audio = new Audio();
+  return audio;
+}
+
+/** Call synchronously inside a tap handler (before any await). */
+export function primeAudio(): void {
+  if (typeof window === "undefined") return;
+  const el = element();
+  el.src = SILENT_WAV;
+  el.play()
+    .then(() => el.pause())
+    .catch(() => {});
+  if ("speechSynthesis" in window) {
+    try {
+      window.speechSynthesis.speak(new SpeechSynthesisUtterance(""));
+    } catch {
+      // Not fatal: the browser voice just may need its own gesture later.
+    }
+  }
+}
+
+function reset(el: HTMLAudioElement) {
+  el.onerror = el.onended = el.onplaying = null;
+  el.pause();
+  el.removeAttribute("src");
+  el.load();
+}
 
 export function stopNani(): void {
-  if (current) {
-    current.pause();
-    current.src = "";
-    current = null;
-  }
+  token++;
+  if (audio) reset(audio);
   stopBrowserSpeak();
 }
 
 function playUrl(url: string): Promise<boolean> {
   return new Promise((resolve) => {
-    const audio = new Audio(url);
-    current = audio;
+    const el = element();
+    reset(el);
     let settled = false;
     let timer: number | undefined;
     const done = (ok: boolean) => {
       if (settled) return;
       settled = true;
       window.clearTimeout(timer);
-      if (!ok) audio.pause();
-      if (current === audio) current = null;
+      // Always stop and drop the stream so nothing keeps playing or downloading.
+      reset(el);
       resolve(ok);
     };
     // A 204 or a broken stream lands here as a media error. If part of the
     // line already played, don't repeat it in the browser voice.
-    audio.onerror = () => done(audio.currentTime > 0);
-    audio.onended = () => done(true);
+    el.onerror = () => done(el.currentTime > 0);
+    el.onended = () => done(true);
     // If nothing starts within 8s, give up on the stream and use the browser voice.
-    timer = window.setTimeout(() => done(audio.currentTime > 0), 8000);
-    audio.onplaying = () => {
+    timer = window.setTimeout(() => done(el.currentTime > 0), 8000);
+    el.onplaying = () => {
       window.clearTimeout(timer);
       // Hard cap so a stalled stream can never lock the talk button.
       timer = window.setTimeout(() => done(true), 60000);
     };
-    audio.play().catch(() => done(false));
+    el.src = url;
+    el.play().catch(() => done(false));
   });
 }
 
-export async function speakNani(naniLine: string, ttsUrl: string | null): Promise<void> {
+/** Resolves true when the line finished, false when stopNani() cut it short. */
+export async function speakNani(naniLine: string, ttsUrl: string | null): Promise<boolean> {
   stopNani();
+  const mine = token;
   if (ttsUrl) {
     const ok = await playUrl(ttsUrl);
-    if (ok) return;
+    if (mine !== token) return false;
+    if (ok) return true;
   }
   await browserSpeak(naniLine, "hi-IN");
+  return mine === token;
 }

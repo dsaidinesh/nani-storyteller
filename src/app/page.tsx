@@ -18,7 +18,12 @@ if (process.env.NODE_ENV !== "production") installDevMock();
 const NOTICE = {
   tapHint: "Tasveer par tap karke jawab do",
   retry: "Nani sun nahi paayi. Phir se bolo.",
+  tapRetry: "Phir se tap karo",
 } as const;
+
+// With no working mic the name step has nothing to tap; this card answers it.
+// The server takes "दोस्त" as the name ("वाह दोस्त! …"). Never send empty text.
+const NAME_CARD = { id: "name-dost", icon: "😊", label: "दोस्त", keywords: [] };
 
 function Nani({ size }: { size: number }) {
   return <Image src="/nani.svg" alt="Nani" width={size} height={size} loading="eager" unoptimized />;
@@ -33,7 +38,7 @@ function Wordmark({ large = false }: { large?: boolean }) {
 }
 
 export default function Page() {
-  const { state, status, start, talk, choose, canAnswer } = useNani();
+  const { state, status, start, talk, choose, sayByTap, canAnswer } = useNani();
   const { screen, turn, voice, notice } = state;
 
   if (screen === "welcome") {
@@ -65,7 +70,9 @@ export default function Page() {
 
   const themes = turn?.phase === "pickTheme" ? (turn.themes ?? []) : [];
   const choices = turn?.phase === "story" ? turn.choices : [];
-  const emphasize = notice === "tapHint";
+  const tapOnly = state.inputMode === "tap";
+  const showNameCard = turn?.phase === "name" && tapOnly;
+  const emphasize = tapOnly;
 
   return (
     <main className="min-h-dvh bg-body text-primary">
@@ -96,17 +103,26 @@ export default function Page() {
         ) : (
           <>
             <div className="flex flex-col items-center gap-4 pt-1">
-              <Nani size={96} />
+              {/* Smaller during theme pick so the talk button stays above the fold at 360×760. */}
+              <Nani size={themes.length > 0 ? 72 : 96} />
               <Captions naniLine={turn?.naniLine ?? null} childLine={state.childLine} />
             </div>
 
-            <div className="flex flex-col items-center gap-3 pt-5">
+            <div className="flex flex-col items-center gap-3 pt-4">
               {themes.length > 0 ? (
                 <ThemeCards
                   themes={themes}
                   isDisabled={!canAnswer}
                   isEmphasized={emphasize}
                   onPick={(t) => choose({ id: t.id, icon: t.icon, label: t.title })}
+                />
+              ) : null}
+              {showNameCard ? (
+                <ChoiceRow
+                  choices={[NAME_CARD]}
+                  isDisabled={!canAnswer}
+                  isEmphasized
+                  onPick={(c) => sayByTap(c.label, `${c.icon} ${c.label}`)}
                 />
               ) : null}
               {choices.length > 0 ? (
@@ -119,8 +135,13 @@ export default function Page() {
               ) : null}
             </div>
 
-            <div className="mt-auto flex justify-center pt-6">
-              <TalkButton voice={voice} canTalk={canAnswer} onPress={() => void talk()} />
+            <div className="mt-auto flex justify-center pt-4">
+              <TalkButton
+                voice={voice}
+                canTalk={canAnswer}
+                isStarting={state.micStarting}
+                onPress={() => void talk()}
+              />
             </div>
           </>
         )}

@@ -1,24 +1,31 @@
 "use client";
 
-import { HStack } from "@astryxdesign/core/HStack";
+import { Badge } from "@astryxdesign/core/Badge";
 import { StatusDot } from "@astryxdesign/core/StatusDot";
-import { Text } from "@astryxdesign/core/Text";
+import { Tooltip } from "@astryxdesign/core/Tooltip";
 import { summarizeStatus } from "@/lib/client/naniState";
 import type { ServiceStatus, TurnResult } from "@/lib/types";
 
-const DOT = { live: "success", fallback: "warning", "key not set": "neutral" } as const;
+const LOOK = {
+  live: { badge: "success", dot: "success" },
+  fallback: { badge: "warning", dot: "warning" },
+  "key not set": { badge: "neutral", dot: "neutral" },
+} as const;
 
 /** Small, quiet service indicator for judges: live / fallback / key not set. */
 export function StatusPill({ status, sources }: { status: ServiceStatus | null; sources?: TurnResult["sources"] }) {
   const summary = summarizeStatus(status, sources);
   if (!status || !summary) return null;
   const detail = `Speech-to-text ${status.stt}, story ${status.llm}, voice ${status.tts}`;
+  const look = LOOK[summary];
   return (
-    <HStack gap={1.5} align="center" className="rounded-full bg-card px-2.5 py-1 shadow-sm">
-      <StatusDot variant={DOT[summary]} label={detail} tooltip={detail} />
-      <Text type="supporting" color="secondary">
-        {summary}
-      </Text>
-    </HStack>
+    <Tooltip content={detail}>
+      <Badge
+        variant={look.badge}
+        label={summary}
+        aria-label={`Services: ${summary}. ${detail}`}
+        icon={<StatusDot variant={look.dot} label={summary} />}
+      />
+    </Tooltip>
   );
 }

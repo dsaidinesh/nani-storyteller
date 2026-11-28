@@ -45,16 +45,21 @@ function SpeakingIcon() {
 export function TalkButton({
   voice,
   canTalk,
+  isStarting = false,
   onPress,
 }: {
   voice: Voice;
   canTalk: boolean;
+  /** Mic permission prompt open: the button stays tappable so a tap can cancel. */
+  isStarting?: boolean;
   onPress: () => void;
 }) {
   const busy = voice === "thinking" || voice === "speaking";
-  const enabled = voice === "listening" || (voice === "idle" && canTalk);
+  const enabled = voice === "listening" || (voice === "idle" && (canTalk || isStarting));
   const icon =
     voice === "listening" ? <StopIcon /> :
+    // Button's isLoading spinner is fixed at 10px, lost in a 128px button, so the
+    // thinking state carries its own xl Spinner and sets aria-busy itself.
     voice === "thinking" ? <Spinner size="xl" shade="inherit" aria-label="Nani soch rahi hain" /> :
     voice === "speaking" ? <SpeakingIcon /> :
     <MicIcon />;
@@ -70,13 +75,14 @@ export function TalkButton({
           variant="primary"
           elevation="high"
           isDisabled={!enabled}
+          aria-busy={voice === "thinking"}
           aria-pressed={voice === "listening"}
           onClick={onPress}
           className={`relative size-32 rounded-full ${busy ? "aria-disabled:opacity-100" : ""}`}
         />
       </div>
       <Text type="large" color="secondary" justify="center" aria-live="polite">
-        {voice === "idle" && !canTalk ? " " : COPY[voice].caption}
+        {isStarting ? "माइक खुल रहा है…" : voice === "idle" && !canTalk ? " " : COPY[voice].caption}
       </Text>
     </VStack>
   );

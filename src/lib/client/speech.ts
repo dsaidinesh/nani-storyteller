@@ -11,7 +11,7 @@ type Recognition = {
   maxAlternatives: number;
   continuous: boolean;
   onresult: ((e: RecognitionResultEvent) => void) | null;
-  onerror: ((e: unknown) => void) | null;
+  onerror: ((e: { error?: string }) => void) | null;
   onend: (() => void) | null;
   start(): void;
   stop(): void;
@@ -35,10 +35,26 @@ export function canBrowserListen(): boolean {
 
 let active: Recognition | null = null;
 
+export type ListenResult = {
+  text: string | null;
+  /** SpeechRecognition error code, e.g. "not-allowed", "no-speech", "network". */
+  error: string | null;
+};
+
+/** Errors that mean listening can't work at all here (vs. a one-off miss). */
+export function isMicBlocked(error: string | null): boolean {
+  return error === "not-allowed" || error === "service-not-allowed" || error === "audio-capture";
+}
+
 /** Listens once; resolves with the transcript, or null on silence/error. */
-export function browserListen(lang = "hi-IN"): Promise<string | null> {
+export async function browserListen(lang = "hi-IN"): Promise<string | null> {
+  return (await browserListenDetailed(lang)).text;
+}
+
+/** Like browserListen, but also reports why nothing was heard. */
+export function browserListenDetailed(lang = "hi-IN"): Promise<ListenResult> {
   const Ctor = recognitionCtor();
-  if (!Ctor) return Promise.resolve(null);
+  if (!Ctor) return Promise.resolve({ text: null, error: "unsupported" });
   active?.abort();
 
   return new Promise((resolve) => {
@@ -50,12 +66,14 @@ export function browserListen(lang = "hi-IN"): Promise<string | null> {
     active = rec;
 
     let transcript: string | null = null;
+    let error: string | null = null;
     let settled = false;
     const finish = () => {
       if (settled) return;
       settled = true;
       if (active === rec) active = null;
-      resolve(transcript && transcript.trim() ? transcript.trim() : null);
+      const text = transcript && transcript.trim() ? transcript.trim() : null;
+      resolve({ text, error: text ? null : error });
     };
 
     rec.onresult = (e) => {
@@ -63,11 +81,15 @@ export function browserListen(lang = "hi-IN"): Promise<string | null> {
       for (let i = 0; i < e.results.length; i++) parts.push(e.results[i][0]?.transcript ?? "");
       transcript = parts.join(" ");
     };
-    rec.onerror = () => finish();
+    rec.onerror = (e) => {
+      error = e?.error ?? "unknown";
+      finish();
+    };
     rec.onend = () => finish();
     try {
       rec.start();
     } catch {
+      error = "start-failed";
       finish();
     }
   });

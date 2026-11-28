@@ -71,6 +71,44 @@ describe("naniReducer", () => {
   });
 });
 
+describe("mic start and tap fallback", () => {
+  const idle = () => run({ type: "start" }, { type: "turn", turn: turn() }, { type: "spoken" });
+
+  it("blocks talk and picture answers while the mic prompt is open", () => {
+    const starting = naniReducer(idle(), { type: "micStarting" });
+    expect(starting.micStarting).toBe(true);
+    expect(canAnswer(starting)).toBe(false);
+  });
+
+  it("listen ends the starting state", () => {
+    const listening = naniReducer(naniReducer(idle(), { type: "micStarting" }), { type: "listen" });
+    expect(listening.micStarting).toBe(false);
+    expect(listening.voice).toBe("listening");
+  });
+
+  it("a cancel tap during the prompt returns to answerable idle with no notice", () => {
+    const cancelled = naniReducer(naniReducer(idle(), { type: "micStarting" }), { type: "micCancelled" });
+    expect(canAnswer(cancelled)).toBe(true);
+    expect(cancelled.notice).toBeNull();
+  });
+
+  it("mic blocked (not-allowed) switches to tap mode with the tap hint, not the voice retry", () => {
+    const s = naniReducer(
+      naniReducer(naniReducer(idle(), { type: "micStarting" }), { type: "failed" }),
+      { type: "inputMode", mode: "tap" },
+    );
+    expect(s.inputMode).toBe("tap");
+    expect(s.notice).toBe("tapHint");
+    expect(s.micStarting).toBe(false);
+    expect(canAnswer(s)).toBe(true);
+  });
+
+  it("a failed tap asks to tap again, a failed voice turn asks to speak again", () => {
+    expect(naniReducer(idle(), { type: "failed", via: "tap" }).notice).toBe("tapRetry");
+    expect(naniReducer(idle(), { type: "failed", via: "voice" }).notice).toBe("retry");
+  });
+});
+
 describe("summarizeStatus", () => {
   const live = { stt: "live", llm: "live", tts: "live" } as const;
   it("reports key not set first, then fallback, else live", () => {

@@ -27,13 +27,13 @@ export function ThemeCards({
           label={t.title}
           onClick={() => onPick(t)}
           isDisabled={isDisabled}
-          padding={3}
+          padding={2}
           elevation={isEmphasized ? "med" : "low"}
           variant={isEmphasized ? "yellow" : "default"}
-          className="min-h-26 basis-[calc(33.333%-0.5rem)] min-w-24"
+          className="min-h-24 basis-[calc(33.333%-0.5rem)] min-w-24"
         >
-          <VStack gap={2} align="center" justify="center" height="100%">
-            <span aria-hidden="true" className="text-[2.75rem] leading-none">
+          <VStack gap={1.5} align="center" justify="center" height="100%">
+            <span aria-hidden="true" className="text-4xl leading-none">
               {t.icon}
             </span>
             <Text size="base" weight="semibold" justify="center">

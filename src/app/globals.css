@@ -20,7 +20,9 @@
 }
 
 /* Astryx Text/Heading set their own font-family from these tokens, so the
-   Devanagari face has to live in the token, not only on body. */
+   Devanagari face has to live in the token, not only on body. "Outfit" mirrors
+   the Butter theme's own --font-family-body/heading stack (keep in sync if the
+   theme changes); only Noto Sans Devanagari is inserted after it. */
 @layer components {
   [data-astryx-theme] {
     --font-family-body: Outfit, var(--font-devanagari), system-ui, sans-serif;

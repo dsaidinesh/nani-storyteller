@@ -4,7 +4,7 @@ import type { Phase, Recap, ServiceStatus, TurnResult } from "@/lib/types";
 export type Voice = "idle" | "listening" | "thinking" | "speaking";
 export type Screen = "welcome" | "talk" | "recap" | "lost";
 export type InputMode = "record" | "browser" | "tap";
-export type Notice = "retry" | "tapHint" | null;
+export type Notice = "retry" | "tapHint" | "tapRetry" | null;
 
 export type NaniState = {
   screen: Screen;
@@ -14,6 +14,8 @@ export type NaniState = {
   recap: Recap | null;
   inputMode: InputMode;
   notice: Notice;
+  /** The mic permission prompt / getUserMedia is in flight. */
+  micStarting: boolean;
 };
 
 export type NaniAction =
@@ -24,7 +26,9 @@ export type NaniAction =
   | { type: "spoken" }
   | { type: "recap"; recap: Recap }
   | { type: "lost" }
-  | { type: "failed" }
+  | { type: "micStarting" }
+  | { type: "micCancelled" }
+  | { type: "failed"; via?: "voice" | "tap" }
   | { type: "inputMode"; mode: InputMode }
   | { type: "reset" };
 
@@ -36,6 +40,7 @@ export const initialNaniState: NaniState = {
   recap: null,
   inputMode: "record",
   notice: null,
+  micStarting: false,
 };
 
 export function isEndPhase(phase: Phase | undefined): boolean {
@@ -46,8 +51,17 @@ export function naniReducer(state: NaniState, action: NaniAction): NaniState {
   switch (action.type) {
     case "start":
       return { ...initialNaniState, inputMode: state.inputMode, screen: "talk", voice: "thinking" };
+    case "micStarting":
+      return { ...state, micStarting: true, notice: state.notice === "tapHint" ? "tapHint" : null };
+    case "micCancelled":
+      return { ...state, micStarting: false };
     case "listen":
-      return { ...state, voice: "listening", notice: state.notice === "tapHint" ? "tapHint" : null };
+      return {
+        ...state,
+        voice: "listening",
+        micStarting: false,
+        notice: state.notice === "tapHint" ? "tapHint" : null,
+      };
     case "submit":
       return {
         ...state,
@@ -70,12 +84,16 @@ export function naniReducer(state: NaniState, action: NaniAction): NaniState {
       return { ...state, screen: "recap", voice: "idle", recap: action.recap };
     case "lost":
       return { ...state, screen: "lost", voice: "idle" };
-    case "failed":
-      return { ...state, voice: "idle", notice: state.inputMode === "tap" ? "tapHint" : "retry" };
+    case "failed": {
+      const notice: Notice =
+        action.via === "tap" ? "tapRetry" : state.inputMode === "tap" ? "tapHint" : "retry";
+      return { ...state, voice: "idle", micStarting: false, notice };
+    }
     case "inputMode":
       return {
         ...state,
         inputMode: action.mode,
+        micStarting: action.mode === "tap" ? false : state.micStarting,
         notice: action.mode === "tap" ? "tapHint" : state.notice === "tapHint" ? null : state.notice,
       };
     case "reset":
@@ -85,7 +103,13 @@ export function naniReducer(state: NaniState, action: NaniAction): NaniState {
 
 /** Talk and picture taps are allowed only when Nani is waiting for the child. */
 export function canAnswer(state: NaniState): boolean {
-  return state.screen === "talk" && state.voice === "idle" && !!state.turn && !isEndPhase(state.turn.phase);
+  return (
+    state.screen === "talk" &&
+    state.voice === "idle" &&
+    !state.micStarting &&
+    !!state.turn &&
+    !isEndPhase(state.turn.phase)
+  );
 }
 
 export type StatusSummary = "live" | "fallback" | "key not set";

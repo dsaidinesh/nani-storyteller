@@ -71,7 +71,7 @@ export function installDevMock(): void {
       const said = body instanceof FormData ? "मेरा नाम आरव है" : (JSON.parse(String(body)).text ?? "");
       const choiceId = body instanceof FormData ? undefined : JSON.parse(String(body)).choiceId;
       if (phase === "name") {
-        child = "Aarav";
+        child = said === "दोस्त" ? "दोस्त" : "Aarav";
         phase = "pickTheme";
         return respond(turn(`अरे वाह, ${child}! आज कौनसी कहानी सुनोगे?`, { transcript: said, themes: THEMES }));
       }
@@ -107,8 +107,29 @@ export function installDevMock(): void {
     return realFetch(input, init);
   };
 
-  // A silent but real MediaStream, so MediaRecorder works with no microphone.
-  if (navigator.mediaDevices) {
+  // `&mic=denied` reproduces Chrome with the mic blocked: getUserMedia rejects
+  // and SpeechRecognition exists but fails with "not-allowed".
+  if (new URLSearchParams(window.location.search).get("mic") === "denied") {
+    if (navigator.mediaDevices) {
+      navigator.mediaDevices.getUserMedia = async () => {
+        throw new DOMException("Permission denied", "NotAllowedError");
+      };
+    }
+    const w = window as unknown as { SpeechRecognition: unknown; webkitSpeechRecognition: unknown };
+    w.SpeechRecognition = w.webkitSpeechRecognition = class {
+      onerror: ((e: { error: string }) => void) | null = null;
+      onend: (() => void) | null = null;
+      start() {
+        setTimeout(() => {
+          this.onerror?.({ error: "not-allowed" });
+          this.onend?.();
+        }, 50);
+      }
+      stop() {}
+      abort() {}
+    };
+  } else if (navigator.mediaDevices) {
+    // A silent but real MediaStream, so MediaRecorder works with no microphone.
     navigator.mediaDevices.getUserMedia = async () => {
       const ctx = new AudioContext();
       const dest = ctx.createMediaStreamDestination();
