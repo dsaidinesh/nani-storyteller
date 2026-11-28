@@ -1,0 +1,232 @@
+{
+  "id": "sweets-thief",
+  "title": {
+    "hi": "Mithai Chor",
+    "en": "The Festival Sweets Thief"
+  },
+  "icon": "🍬",
+  "keywords": [
+    "मिठाई",
+    "mithai",
+    "sweets",
+    "चोर",
+    "chor",
+    "thief",
+    "laddu",
+    "लड्डू"
+  ],
+  "targetWords": [
+    "sweet",
+    "festival",
+    "share",
+    "sorry",
+    "kind"
+  ],
+  "moral": "Kind बनो, share करो, और गलती पर sorry बोलो।",
+  "steps": [
+    {
+      "id": "opening",
+      "goal": "Set the scene: festival eve, a plate of sweets disappears. Ask the child to name the village child who notices.",
+      "maxTurns": 2,
+      "choices": [
+        {
+          "id": "chhotu",
+          "label": "छोटू",
+          "icon": "🧒",
+          "keywords": [
+            "छोटू",
+            "chhotu",
+            "chotu"
+          ]
+        },
+        {
+          "id": "guddi",
+          "label": "गुड्डी",
+          "icon": "👧",
+          "keywords": [
+            "गुड्डी",
+            "guddi"
+          ]
+        }
+      ],
+      "scripted": [
+        "{childName}, festival की रात थाली की सारी sweet मिठाई गायब हो गई! सबसे पहले किसने देखा, छोटू या गुड्डी?"
+      ],
+      "reask": "मिठाई गायब देखने वाला छोटू था या गुड्डी?"
+    },
+    {
+      "id": "friend",
+      "goal": "Child picks a friend animal who helps catch the thief (accept anything).",
+      "maxTurns": 2,
+      "choices": [
+        {
+          "id": "parrot",
+          "label": "तोता",
+          "icon": "🦜",
+          "keywords": [
+            "तोता",
+            "tota",
+            "parrot"
+          ]
+        },
+        {
+          "id": "monkey",
+          "label": "बंदर",
+          "icon": "🐒",
+          "keywords": [
+            "बंदर",
+            "बन्दर",
+            "bandar",
+            "monkey"
+          ]
+        },
+        {
+          "id": "rabbit",
+          "label": "खरगोश",
+          "icon": "🐇",
+          "keywords": [
+            "खरगोश",
+            "khargosh",
+            "rabbit"
+          ]
+        }
+      ],
+      "scripted": [
+        "{heroName}, चोर ढूँढने में तुम्हारा friend कौन बनेगा, तोता, बंदर या खरगोश?"
+      ],
+      "reask": "{heroName} का friend तोता बने या बंदर?"
+    },
+    {
+      "id": "problem",
+      "goal": "They find the thief; ask the child what to do (nudge toward kindness but accept anything).",
+      "maxTurns": 2,
+      "choices": [
+        {
+          "id": "ask",
+          "label": "पूछो क्यों",
+          "icon": "🤔",
+          "keywords": [
+            "पूछो",
+            "pucho",
+            "why",
+            "kyun",
+            "क्यों"
+          ]
+        },
+        {
+          "id": "give",
+          "label": "मिठाई दो",
+          "icon": "🍬",
+          "keywords": [
+            "मिठाई",
+            "mithai",
+            "give",
+            "देना",
+            "dena"
+          ]
+        }
+      ],
+      "scripted": [
+        "निशान देखकर {heroName} और {choice} चोर तक पहुँचे, जो बहुत भूखा लग रहा था। अब क्या करें?"
+      ],
+      "reask": "वो पूछे कि क्यों लिया, या प्यार से मिठाई दे?"
+    },
+    {
+      "id": "childIdea",
+      "goal": "Build the story on the child's idea, whatever it is, and let them add details.",
+      "maxTurns": 3,
+      "choices": [
+        {
+          "id": "sorry",
+          "label": "सॉरी बोलो",
+          "icon": "🙏",
+          "keywords": [
+            "sorry",
+            "सॉरी",
+            "माफ़",
+            "maaf"
+          ]
+        },
+        {
+          "id": "more",
+          "label": "और मिठाई बनाओ",
+          "icon": "🍮",
+          "keywords": [
+            "बनाओ",
+            "banao",
+            "make"
+          ]
+        }
+      ],
+      "scripted": [
+        "वाह {childName}, कितनी kind बात! तो फिर चोर ने क्या कहा?",
+        "बहुत बढ़िया! और बाकी गाँव वालों ने क्या किया?"
+      ],
+      "reask": "चोर sorry बोले या सब मिलकर और मिठाई बनाएँ?"
+    },
+    {
+      "id": "resolution",
+      "goal": "It works out; everyone shares sweets. Echo English words the child used and celebrate.",
+      "maxTurns": 2,
+      "choices": [
+        {
+          "id": "diya",
+          "label": "दीये जलाओ",
+          "icon": "🪔",
+          "keywords": [
+            "दीया",
+            "दीये",
+            "diya",
+            "diye"
+          ]
+        },
+        {
+          "id": "dance",
+          "label": "नाचो",
+          "icon": "💃",
+          "keywords": [
+            "नाचो",
+            "naacho",
+            "nacho",
+            "dance"
+          ]
+        }
+      ],
+      "scripted": [
+        "सबने मिलकर sweet मिठाई share की और festival फिर खुशी वाला हो गया! अब सब दीये जलाएँ या नाचें?"
+      ],
+      "reask": "सब दीये जलाएँ या नाचें?"
+    },
+    {
+      "id": "ending",
+      "goal": "'Aur is tarah…' + moral; ask the child to name the story.",
+      "maxTurns": 1,
+      "choices": [
+        {
+          "id": "title1",
+          "label": "मीठा दोस्त",
+          "icon": "🍬",
+          "keywords": [
+            "sweet",
+            "मीठा",
+            "meetha"
+          ]
+        },
+        {
+          "id": "title2",
+          "label": "दिवाली की रात",
+          "icon": "🪔",
+          "keywords": [
+            "festival",
+            "दिवाली",
+            "diwali"
+          ]
+        }
+      ],
+      "scripted": [
+        "और इस तरह {childName}, kind बनकर सबने share किया और sorry भी बोला। इस कहानी का नाम क्या रखें?"
+      ],
+      "reask": "कहानी का नाम मीठा दोस्त रखें या दिवाली की रात?"
+    }
+  ]
+}
