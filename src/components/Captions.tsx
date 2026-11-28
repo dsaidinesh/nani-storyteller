@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
-import { Card } from "@astryxdesign/core/Card";
 import { Text } from "@astryxdesign/core/Text";
 import { VStack } from "@astryxdesign/core/VStack";
 import { lineAtChar, lineAtFraction, splitLyrics } from "@/lib/client/lyrics";
@@ -17,16 +16,14 @@ function reducedMotion(): boolean {
 /**
  * Nani's line as lyrics: one sentence per line. While she speaks, the sentence
  * she is on is lit and scrolls to a third from the top; once she stops, every
- * line is readable and her question (the last line) is in view. The child's
- * line stays a small bubble underneath.
+ * line is readable and her question (the last line) is in view. The child's own
+ * words are not shown: the screen is Nani's story, not a chat.
  */
 export function Captions({
   naniLine,
-  childLine,
   speaking = false,
 }: {
   naniLine: string | null;
-  childLine: string | null;
   speaking?: boolean;
 }) {
   const lines = useMemo(() => splitLyrics(naniLine), [naniLine]);
@@ -112,13 +109,6 @@ export function Captions({
           </Text>
         ))}
       </div>
-      {childLine ? (
-        <Card padding={3} variant="yellow" className="max-w-[85%] shrink-0 self-end">
-          <Text as="p" size="lg" justify="end" textWrap="pretty" display="block">
-            {childLine}
-          </Text>
-        </Card>
-      ) : null}
     </VStack>
   );
 }

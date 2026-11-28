@@ -119,7 +119,7 @@ export default function Page() {
               <div className="shrink-0">
                 <Nani size={stories.length > 0 || choices.length > 0 ? 72 : 112} mood={turn?.phase === "done" ? "happy" : mood} />
               </div>
-              <Captions naniLine={turn?.naniLine ?? null} childLine={state.childLine} speaking={voice === "speaking"} />
+              <Captions naniLine={turn?.naniLine ?? null} speaking={voice === "speaking"} />
             </div>
 
             <div className="flex flex-col items-center gap-3 pt-4">
