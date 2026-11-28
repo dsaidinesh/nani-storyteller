@@ -1,0 +1,91 @@
+{
+  "id": "sweets-thief",
+  "title": { "en": "The Festival Sweets Thief", "hi": "मिठाई चोर" },
+  "icon": "🍬",
+  "keywords": ["sweets", "sweet", "thief", "laddoo", "laddu", "mithai", "chor", "मिठाई", "चोर", "लड्डू"],
+  "targetWords": ["sweet", "festival", "share", "sorry", "kind"],
+  "moral": {
+    "en": "Sharing is kind. And when we make a mistake, we say sorry and ask first next time.",
+    "hi": "बाँटना अच्छी बात है। और जब हमसे गलती हो जाए, तो सॉरी कहते हैं और अगली बार पहले पूछते हैं।"
+  },
+  "segments": [
+    {
+      "id": "s1",
+      "text": {
+        "en": "It was Diwali time, the festival of lights. Nani made a big box of round, sweet laddoos. She put the box up on the kitchen shelf and said, \"These are for the festival day!\"",
+        "hi": "दिवाली के दिन आने वाले थे, रोशनी का त्योहार। नानी ने गोल-गोल मीठे लड्डुओं का एक बड़ा डिब्बा बनाया। उन्होंने डिब्बा रसोई की ऊँची अलमारी पर रखा और कहा, \"ये त्योहार वाले दिन के लिए हैं!\""
+      }
+    },
+    {
+      "id": "s2",
+      "text": {
+        "en": "But the next morning, Meena opened the box. Some laddoos were gone! The next day, even more were gone. Someone was taking the sweets!",
+        "hi": "पर अगली सुबह मीना ने डिब्बा खोला, तो कुछ लड्डू गायब थे! उसके अगले दिन और भी लड्डू गायब हो गए। कोई तो चुपके से मिठाई ले जा रहा था!"
+      },
+      "pause": {
+        "kind": "predict",
+        "question": { "en": "Who do you think is taking the laddoos?", "hi": "तुम्हें क्या लगता है, लड्डू कौन ले जा रहा है?" },
+        "choices": [
+          { "id": "mouse", "icon": "🐭", "label": { "en": "A mouse", "hi": "चूहा" } },
+          { "id": "someone", "icon": "🏠", "label": { "en": "Someone at home", "hi": "घर का कोई" } }
+        ]
+      }
+    },
+    {
+      "id": "s3",
+      "text": {
+        "en": "Meena wanted to catch the sweets thief. On the floor she saw a trail of tiny crumbs. It went from the kitchen, out of the door, all the way to the gate.",
+        "hi": "मीना ने ठान लिया कि मिठाई चोर को पकड़ेगी। फ़र्श पर उसे लड्डू के छोटे-छोटे टुकड़ों की एक लकीर दिखी। वह रसोई से निकलकर, दरवाज़े के बाहर, सीधी फाटक तक जा रही थी।"
+      }
+    },
+    {
+      "id": "s4",
+      "text": {
+        "en": "That night, Meena hid behind the curtain and waited. Very quietly, a small shadow tiptoed into the kitchen. It climbed on a stool and took two laddoos!",
+        "hi": "उस रात मीना परदे के पीछे छिपकर इंतज़ार करने लगी। बहुत चुपके से एक छोटी सी परछाईं दबे पाँव रसोई में आई। वह एक स्टूल पर चढ़ी और दो लड्डू उठा लिए!"
+      },
+      "pause": {
+        "kind": "feeling",
+        "question": { "en": "How do you think Meena felt, hiding in the dark?", "hi": "अँधेरे में छिपी मीना को कैसा लग रहा होगा?" },
+        "choices": [
+          { "id": "excited", "icon": "🤩", "label": { "en": "Excited", "hi": "मज़ा आया" } },
+          { "id": "scared", "icon": "😨", "label": { "en": "A little scared", "hi": "थोड़ा डर" } }
+        ]
+      }
+    },
+    {
+      "id": "s5",
+      "text": {
+        "en": "Meena switched on the light. It was her little brother, Bittu! \"Bittu, you are the sweets thief!\" she said. Bittu looked down. \"I am sorry, didi,\" he said softly.",
+        "hi": "मीना ने झट से बत्ती जला दी। अरे, यह तो उसका छोटा भाई बिट्टू था! \"बिट्टू, तो तुम हो मिठाई चोर!\" वह बोली। बिट्टू ने सिर झुका लिया। \"सॉरी दीदी,\" उसने धीरे से कहा।"
+      },
+      "pause": {
+        "kind": "open",
+        "question": { "en": "Any question for Nani, or shall I go on?", "hi": "नानी से कुछ पूछना है, या मैं आगे सुनाऊँ?" }
+      }
+    },
+    {
+      "id": "s6",
+      "text": {
+        "en": "\"I took them for the guard uncle's children,\" said Bittu. \"They have no sweets for the festival.\" Nani came in and gave Bittu a big hug. \"That was kind, my child. But next time, ask me first.\"",
+        "hi": "\"मैं ये गार्ड अंकल के बच्चों के लिए ले जा रहा था,\" बिट्टू बोला। \"उनके पास त्योहार के लिए कोई मिठाई नहीं है।\" तभी नानी आईं और बिट्टू को गले से लगा लिया। \"बेटा, तुमने बहुत अच्छा सोचा। पर अगली बार पहले मुझसे पूछ लेना।\""
+      },
+      "pause": {
+        "kind": "recall",
+        "question": { "en": "What did Meena find on the floor?", "hi": "बताओ तो, मीना को फ़र्श पर क्या मिला था?" },
+        "expect": ["crumb", "crumbs", "piece", "pieces", "tukde", "tukda", "tukre", "chura", "choora", "टुकड़े", "टुकड़ा", "टुकड़ों", "चूरा"],
+        "choices": [
+          { "id": "crumbs", "icon": "🍪", "label": { "en": "Crumbs", "hi": "टुकड़े" } },
+          { "id": "footprints", "icon": "👣", "label": { "en": "Footprints", "hi": "पैरों के निशान" } }
+        ]
+      }
+    },
+    {
+      "id": "s7",
+      "text": {
+        "en": "The next morning, Nani, Meena and Bittu made a big new box of laddoos. They took it to the guard uncle's children, and everyone shared the sweets together. It was the happiest Diwali ever!",
+        "hi": "अगली सुबह नानी, मीना और बिट्टू ने मिलकर लड्डुओं का एक नया बड़ा डिब्बा बनाया। वे उसे गार्ड अंकल के बच्चों के पास ले गए, और सबने मिल-बाँटकर मिठाई खाई। वह सबसे प्यारी दिवाली थी!"
+      }
+    }
+  ]
+}
