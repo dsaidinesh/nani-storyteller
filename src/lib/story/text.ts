@@ -37,10 +37,26 @@ export function matchChoice(transcript: string, choices: Choice[]): Choice | und
   );
 }
 
+export type NaniLineProblem = "words" | "no-devanagari" | "script" | "sentences" | "question";
+
+const DEVANAGARI = /[\u0900-\u097F]/;
+/** Fewest Devanagari word tokens allowed: Hindi in Devanagari, English words in the minority. */
+const MIN_DEVANAGARI_RATIO = 0.6;
+
+/** Every way a Nani line breaks the spec (empty = valid). */
+export function naniLineProblems(line: string, opts: { final: boolean }): NaniLineProblem[] {
+  const out: NaniLineProblem[] = [];
+  const words = line.split(/\s+/).filter((w) => /[\p{L}\p{M}]/u.test(w));
+  if (words.length > 25) out.push("words");
+  if (!DEVANAGARI.test(line)) out.push("no-devanagari");
+  else if (words.filter((w) => DEVANAGARI.test(w)).length / words.length < MIN_DEVANAGARI_RATIO)
+    out.push("script");
+  // A run like "!?" is one terminator.
+  if ((line.match(/[।!?]+/g) ?? []).length > 2) out.push("sentences");
+  if (!opts.final && !line.includes("?")) out.push("question");
+  return out;
+}
+
 export function isValidNaniLine(line: string, opts: { final: boolean }): boolean {
-  const words = line.split(/\s+/).filter((w) => /[\p{L}]/u.test(w));
-  if (words.length > 25) return false;
-  if (!/[\u0900-\u097F]/.test(line)) return false;
-  if (!opts.final && !line.includes("?")) return false;
-  return true;
+  return naniLineProblems(line, opts).length === 0;
 }

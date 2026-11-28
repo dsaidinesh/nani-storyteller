@@ -1,5 +1,6 @@
 import type { NaniReply } from "@/lib/types";
-import { isValidNaniLine } from "@/lib/story/text";
+import { isValidNaniLine, naniLineProblems } from "@/lib/story/text";
+import type { NaniPrompt } from "@/lib/story/prompt";
 
 const MODELS = ["gemini-3.5-flash-lite", "gemini-flash-lite-latest"] as const;
 const TIMEOUT_MS = 6000;
@@ -23,12 +24,36 @@ const SCHEMA = {
   required: ["naniLine", "stepDone", "offTopic"],
 };
 
+const MAX_OUTPUT_TOKENS = 160;
+const TEMPERATURE = 0.7;
+
+/** Splits into sentences; a run of terminators ("!?") ends one sentence. */
+function sentences(line: string): string[] {
+  return (line.match(/[^।!?]+(?:[।!?]+|$)/g) ?? []).map((x) => x.trim()).filter(Boolean);
+}
+
+/**
+ * Cheap local repair for a line that fails ONLY on sentence count and/or a missing question:
+ * append the step's question if missing, then keep the last 2 sentences. A script, word
+ * count or Devanagari failure is never repaired. Returns the repaired line, or null.
+ */
+export function repairNaniLine(line: string, final: boolean, question?: string): string | null {
+  const problems = naniLineProblems(line, { final });
+  if (!problems.length) return line;
+  if (!problems.every((p) => p === "sentences" || p === "question")) return null;
+  let out = line.trim();
+  if (!final && !out.includes("?") && question) out = `${out} ${question.trim()}`;
+  // Keep the last 2 sentences (after appending, so the question survives the trim).
+  out = sentences(out).slice(-2).join(" ");
+  return isValidNaniLine(out, { final }) ? out : null;
+}
+
 const BLOCKED_FINISH = new Set(["SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII"]);
 
 async function callModel(
   model: string,
   key: string,
-  p: { system: string; user: string },
+  p: NaniPrompt,
   final: boolean,
 ): Promise<Omit<NaniReply, "source"> | "blocked" | null> {
   const ctrl = new AbortController();
@@ -42,7 +67,8 @@ async function callModel(
         systemInstruction: { parts: [{ text: p.system }] },
         contents: [{ role: "user", parts: [{ text: p.user }] }],
         generationConfig: {
-          maxOutputTokens: 300,
+          maxOutputTokens: MAX_OUTPUT_TOKENS,
+          temperature: TEMPERATURE,
           responseMimeType: "application/json",
           responseSchema: SCHEMA,
         },
@@ -78,18 +104,18 @@ async function callModel(
       return null;
     }
     const o = obj as Record<string, unknown>;
-    if (
-      typeof o?.naniLine !== "string" ||
-      typeof o.stepDone !== "boolean" ||
-      typeof o.offTopic !== "boolean" ||
-      !isValidNaniLine(o.naniLine, { final })
-    ) {
-      console.warn(`gemini: ${model} off-spec output`);
+    if (typeof o?.naniLine !== "string" || typeof o.stepDone !== "boolean" || typeof o.offTopic !== "boolean") {
+      console.warn(`gemini: ${model} off-spec output (shape)`);
+      return null;
+    }
+    const line = repairNaniLine(o.naniLine, final, p.question);
+    if (!line) {
+      console.warn(`gemini: ${model} off-spec output (${naniLineProblems(o.naniLine, { final }).join(",")})`);
       return null;
     }
     // `choice` is not validated here; the story engine (Task 7) matches it against real choices.
     return {
-      naniLine: o.naniLine.trim(),
+      naniLine: line.trim(),
       stepDone: o.stepDone,
       offTopic: o.offTopic,
       ...(typeof o.choice === "string" && o.choice ? { choice: o.choice } : {}),
@@ -103,7 +129,7 @@ async function callModel(
 }
 
 export async function naniReply(
-  p: { system: string; user: string },
+  p: NaniPrompt,
   final: boolean,
 ): Promise<(Omit<NaniReply, "source"> & { source: "gemini" | "gemini-fallback" }) | null> {
   const key = process.env.GEMINI_API_KEY;
