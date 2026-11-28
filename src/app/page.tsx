@@ -10,7 +10,7 @@ import { ChoiceRow } from "@/components/ChoiceRow";
 import { RecapCard, RESTART_LABEL } from "@/components/RecapCard";
 import { StatusPill } from "@/components/StatusPill";
 import { TalkButton } from "@/components/TalkButton";
-import { ThemeCards } from "@/components/ThemeCards";
+import { StoryCards } from "@/components/StoryCards";
 import { exposeDevRestart, installDevMock } from "@/lib/client/devMock";
 import { stopNani } from "@/lib/client/playback";
 import { useNani } from "@/lib/client/useNani";
@@ -18,15 +18,15 @@ import { useNani } from "@/lib/client/useNani";
 if (process.env.NODE_ENV !== "production") installDevMock();
 
 const NOTICE = {
-  tapHint: "Tasveer par tap karke jawab do",
-  retry: "Nani sun nahi paayi. Phir se bolo.",
-  tapRetry: "Phir se tap karo",
+  tapHint: "Tap a picture to answer",
+  retry: "Nani couldn't hear you. Please say it again.",
+  tapRetry: "Please tap again",
 } as const;
 
 // The name step has nothing to tap; once it has gone wrong (no mic, silence,
 // STT failure, a re-ask) this card answers it.
-// The server takes "दोस्त" as the name ("वाह दोस्त! …"). Never send empty text.
-const NAME_CARD = { id: "name-dost", icon: "😊", label: "दोस्त", keywords: [] };
+// The server takes "Friend" as the name ("What a lovely name, Friend! …"). Never send empty text.
+const NAME_CARD = { id: "name-friend", icon: "😊", label: "Friend" };
 
 function Nani({ size }: { size: number }) {
   return <Image src="/nani.svg" alt="Nani" width={size} height={size} loading="eager" unoptimized />;
@@ -56,11 +56,11 @@ export default function Page() {
             <Nani size={208} />
             <Wordmark large />
             <Text size="xl" color="secondary" justify="center">
-              आओ, साथ में कहानी बनाएँ
+              Bedtime stories, told by Nani
             </Text>
           </VStack>
           <Button
-            label="कहानी शुरू करो"
+            label="Start story"
             variant="primary"
             size="lg"
             elevation="high"
@@ -75,7 +75,7 @@ export default function Page() {
     );
   }
 
-  const themes = turn?.phase === "pickTheme" ? (turn.themes ?? []) : [];
+  const stories = turn?.phase === "pickStory" ? (turn.stories ?? []) : [];
   const choices = turn?.phase === "story" ? turn.choices : [];
   const tapOnly = state.inputMode === "tap";
   const showNameCard = turn?.phase === "name" && (tapOnly || state.nameHelp);
@@ -97,7 +97,7 @@ export default function Page() {
           <div className="flex flex-1 flex-col items-center justify-center gap-6 text-center">
             <Nani size={160} />
             <Text size="xl" justify="center">
-              यह कहानी यहीं रुक गई।
+              This story stopped here.
             </Text>
             <Button
               label={RESTART_LABEL}
@@ -110,15 +110,15 @@ export default function Page() {
         ) : (
           <>
             <div className="flex flex-col items-center gap-4 pt-1">
-              {/* Smaller during theme pick so the talk button stays above the fold at 360×760. */}
-              <Nani size={themes.length > 0 ? 72 : 96} />
+              {/* Smaller during the story pick so the talk button stays above the fold at 360×760. */}
+              <Nani size={stories.length > 0 ? 72 : 96} />
               <Captions naniLine={turn?.naniLine ?? null} childLine={state.childLine} />
             </div>
 
             <div className="flex flex-col items-center gap-3 pt-4">
-              {themes.length > 0 ? (
-                <ThemeCards
-                  themes={themes}
+              {stories.length > 0 ? (
+                <StoryCards
+                  stories={stories}
                   isDisabled={!canAnswer}
                   isEmphasized={emphasize}
                   onPick={(t) => choose({ id: t.id, icon: t.icon, label: t.title })}

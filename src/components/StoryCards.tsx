@@ -5,23 +5,23 @@ import { Text } from "@astryxdesign/core/Text";
 import { VStack } from "@astryxdesign/core/VStack";
 import type { TurnResult } from "@/lib/types";
 
-type ThemeOption = NonNullable<TurnResult["themes"]>[number];
+export type StoryOption = NonNullable<TurnResult["stories"]>[number];
 
-/** Picture cards for choosing a story. Tapping one answers for the child. */
-export function ThemeCards({
-  themes,
+/** Picture cards for choosing a story (English titles). Tapping one answers for the child. */
+export function StoryCards({
+  stories,
   isDisabled,
   isEmphasized,
   onPick,
 }: {
-  themes: ThemeOption[];
+  stories: StoryOption[];
   isDisabled: boolean;
   isEmphasized: boolean;
-  onPick: (theme: ThemeOption) => void;
+  onPick: (story: StoryOption) => void;
 }) {
   return (
-    <div role="group" aria-label="Kahani chuno" className="flex w-full flex-wrap justify-center gap-3">
-      {themes.map((t) => (
+    <div role="group" aria-label="Pick a story" className="flex w-full flex-wrap justify-center gap-3">
+      {stories.map((t) => (
         <ClickableCard
           key={t.id}
           label={t.title}
