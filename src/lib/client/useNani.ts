@@ -2,7 +2,7 @@
 
 // Wires the pure reducer to the browser: mic, speech, playback and the API.
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
-import type { Choice, ServiceStatus } from "@/lib/types";
+import type { Choice, Lang, ServiceStatus } from "@/lib/types";
 import { getRecap, getStatus, SessionLostError, sendTurn, startSession, type TurnInput } from "./api";
 import { canAnswer, initialNaniState, isEndPhase, naniReducer, onSilence, type InputMode } from "./naniState";
 import { primeAudio, speakNani, stopNani } from "./playback";
@@ -30,6 +30,9 @@ const MAX_LISTEN_ERRORS = 3;
 /** The child may talk over Nani (off by default: her own voice can trigger it). */
 const BARGE_IN = process.env.NEXT_PUBLIC_NANI_BARGE_IN === "1";
 const DEV = process.env.NODE_ENV !== "production";
+
+/** Browser voice and recognition follow Nani's language: en-IN for English, hi-IN for Hindi and Hinglish. */
+export const speechLang = (lang: Lang | undefined) => (lang === "en" || !lang ? "en-IN" : "hi-IN");
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
@@ -202,7 +205,7 @@ export function useNani() {
         vadOpening.current = null;
         vad.destroy();
         closeListening();
-        // Clears the "माइक खुल रहा है…" wait if the child's turn was already waiting on it.
+        // Clears the "Mic is starting…" wait if the child's turn was already waiting on it.
         dispatch({ type: "micCancelled" });
         // Mic denied or missing: pictures (the talk button still retries the mic).
         // The VAD itself failed to load: the one-tap recorder.
@@ -251,7 +254,7 @@ export function useNani() {
       let errors = 0;
       while (current()) {
         let heard = false;
-        const r = await browserListenDetailed("hi-IN", {
+        const r = await browserListenDetailed(speechLang(stateRef.current.turn?.lang), {
           onSpeechStart: () => {
             heard = true;
             if (seq === listenSeq.current) window.clearTimeout(silenceTimer.current);
@@ -300,7 +303,7 @@ export function useNani() {
       window.clearTimeout(silenceTimer.current);
       const stale = () => seq !== listenSeq.current || myFlow !== flow.current || paused.current;
       // The silence clock starts now, even while a mic prompt is still open, so
-      // the name step's "दोस्त" hint shows if the prompt is never answered.
+      // the name step's "Friend" hint shows if the prompt is never answered.
       armSilence(seq);
       if (m.input === "vad") {
         if (!vad.isOpen()) {
@@ -360,7 +363,7 @@ export function useNani() {
         });
       }
       // Stopped by a restart or unmount (or a barge-in): that owner has the state now.
-      if (!(await speakNani(turn.naniLine, turn.ttsUrl))) return;
+      if (!(await speakNani(turn.naniLine, turn.ttsUrl, speechLang(turn.lang)))) return;
       if (myFlow !== flow.current) return;
       if (ended) {
         await finish(turn.sessionToken);
@@ -441,7 +444,7 @@ export function useNani() {
   const listenInBrowser = useCallback(async () => {
     setMode("browser", false);
     dispatch({ type: "listen" });
-    const { text, error, durationMs } = await browserListenDetailed("hi-IN");
+    const { text, error, durationMs } = await browserListenDetailed(speechLang(stateRef.current.turn?.lang));
     if (text) {
       busy.current = true;
       await submit({ kind: "text", text, durationMs }, text);
@@ -468,7 +471,7 @@ export function useNani() {
     await submit({ kind: "audio", ...clip });
   }, [submit]);
 
-  /** Hands-free: the big button pauses ("रुको") and resumes ("चलो") listening. */
+  /** Hands-free: the big button pauses ("Pause") and resumes ("Go on") listening. */
   const togglePause = useCallback(() => {
     if (!paused.current) {
       paused.current = true;

@@ -3,28 +3,33 @@
 // without the server. page.tsx only calls it when NODE_ENV !== "production".
 import type { Choice, Phase, Recap, ServiceStatus, TurnResult } from "@/lib/types";
 
-const THEMES = [
-  { id: "elephant", icon: "🐘", title: "बहादुर हाथी" },
-  { id: "crow", icon: "🐦", title: "प्यासा कौआ" },
-  { id: "monkey", icon: "🐒", title: "बंदर और मगर" },
-  { id: "kite", icon: "🪁", title: "ऊँची पतंग" },
-  { id: "sweets", icon: "🍬", title: "मिठाई की दुकान" },
+const STORIES = [
+  { id: "elephant-river", icon: "🐘", title: "The Little Elephant and the River" },
+  { id: "clever-crow", icon: "🐦‍⬛", title: "The Clever Crow" },
+  { id: "monkey-crocodile", icon: "🐒", title: "The Monkey and the Crocodile" },
+  { id: "lost-kite", icon: "🪁", title: "The Lost Kite" },
+  { id: "sweets-thief", icon: "🍬", title: "The Festival Sweets Thief" },
 ];
 
-const STEPS: { line: string; choices: Choice[] }[] = [
+const MORE: Choice = { id: "continue", icon: "📖", label: "Tell me more" };
+
+const STEPS: { line: string; segmentId: string; choices: Choice[] }[] = [
   {
-    line: "एक जंगल में एक हाथी रहता था। उसका best friend कौन था — बंदर या खरगोश?",
+    segmentId: "s2",
+    line: "Once upon a time, on a very hot day, a little crow was so thirsty. Under a big tree, he saw a pot! What do you think is inside the pot?",
     choices: [
-      { id: "monkey", label: "बंदर", icon: "🐒", keywords: [] },
-      { id: "rabbit", label: "खरगोश", icon: "🐇", keywords: [] },
+      { id: "water", label: "Water", icon: "💧" },
+      { id: "nothing", label: "Nothing", icon: "🫙" },
+      MORE,
     ],
   },
   {
-    line: "एक दिन river में पानी बहुत बढ़ गया! हाथी ने क्या किया?",
+    segmentId: "s6",
+    line: "Ooh, good guess! The crow dropped stones into the pot, plop, plop, and the water came up. What did the crow drop into the pot?",
     choices: [
-      { id: "swim", label: "तैर गया", icon: "🌊", keywords: [] },
-      { id: "bridge", label: "पुल बनाया", icon: "🌉", keywords: [] },
-      { id: "help", label: "मदद माँगी", icon: "🙋", keywords: [] },
+      { id: "stones", label: "Stones", icon: "🪨" },
+      { id: "leaves", label: "Leaves", icon: "🍃" },
+      MORE,
     ],
   },
 ];
@@ -83,6 +88,7 @@ export function installDevMock(): void {
     naniLine,
     ttsUrl,
     phase,
+    lang: "en",
     choices: [],
     sources: { stt: "mock", llm: "gemini" },
     ...extra,
@@ -102,48 +108,58 @@ export function installDevMock(): void {
     if (path === "/api/session") {
       phase = "name";
       step = 0;
-      return respond(turn("नमस्ते बेटा! मैं तुम्हारी नानी हूँ। तुम्हारा नाम क्या है?"));
+      return respond(turn("Hello, my little one! I am your Nani. What is your name?"));
     }
     if (path === "/api/turn") {
       const body = init?.body;
       // `&stt=fail`: server STT fails every audio turn; nothing advances (like no Sarvam key).
       if (body instanceof FormData && params.get("stt") === "fail") {
-        const again = phase === "name" ? "तुम्हारा नाम क्या है, बेटा?" : "फिर से बोलो, बेटा!";
+        const again = phase === "name" ? "Tell me your name, my dear." : "Say it again, my dear!";
         return respond(turn(again, { sources: { stt: "unavailable", llm: "fixed" } }));
       }
-      const said = body instanceof FormData ? "मेरा नाम आरव है" : (JSON.parse(String(body)).text ?? "");
+      const said = body instanceof FormData ? "My name is Aarav" : (JSON.parse(String(body)).text ?? "");
       const choiceId = body instanceof FormData ? undefined : JSON.parse(String(body)).choiceId;
       if (phase === "name") {
-        child = said === "दोस्त" ? "दोस्त" : "Aarav";
-        phase = "pickTheme";
-        return respond(turn(`अरे वाह, ${child}! आज कौनसी कहानी सुनोगे?`, { transcript: said, themes: THEMES }));
+        child = said === "Friend" ? "Friend" : "Aarav";
+        phase = "pickStory";
+        return respond(turn(`What a lovely name, ${child}! Which story shall Nani tell you tonight?`, { transcript: said, stories: STORIES }));
       }
-      if (phase === "pickTheme") {
+      if (phase === "pickStory") {
         phase = "story";
         step = 0;
-        return respond(turn(STEPS[0].line, { transcript: said, choices: STEPS[0].choices }));
+        return respond(turn(STEPS[0].line, { transcript: said, segmentId: STEPS[0].segmentId, choices: STEPS[0].choices }));
       }
       if (mode === "disclosure" && step === 0) {
         phase = "disclosure-ended";
         return respond(
-          turn("यह बात बहुत ज़रूरी है। किसी बड़े को ज़रूर बताना। मैं तुम्हारे साथ हूँ।", { transcript: "मुझे स्कूल में कोई मारता है" }),
+          turn("Thank you for telling me, my dear. This is very important. Please tell a grown-up you trust. Nani is with you.", {
+            transcript: "someone at school hits me",
+          }),
         );
       }
       step += 1;
       if (step >= STEPS.length) {
         phase = "done";
-        return respond(turn("और सब ख़ुशी-ख़ुशी रहने लगे। बहुत अच्छी कहानी बनाई तुमने!", { transcript: said }));
+        return respond(turn("Yes, that's right! The happy crow flew home. Good night, Aarav. Sweet dreams!", { transcript: said }));
       }
-      return respond(turn(STEPS[step].line, { transcript: said || choiceId, choices: STEPS[step].choices }));
+      return respond(
+        turn(STEPS[step].line, { transcript: said || choiceId, segmentId: STEPS[step].segmentId, choices: STEPS[step].choices }),
+      );
     }
     if (path === "/api/recap") {
       const recap: Recap = {
         childName: child || "Aarav",
-        storyTitle: "The Brave Elephant",
-        englishWords: ["brave", "river", "friend", "help", "jungle", "happy", "water"],
-        targetHits: ["brave", "river", "friend"],
+        storyTitle: "The Clever Crow",
+        storyIcon: "🐦‍⬛",
+        moral: "When we think calmly and keep trying, we can solve even a big problem.",
+        questionsAnswered: 3,
+        questionsAsked: 4,
+        childWords: ["I think there is water in the pot", "the crow was sad", "stones!"],
+        englishWords: ["think", "water", "pot", "crow", "sad", "stones"],
+        targetWords: ["thirsty", "pot", "stone", "clever", "water"],
+        targetHits: ["water", "pot"],
         spokenSeconds: 128,
-        flags: mode === "disclosure" ? [{ kind: "disclosure", words: "मुझे स्कूल में कोई मारता है" }] : [],
+        flags: mode === "disclosure" ? [{ kind: "disclosure", words: "someone at school hits me" }] : [],
       };
       return respond(recap);
     }

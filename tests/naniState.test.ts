@@ -17,6 +17,7 @@ const turn = (over: Partial<TurnResult> = {}): TurnResult => ({
   naniLine: "तुम्हारा नाम क्या है?",
   ttsUrl: null,
   phase: "name",
+  lang: "en",
   choices: [],
   sources: { stt: "sarvam", llm: "gemini" },
   ...over,
@@ -123,7 +124,7 @@ describe("mic start and tap fallback", () => {
 });
 
 describe("hands-free", () => {
-  const story = turn({ phase: "story", choices: [{ id: "a", label: "a", icon: "🐒", keywords: [] }] });
+  const story = turn({ phase: "story", segmentId: "s2", choices: [{ id: "a", label: "a", icon: "🐒" }] });
   const hf = (t = story) =>
     run({ type: "inputMode", mode: "vad" }, { type: "start" }, { type: "turn", turn: t }, { type: "spoken" });
 
@@ -187,19 +188,27 @@ describe("hands-free", () => {
     expect(naniReducer(tap, { type: "pause" })).toBe(tap);
   });
 
-  it("silence sends one turn per unanswered line, then just keeps listening", () => {
+  it("silence sends up to two turns per pause (check-in, then go on), then just keeps listening", () => {
     const listening = naniReducer(hf(), { type: "listen" });
     expect(onSilence(listening)).toBe("send");
     const sent = naniReducer(listening, { type: "silence" });
     expect(sent.voice).toBe("thinking");
-    expect(sent.silenceSent).toBe(true);
+    expect(sent.silences).toBe(1);
+    // Nani checked in at the same pause: one more silence may be sent.
     const reasked = run2(sent, { type: "turn", turn: story }, { type: "spoken" }, { type: "listen" });
-    expect(onSilence(reasked)).toBe("wait");
-    // A real answer re-arms it for the next line.
-    const answered = naniReducer(reasked, { type: "submit", childLine: "बंदर" });
-    expect(answered.silenceSent).toBe(false);
-    const next = run2(answered, { type: "turn", turn: story }, { type: "spoken" }, { type: "listen" });
-    expect(onSilence(next)).toBe("send");
+    expect(onSilence(reasked)).toBe("send");
+    const twice = naniReducer(reasked, { type: "silence" });
+    expect(twice.silences).toBe(2);
+    // If the server still stayed on this pause, stop sending.
+    const same = run2(twice, { type: "turn", turn: story }, { type: "spoken" }, { type: "listen" });
+    expect(onSilence(same)).toBe("wait");
+    // The story moved on to the next pause: its silences start over.
+    const moved = run2(twice, { type: "turn", turn: { ...story, segmentId: "s3" } }, { type: "spoken" }, { type: "listen" });
+    expect(moved.silences).toBe(0);
+    expect(onSilence(moved)).toBe("send");
+    // A real answer re-arms it too.
+    const answered = naniReducer(same, { type: "submit", childLine: "monkey" });
+    expect(answered.silences).toBe(0);
   });
 
   it("silence never sends while paused, outside hands-free, or after the story", () => {
@@ -218,7 +227,7 @@ describe("hands-free", () => {
     // Outside the name step it does nothing.
     expect(naniReducer(hf(), { type: "nameStuck" }).nameHelp).toBe(false);
     // The hint goes once the story moves past the name.
-    expect(naniReducer(stuck, { type: "turn", turn: turn({ phase: "pickTheme" }) }).notice).toBeNull();
+    expect(naniReducer(stuck, { type: "turn", turn: turn({ phase: "pickStory" }) }).notice).toBeNull();
   });
 
   it("a hands-free listen keeps the retry notice until the child answers", () => {
@@ -292,8 +301,8 @@ describe("name card", () => {
 
   it("is offered when Nani asks the name again", () => {
     expect(run2(nameTurn(), { type: "submit" }, { type: "turn", turn: turn() }).nameHelp).toBe(true);
-    // Moving on to themes does not count.
-    expect(run2(nameTurn(), { type: "submit" }, { type: "turn", turn: turn({ phase: "pickTheme" }) }).nameHelp).toBe(
+    // Moving on to the story pick does not count.
+    expect(run2(nameTurn(), { type: "submit" }, { type: "turn", turn: turn({ phase: "pickStory" }) }).nameHelp).toBe(
       false,
     );
   });

@@ -2,25 +2,31 @@
  * Stateless sessions: the whole Session travels with the client as an
  * encrypted, authenticated token, so any server instance can run the next turn.
  *
- * Token = base64url( 0x01 | iv(12) | tag(16) | AES-256-GCM(deflateRaw(JSON(session))) )
+ * Token = base64url( 0x02 | iv(12) | tag(16) | AES-256-GCM(deflateRaw(JSON(session))) )
  * The client can neither read nor change it; any failure opens as "not found".
+ * Version 2 is the narrator session (story/segment/lang); version 1 tokens no longer open.
  */
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import { deflateRawSync, inflateRawSync } from "node:zlib";
 import type { Session } from "@/lib/types";
 import { subkey } from "@/lib/story/secret";
 
-const VERSION = 1;
+export const TOKEN_VERSION = 2;
+const VERSION = TOKEN_VERSION;
 const IV_BYTES = 12;
 const TAG_BYTES = 16;
-const AAD = Buffer.from("nani-session-v1");
+const AAD = Buffer.from("nani-session-v2");
 
 /** Sessions expire 1 hour after they were created. */
 export const SESSION_TTL_MS = 60 * 60 * 1000;
 /** The prompt only needs the last few turns; the "stay finished" path only the last Nani line. */
 export const MAX_HISTORY = 12;
-/** Enough for a whole story (12 story turns plus name and theme), for the recap. */
+/** Older history lines are only prompt context: a story chunk is cut to this many characters. */
+export const MAX_OLD_LINE_CHARS = 300;
+/** Enough for a whole story (name, story pick, up to 2 turns per pause), for the recap. */
 export const MAX_TRANSCRIPTS = 20;
+/** The child's own answers kept for the recap. */
+export const MAX_ANSWERS = 5;
 const MAX_FLAGS = 5;
 /** Longest token accepted (base64url chars); real ones are a few KB. */
 export const MAX_TOKEN_CHARS = 48 * 1024;
@@ -28,10 +34,17 @@ const MAX_PLAIN_BYTES = 256 * 1024;
 
 /** Keeps the token small: only what the engine and the recap read. */
 function trim(s: Session): Session {
+  const history = s.history.slice(-MAX_HISTORY);
   return {
     ...s,
-    history: s.history.slice(-MAX_HISTORY),
+    // The newest line is kept whole: a finished story repeats it.
+    history: history.map((h, i) =>
+      i === history.length - 1 || h.text.length <= MAX_OLD_LINE_CHARS
+        ? h
+        : { ...h, text: h.text.slice(0, MAX_OLD_LINE_CHARS) },
+    ),
     childTranscripts: s.childTranscripts.slice(-MAX_TRANSCRIPTS),
+    answers: s.answers.slice(-MAX_ANSWERS),
     // The first disclosure is the one that matters most; keep it plus the newest ones.
     flags: s.flags.length > MAX_FLAGS ? [s.flags[0], ...s.flags.slice(1).slice(-(MAX_FLAGS - 1))] : s.flags,
   };
@@ -46,7 +59,8 @@ export function sealSession(s: Session): string {
   return Buffer.concat([Buffer.from([VERSION]), iv, cipher.getAuthTag(), body]).toString("base64url");
 }
 
-const PHASES = new Set<string>(["name", "pickTheme", "story", "done", "disclosure-ended"]);
+const PHASES = new Set<string>(["name", "pickStory", "story", "done", "disclosure-ended"]);
+const LANGS = new Set<string>(["en", "hi", "mix"]);
 const num = (v: unknown) => typeof v === "number" && Number.isFinite(v);
 const str = (v: unknown) => typeof v === "string";
 
@@ -58,12 +72,15 @@ function isSession(v: unknown): v is Session {
     str(s.id) &&
     PHASES.has(s.phase) &&
     num(s.createdAt) &&
-    num(s.stepIndex) &&
-    num(s.turnInStep) &&
-    num(s.misses) &&
+    num(s.segmentIndex) &&
+    LANGS.has(s.lang) &&
+    num(s.pauseSilences) &&
+    num(s.answered) &&
+    num(s.pausesAsked) &&
     num(s.spokenMs) &&
-    !!s.slots &&
-    typeof s.slots === "object" &&
+    (s.storyId === undefined || str(s.storyId)) &&
+    Array.isArray(s.answers) &&
+    s.answers.every(str) &&
     Array.isArray(s.history) &&
     s.history.every((h) => !!h && (h.who === "nani" || h.who === "child") && str(h.text)) &&
     Array.isArray(s.childTranscripts) &&

@@ -94,7 +94,7 @@ function playUrl(url: string): Promise<boolean> {
 }
 
 /** Resolves true when the line finished, false when stopNani() cut it short. */
-export async function speakNani(naniLine: string, ttsUrl: string | null): Promise<boolean> {
+export async function speakNani(naniLine: string, ttsUrl: string | null, lang = "hi-IN"): Promise<boolean> {
   stopNani();
   const mine = token;
   if (ttsUrl) {
@@ -102,6 +102,6 @@ export async function speakNani(naniLine: string, ttsUrl: string | null): Promis
     if (mine !== token) return false;
     if (ok) return true;
   }
-  await browserSpeak(naniLine, "hi-IN");
+  await browserSpeak(naniLine, lang);
   return mine === token;
 }

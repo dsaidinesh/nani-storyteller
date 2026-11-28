@@ -5,7 +5,7 @@ import { Text } from "@astryxdesign/core/Text";
 import { VStack } from "@astryxdesign/core/VStack";
 import type { Choice } from "@/lib/types";
 
-/** Two or three big picture answers for the current story step. */
+/** Big picture answers for the current pause (plus "Tell me more"). */
 export function ChoiceRow({
   choices,
   isDisabled,
@@ -18,7 +18,7 @@ export function ChoiceRow({
   onPick: (choice: Choice) => void;
 }) {
   return (
-    <div role="group" aria-label="Jawab chuno" className="flex w-full justify-center gap-3">
+    <div role="group" aria-label="Pick an answer" className="flex w-full justify-center gap-3">
       {choices.map((c) => (
         <ClickableCard
           key={c.id}

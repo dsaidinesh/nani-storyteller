@@ -1,0 +1,91 @@
+{
+  "id": "elephant-river",
+  "title": { "en": "The Little Elephant and the River", "hi": "छोटा हाथी और नदी" },
+  "icon": "🐘",
+  "keywords": ["elephant", "haathi", "hathi", "gaju", "हाथी", "गजू"],
+  "targetWords": ["brave", "river", "friend", "help", "fast"],
+  "moral": {
+    "en": "Being brave means helping a friend, even when we feel scared.",
+    "hi": "बहादुर वही है जो डर लगने पर भी अपने दोस्त की मदद करे।"
+  },
+  "segments": [
+    {
+      "id": "s1",
+      "text": {
+        "en": "Once upon a time, a little elephant named Gaju lived near a big river with his mother. Gaju loved to play, but he was scared of the river. The water was so wide and so fast!",
+        "hi": "बहुत समय पहले, एक बड़ी नदी के पास गजू नाम का एक छोटा हाथी अपनी माँ के साथ रहता था। गजू को खेलना बहुत पसंद था, पर उसे नदी से डर लगता था। नदी इतनी चौड़ी थी, और उसका पानी इतनी तेज़ी से बहता था!"
+      }
+    },
+    {
+      "id": "s2",
+      "text": {
+        "en": "Every day his mother said, \"Come, Gaju, let us have a bath.\" But Gaju only stood at the edge and shook his head.",
+        "hi": "हर दिन उसकी माँ कहती, \"आओ गजू, चलो नहा लेते हैं।\" पर गजू बस किनारे पर खड़ा रहता और ना में सिर हिला देता।"
+      },
+      "pause": {
+        "kind": "feeling",
+        "question": { "en": "Have you ever felt scared of something, like Gaju?", "hi": "क्या तुम्हें भी कभी गजू की तरह किसी चीज़ से डर लगा है?" },
+        "choices": [
+          { "id": "yes", "icon": "🙋", "label": { "en": "Yes", "hi": "हाँ" } },
+          { "id": "no", "icon": "🙅", "label": { "en": "No", "hi": "नहीं" } }
+        ]
+      }
+    },
+    {
+      "id": "s3",
+      "text": {
+        "en": "Gaju had a best friend, a little rabbit named Chiku. One morning, Chiku went to the river for a drink. Oh no! The wet mud was slippery, and Chiku slipped right into the water!",
+        "hi": "गजू का एक पक्का दोस्त था, चीकू नाम का एक छोटा खरगोश। एक सुबह चीकू नदी पर पानी पीने गया। अरे बाप रे! गीली मिट्टी बड़ी फिसलन भरी थी, और चीकू फिसलकर सीधा पानी में गिर गया!"
+      },
+      "pause": {
+        "kind": "predict",
+        "question": { "en": "What do you think Gaju will do now?", "hi": "तुम्हें क्या लगता है, अब गजू क्या करेगा?" },
+        "choices": [
+          { "id": "help", "icon": "🐘", "label": { "en": "Help Chiku", "hi": "चीकू की मदद" } },
+          { "id": "run", "icon": "🏃", "label": { "en": "Run away", "hi": "भाग जाएगा" } }
+        ]
+      }
+    },
+    {
+      "id": "s4",
+      "text": {
+        "en": "The river was fast, and it was pulling Chiku away. \"Help! Help!\" cried Chiku. Gaju's legs were shaking. But then he remembered his mother's words: \"Your trunk is long and strong, Gaju.\"",
+        "hi": "नदी का पानी तेज़ था, और चीकू को बहाकर ले जा रहा था। \"बचाओ! बचाओ!\" चीकू चिल्लाया। गजू के पैर काँप रहे थे। पर तभी उसे माँ की बात याद आई: \"गजू, तुम्हारी सूँड लंबी भी है और मज़बूत भी।\""
+      }
+    },
+    {
+      "id": "s5",
+      "text": {
+        "en": "Gaju took a deep breath. He was brave. Step by step, he walked into the river. He stretched out his long trunk and called, \"Hold on, Chiku!\"",
+        "hi": "गजू ने एक लंबी साँस ली। उसने हिम्मत दिखाई। एक-एक कदम रखकर वह नदी में उतर गया। उसने अपनी लंबी सूँड आगे बढ़ाई और पुकारा, \"चीकू, इसे पकड़ लो!\""
+      },
+      "pause": {
+        "kind": "open",
+        "question": { "en": "Any question for Nani, or shall I go on?", "hi": "नानी से कुछ पूछना है, या मैं आगे सुनाऊँ?" }
+      }
+    },
+    {
+      "id": "s6",
+      "text": {
+        "en": "Chiku held the trunk tight. Gaju pulled and pulled, and slowly he brought Chiku back to the dry grass. Chiku was wet and cold, but safe!",
+        "hi": "चीकू ने सूँड को कसकर पकड़ लिया। गजू ने खींचा और खींचा, और धीरे-धीरे चीकू को सूखी घास पर वापस ले आया। चीकू भीगा हुआ था, ठंड से काँप रहा था, पर सही-सलामत था!"
+      },
+      "pause": {
+        "kind": "recall",
+        "question": { "en": "What did Chiku hold on to?", "hi": "बताओ तो, चीकू ने किसे पकड़ा था?" },
+        "expect": ["trunk", "nose", "soond", "sund", "sundh", "soondh", "सूंड", "सूँड", "सूड"],
+        "choices": [
+          { "id": "trunk", "icon": "🐘", "label": { "en": "Gaju's trunk", "hi": "गजू की सूँड" } },
+          { "id": "tree", "icon": "🌳", "label": { "en": "A tree", "hi": "एक पेड़" } }
+        ]
+      }
+    },
+    {
+      "id": "s7",
+      "text": {
+        "en": "All the animals cheered for Gaju. His mother hugged him with her trunk. And from that day, Gaju was never scared of the river again. He splashed and played in it every day!",
+        "hi": "जंगल के सारे जानवरों ने गजू के लिए तालियाँ बजाईं। माँ ने उसे अपनी सूँड से गले लगा लिया। और उस दिन के बाद गजू को नदी से कभी डर नहीं लगा। वह रोज़ उसमें छप-छप करके खेलता था!"
+      }
+    }
+  ]
+}

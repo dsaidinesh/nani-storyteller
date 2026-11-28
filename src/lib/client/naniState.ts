@@ -23,11 +23,14 @@ export type NaniState = {
   micStarting: boolean;
   /** The mic opens by itself when it's the child's turn (no tap to talk). */
   handsFree: boolean;
-  /** Hands-free, but the child pressed "रुको": nothing listens until "चलो". */
+  /** Hands-free, but the child pressed "Pause": nothing listens until "Go on". */
   paused: boolean;
-  /** A silence turn was sent; no more until the child answers for real. */
-  silenceSent: boolean;
-  /** The name step went wrong once: offer the "दोस्त" card from now on. */
+  /**
+   * Silence turns sent at this pause. The server checks in after the first and
+   * goes on with the story after the second; then the next pause starts over.
+   */
+  silences: number;
+  /** The name step went wrong once: offer the "Friend" card from now on. */
   nameHelp: boolean;
 };
 
@@ -62,7 +65,7 @@ export const initialNaniState: NaniState = {
   micStarting: false,
   handsFree: false,
   paused: false,
-  silenceSent: false,
+  silences: 0,
   nameHelp: false,
 };
 
@@ -96,20 +99,24 @@ export function naniReducer(state: NaniState, action: NaniAction): NaniState {
       return {
         ...state,
         voice: "thinking",
-        // A picture tap during a hands-free mic prompt answers the turn: drop "माइक खुल रहा है…".
+        // A picture tap during a hands-free mic prompt answers the turn: drop "Mic is starting…".
         micStarting: false,
         childLine: action.childLine ?? state.childLine,
         notice: state.notice === "tapHint" ? "tapHint" : null,
-        silenceSent: false,
+        silences: 0,
       };
     case "silence":
-      return { ...state, voice: "thinking", micStarting: false, silenceSent: true };
+      return { ...state, voice: "thinking", micStarting: false, silences: state.silences + 1 };
     case "turn": {
       const heard = action.turn.transcript?.trim();
       // The name step asked again: the first answer didn't land.
       const nameAgain = action.turn.phase === "name" && inNamePhase(state);
+      // The story moved to a new pause (or phase): its silences start from zero.
+      const moved =
+        action.turn.phase !== state.turn?.phase || action.turn.segmentId !== state.turn?.segmentId;
       return {
         ...state,
+        silences: moved ? 0 : state.silences,
         turn: action.turn,
         voice: "speaking",
         childLine: heard ? heard : state.childLine,
@@ -187,15 +194,19 @@ export function canAnswer(state: NaniState): boolean {
 }
 
 /**
- * Hands-free, 12 s of silence on the child's turn: send one silence turn so
- * Nani re-asks with two choices, then just keep listening. On the name step
- * the server would re-ask forever, so show the "दोस्त" card instead.
+ * Hands-free, 12 s of silence on the child's turn: send a silence turn. At a
+ * story pause Nani checks in the first time and goes on the second time, so up
+ * to two are sent per pause; then just keep listening. On the name step the
+ * server would re-ask forever, so show the "Friend" card instead.
  */
 export function onSilence(state: NaniState): "send" | "nameHint" | "wait" {
   if (!state.handsFree || state.paused || !canAnswer(state)) return "wait";
   if (inNamePhase(state)) return "nameHint";
-  return state.silenceSent ? "wait" : "send";
+  return state.silences >= MAX_SILENCES ? "wait" : "send";
 }
+
+/** Silence turns per pause: the first re-asks, the second moves the story on. */
+export const MAX_SILENCES = 2;
 
 export type StatusSummary = "live" | "fallback" | "key not set";
 

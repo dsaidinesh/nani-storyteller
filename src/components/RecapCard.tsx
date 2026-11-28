@@ -13,7 +13,7 @@ import { VStack } from "@astryxdesign/core/VStack";
 import { formatSpokenTime } from "@/lib/client/naniState";
 import type { Recap } from "@/lib/types";
 
-export const RESTART_LABEL = "Nayi kahani shuru karein";
+export const RESTART_LABEL = "Start a new story";
 
 function DisclosureNote({ name, words }: { name: string; words: string[] }) {
   return (
@@ -40,6 +40,8 @@ function DisclosureNote({ name, words }: { name: string; words: string[] }) {
 export function RecapCard({ recap, onRestart }: { recap: Recap; onRestart: () => void }) {
   const name = recap.childName?.trim() || "your child";
   const hits = new Set(recap.targetHits.map((w) => w.toLowerCase()));
+  // A plural the child said ("stones") is green for its story word ("stone").
+  const isHit = (w: string) => [w, w.replace(/s$/, ""), w.replace(/es$/, "")].some((x) => hits.has(x.toLowerCase()));
   const flagged = recap.flags.filter((f) => f.kind === "disclosure");
 
   return (
@@ -49,14 +51,19 @@ export function RecapCard({ recap, onRestart }: { recap: Recap; onRestart: () =>
       <Card padding={6} elevation="low">
         <VStack gap={1} align="center">
           <span aria-hidden="true" className="text-5xl leading-none">
-            📖
+            {recap.storyIcon ?? "📖"}
           </span>
           <Heading level={1} justify="center" textWrap="balance" className="mt-3">
             {recap.storyTitle}
           </Heading>
           {recap.childName ? (
             <Text color="secondary" size="lg" justify="center">
-              {recap.childName} की कहानी
+              Told to {recap.childName} by Nani
+            </Text>
+          ) : null}
+          {recap.moral ? (
+            <Text as="p" size="lg" justify="center" textWrap="pretty" className="mt-3">
+              {recap.moral}
             </Text>
           ) : null}
         </VStack>
@@ -66,13 +73,31 @@ export function RecapCard({ recap, onRestart }: { recap: Recap; onRestart: () =>
         <VStack gap={4}>
           <Heading level={2}>For parents</Heading>
           <MetadataList columns="single">
+            <MetadataListItem label="Questions answered">
+              <Text>
+                {recap.questionsAsked === 0
+                  ? "No questions this time"
+                  : `${recap.questionsAnswered} of ${recap.questionsAsked}`}
+              </Text>
+            </MetadataListItem>
+            {recap.childWords.length > 0 ? (
+              <MetadataListItem label={`In ${name}'s own words`}>
+                <VStack gap={2}>
+                  {recap.childWords.map((w, i) => (
+                    <Blockquote key={i}>
+                      <Text as="p">{w}</Text>
+                    </Blockquote>
+                  ))}
+                </VStack>
+              </MetadataListItem>
+            ) : null}
             <MetadataListItem label="English words used">
               <VStack gap={2}>
                 <Text>{recap.englishWords.length === 0 ? "None this time" : recap.englishWords.length}</Text>
                 {recap.englishWords.length > 0 ? (
                   <HStack gap={1.5} wrap="wrap">
                     {recap.englishWords.map((w) => (
-                      <Token key={w} label={w} size="md" color={hits.has(w.toLowerCase()) ? "green" : "default"} />
+                      <Token key={w} label={w} size="md" color={isHit(w) ? "green" : "default"} />
                     ))}
                   </HStack>
                 ) : null}
@@ -80,6 +105,20 @@ export function RecapCard({ recap, onRestart }: { recap: Recap; onRestart: () =>
                   <Text type="supporting" color="secondary">
                     Green words came from this story.
                   </Text>
+                ) : null}
+              </VStack>
+            </MetadataListItem>
+            <MetadataListItem label="Story words">
+              <VStack gap={2}>
+                <Text>
+                  {recap.targetHits.length} of {recap.targetWords.length} said
+                </Text>
+                {recap.targetWords.length > 0 ? (
+                  <HStack gap={1.5} wrap="wrap">
+                    {recap.targetWords.map((w) => (
+                      <Token key={w} label={w} size="md" color={hits.has(w.toLowerCase()) ? "green" : "default"} />
+                    ))}
+                  </HStack>
                 ) : null}
               </VStack>
             </MetadataListItem>

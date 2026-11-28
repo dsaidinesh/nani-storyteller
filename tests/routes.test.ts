@@ -39,9 +39,11 @@ async function jsonTurn(body: Record<string, unknown>) {
 }
 
 const recap = (sessionToken: unknown) => recapPOST(json("/api/recap", { sessionToken }));
-const tts = (text: string, sig?: string, exp = Date.now() + 60_000) =>
+const tts = (text: string, sig?: string, exp = Date.now() + 60_000, lang: "en" | "hi" | "mix" = "en") =>
   ttsGET(
-    new Request(`${base}/api/tts?text=${encodeURIComponent(text)}&exp=${exp}&sig=${sig ?? signLine(text, exp)}`),
+    new Request(
+      `${base}/api/tts?text=${encodeURIComponent(text)}&lang=${lang}&exp=${exp}&sig=${sig ?? signLine(text, lang, exp)}`,
+    ),
   );
 
 beforeEach(() => {
@@ -83,12 +85,12 @@ describe("POST /api/turn", () => {
   it("threads the token: each reply's token drives the next turn", async () => {
     const t0 = await newSession();
     const a = await jsonTurn({ sessionToken: t0, text: "Aarav" });
-    expect(a.body.phase).toBe("pickTheme");
+    expect(a.body.phase).toBe("pickStory");
     const b = await jsonTurn({ sessionToken: a.body.sessionToken, choiceId: "elephant-river" });
     expect(b.body.phase).toBe("story");
     // The first token still holds the name phase: nothing changed on the server.
     const again = await jsonTurn({ sessionToken: t0, text: "Aarav" });
-    expect(again.body.phase).toBe("pickTheme");
+    expect(again.body.phase).toBe("pickStory");
   });
 
   it("accepts JSON text", async () => {
@@ -96,8 +98,10 @@ describe("POST /api/turn", () => {
     const res = await turnPOST(json("/api/turn", { sessionToken: id, text: "मेरा नाम Aarav है" }));
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body.phase).toBe("pickTheme");
+    expect(body.phase).toBe("pickStory");
+    expect(body.lang).toBe("hi");
     expect(body.naniLine).toContain("Aarav");
+    expect(body.stories).toHaveLength(5);
   });
 
   it("accepts JSON choiceId", async () => {
@@ -106,7 +110,9 @@ describe("POST /api/turn", () => {
     const res = await turnPOST(json("/api/turn", { sessionToken: named.body.sessionToken, choiceId: "elephant-river" }));
     const body = await res.json();
     expect(body.phase).toBe("story");
-    expect(body.stepId).toBe("opening");
+    expect(body.segmentId).toBe("s2");
+    expect(body.lang).toBe("en");
+    expect(body.choices.at(-1).id).toBe("continue");
   });
 
   it("accepts multipart audio", async () => {
@@ -121,7 +127,7 @@ describe("POST /api/turn", () => {
     const body = await res.json();
     expect(body.transcript).toBe("मेरा नाम Aarav है");
     expect(body.sources.stt).toBe("sarvam");
-    expect(body.phase).toBe("pickTheme");
+    expect(body.phase).toBe("pickStory");
   });
 
   it("declared content-length over the cap -> 413 without parsing", async () => {
@@ -195,7 +201,11 @@ describe("GET /api/tts", () => {
     expect(noSig.status).toBe(404);
     expect((await tts("open proxy please", "x".repeat(43))).status).toBe(404);
     const exp = Date.now() + 60_000;
-    expect((await tts("open proxy please", signLine(NAME_QUESTION, exp), exp)).status).toBe(404);
+    expect((await tts("open proxy please", signLine(NAME_QUESTION, "en", exp), exp)).status).toBe(404);
+    // A line signed for English can't be voiced as Hindi, and an unknown language never verifies.
+    expect((await tts(NAME_QUESTION, signLine(NAME_QUESTION, "en", exp), exp, "hi")).status).toBe(404);
+    const noLang = `${base}/api/tts?text=${encodeURIComponent(NAME_QUESTION)}&exp=${exp}&sig=${signLine(NAME_QUESTION, "en", exp)}`;
+    expect((await ttsGET(new Request(noLang))).status).toBe(404);
     expect(ttsStream).not.toHaveBeenCalled();
   });
 
@@ -209,9 +219,38 @@ describe("GET /api/tts", () => {
     const url = await sessionTtsUrl();
     expect(url.searchParams.get("sig")).toBeTruthy();
     expect(url.searchParams.get("exp")).toMatch(/^\d+$/);
+    expect(url.searchParams.get("lang")).toBe("en");
+    expect(url.searchParams.get("text")).toBeNull(); // the line travels packed in `z`
+    expect(url.searchParams.get("z")).toMatch(/^[A-Za-z0-9_-]+$/);
     vi.mocked(ttsStream).mockResolvedValueOnce(new Blob(["mp3"]).stream());
     const audio = await ttsGET(new Request(url));
     expect(audio.status).toBe(200);
+    expect(vi.mocked(ttsStream)).toHaveBeenCalledWith(NAME_QUESTION, "en");
+  });
+
+  it("a long Hindi story line packs into a short URL and round-trips", async () => {
+    process.env.SARVAM_API_KEY = "k";
+    const named = await jsonTurn({ sessionToken: await newSession(), text: "मेरा नाम आरव है" });
+    const story = await jsonTurn({ sessionToken: named.body.sessionToken, choiceId: "monkey-crocodile" });
+    const line: string = story.body.naniLine;
+    expect(line.length).toBeGreaterThan(300);
+    const url = new URL(story.body.ttsUrl, base);
+    expect(url.searchParams.get("lang")).toBe("hi");
+    expect(story.body.ttsUrl.length).toBeLessThan(encodeURIComponent(line).length / 2);
+    vi.mocked(ttsStream).mockResolvedValueOnce(new Blob(["mp3"]).stream());
+    expect((await ttsGET(new Request(url))).status).toBe(200);
+    expect(vi.mocked(ttsStream)).toHaveBeenCalledWith(line, "hi");
+  });
+
+  it("a tampered or garbage packed line -> 404", async () => {
+    process.env.SARVAM_API_KEY = "k";
+    const url = await sessionTtsUrl();
+    for (const z of ["", "!!", "AAAA", url.searchParams.get("z")!.slice(0, -3)]) {
+      const u = new URL(url);
+      u.searchParams.set("z", z);
+      expect((await ttsGET(new Request(u))).status).toBe(404);
+    }
+    expect(ttsStream).not.toHaveBeenCalled();
   });
 
   it("an expired ttsUrl -> 404", async () => {
@@ -296,9 +335,24 @@ describe("POST /api/recap", () => {
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(Object.keys(body).sort()).toEqual(
-      ["childName", "englishWords", "flags", "spokenSeconds", "storyTitle", "targetHits"].sort(),
+      [
+        "childName",
+        "childWords",
+        "englishWords",
+        "flags",
+        "questionsAnswered",
+        "questionsAsked",
+        "spokenSeconds",
+        "storyTitle",
+        "targetHits",
+        "targetWords",
+      ].sort(),
     );
     expect(body.childName).toBe("Aarav");
+    const story = await jsonTurn({ sessionToken: named.body.sessionToken, choiceId: "lost-kite" });
+    const told = await (await recap(story.body.sessionToken)).json();
+    expect(told).toMatchObject({ storyTitle: "The Lost Kite", storyIcon: "🪁", questionsAsked: 1, questionsAnswered: 0 });
+    expect(told.moral).toMatch(/together/);
   });
 });
 

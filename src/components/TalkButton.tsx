@@ -7,20 +7,20 @@ import { VStack } from "@astryxdesign/core/VStack";
 import type { Ref } from "react";
 import type { Voice } from "@/lib/client/naniState";
 
-// Child-facing words stay short and Devanagari; the aria label carries the action.
+// Child-facing words stay short (the UI is English only); the aria label carries the action.
 const COPY: Record<Voice, { caption: string; aria: string }> = {
-  idle: { caption: "बोलो", aria: "Bolna shuru karo" },
-  listening: { caption: "सुन रही हूँ… बोल लिया? फिर दबाओ", aria: "Bolna band karo" },
-  thinking: { caption: "सोच रही हूँ…", aria: "Nani soch rahi hain" },
-  speaking: { caption: "नानी बोल रही हैं…", aria: "Nani bol rahi hain" },
+  idle: { caption: "Talk", aria: "Start talking" },
+  listening: { caption: "Listening… Done? Tap again", aria: "Stop talking" },
+  thinking: { caption: "Thinking…", aria: "Nani is thinking" },
+  speaking: { caption: "Nani is speaking…", aria: "Nani is speaking" },
 };
 
-// Hands-free: the mic opens by itself, so the button only pauses ("रुको") or resumes ("चलो").
+// Hands-free: the mic opens by itself, so the button only pauses ("Pause") or resumes ("Go on").
 const HANDS_FREE: Record<Voice, string> = {
-  idle: "एक पल…",
-  listening: "सुन रही हूँ… बोलो",
-  thinking: "सोच रही हूँ…",
-  speaking: "नानी बोल रही हैं…",
+  idle: "One moment…",
+  listening: "Listening… go ahead",
+  thinking: "Thinking…",
+  speaking: "Nani is speaking…",
 };
 
 function MicIcon() {
@@ -89,7 +89,7 @@ export function TalkButton({
     voice === "listening" ? <StopIcon /> :
     // Button's isLoading spinner is fixed at 10px, lost in a 128px button, so the
     // thinking state carries its own xl Spinner and sets aria-busy itself.
-    voice === "thinking" ? <Spinner size="xl" shade="inherit" aria-label="Nani soch rahi hain" /> :
+    voice === "thinking" ? <Spinner size="xl" shade="inherit" aria-label="Nani is thinking" /> :
     voice === "speaking" ? <SpeakingIcon /> :
     <MicIcon />;
 
@@ -111,7 +111,7 @@ export function TalkButton({
         />
       </div>
       <Text type="large" color="secondary" justify="center" aria-live="polite">
-        {isStarting ? "माइक खुल रहा है…" : voice === "idle" && !canTalk ? " " : COPY[voice].caption}
+        {isStarting ? "Mic is starting…" : voice === "idle" && !canTalk ? " " : COPY[voice].caption}
       </Text>
     </VStack>
   );
@@ -133,20 +133,20 @@ function HandsFreeButton({
   const icon = paused ? (
     <MicIcon />
   ) : voice === "thinking" ? (
-    <Spinner size="xl" shade="inherit" aria-label="Nani soch rahi hain" />
+    <Spinner size="xl" shade="inherit" aria-label="Nani is thinking" />
   ) : voice === "speaking" ? (
     <SpeakingIcon />
   ) : (
     <PauseIcon />
   );
-  const caption = paused ? "रुके हैं। बात करनी हो तो दबाओ" : isStarting ? "माइक खुल रहा है…" : HANDS_FREE[voice];
+  const caption = paused ? "Paused. Tap when you want to talk" : isStarting ? "Mic is starting…" : HANDS_FREE[voice];
 
   return (
     <VStack gap={2} align="center">
       <div className="nani-talk relative grid place-items-center" data-voice={paused ? "paused" : voice} data-hands-free="">
         <span aria-hidden="true" className="nani-ring" ref={ringRef} />
         <Button
-          label={paused ? "Chalo, phir se suno" : "Ruko, abhi mat suno"}
+          label={paused ? "Go on, listen again" : "Pause, stop listening"}
           isIconOnly
           icon={icon}
           variant={paused ? "secondary" : "primary"}
@@ -157,7 +157,7 @@ function HandsFreeButton({
         />
       </div>
       <Text type="large" weight="semibold" color="primary" justify="center">
-        {paused ? "चलो" : "रुको"}
+        {paused ? "Go on" : "Pause"}
       </Text>
       <Text type="large" color="secondary" justify="center" aria-live="polite">
         {caption}

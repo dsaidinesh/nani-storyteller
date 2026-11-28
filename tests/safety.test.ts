@@ -94,7 +94,14 @@ describe("classifyChild", () => {
     expect(classifyChild("  PAPA   Maarte   Hain ")).toBe("disclosure");
   });
   it("exports the fixed lines", () => {
-    expect(DISCLOSURE_LINE).toBe("यह बात बहुत ज़रूरी है, बेटा। किसी बड़े को, जिस पर तुम भरोसा करते हो, ज़रूर बताना। नानी तुम्हारे साथ है।");
-    expect(SAFE_NANI_LINE).toBe("चलो, कहानी में आगे देखते हैं क्या हुआ?");
+    expect(DISCLOSURE_LINE.hi).toBe("यह बात बहुत ज़रूरी है, बेटा। किसी बड़े को, जिस पर तुम भरोसा करते हो, ज़रूर बताना। नानी तुम्हारे साथ है।");
+    expect(DISCLOSURE_LINE.en).toMatch(/grown-up you trust/);
+    expect(SAFE_NANI_LINE.en).not.toMatch(/[ऀ-ॿ]/);
+    expect(SAFE_NANI_LINE.hi).toMatch(/[ऀ-ॿ]/);
+    // The lines Nani says must never trip the classifier themselves.
+    for (const l of [DISCLOSURE_LINE, SAFE_NANI_LINE]) {
+      expect(classifyChild(l.en)).toBe("ok");
+      expect(classifyChild(l.hi)).toBe("ok");
+    }
   });
 });

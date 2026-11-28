@@ -1,72 +1,26 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { createSession, sealSession, openSession, advance } from "@/lib/story/session";
-import type { Theme, Session } from "@/lib/types";
+import { createCipheriv, randomBytes } from "node:crypto";
+import { deflateRawSync } from "node:zlib";
+import { createSession, sealSession, openSession } from "@/lib/story/session";
+import { MAX_OLD_LINE_CHARS, TOKEN_VERSION } from "@/lib/story/sessionToken";
+import { subkey } from "@/lib/story/secret";
+import type { Session } from "@/lib/types";
 
-const choices = [
-  { id: "a", label: "बंदर", icon: "🐒", keywords: [] },
-  { id: "b", label: "हाथी", icon: "🐘", keywords: [] },
-];
-const mk = (id: string): Theme["steps"][number] => ({
-  id, goal: "g", maxTurns: 2, choices, scripted: [], reask: "r",
-});
-const theme: Theme = {
-  id: "t", title: { hi: "t", en: "t" }, icon: "x", keywords: [], targetWords: [], moral: "m",
-  steps: [mk("s0"), mk("s1"), mk("ending")],
-};
 const storySession = (over: Partial<Session> = {}): Session => ({
-  ...createSession(), phase: "story", ...over,
+  ...createSession(), phase: "story", storyId: "clever-crow", segmentIndex: 2, ...over,
 });
 
 describe("session", () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
-  it("createSession starts at name/0", () => {
+  it("createSession starts at the name, in English, with nothing counted", () => {
     const s = createSession();
     expect(s.phase).toBe("name");
-    expect(s.stepIndex).toBe(0);
-  });
-
-  it("heard turns count; reaching maxTurns advances", () => {
-    let s = storySession();
-    s = advance(s, theme, { heard: true, stepDone: false });
-    expect(s.turnInStep).toBe(1);
-    expect(s.stepIndex).toBe(0);
-    s = advance(s, theme, { heard: true, stepDone: false });
-    expect(s.stepIndex).toBe(1);
-    expect(s.turnInStep).toBe(0);
-  });
-
-  it("is pure", () => {
-    const s = storySession();
-    advance(s, theme, { heard: true, stepDone: true });
-    expect(s.stepIndex).toBe(0);
-  });
-
-  it("stepDone advances immediately", () => {
-    const s = advance(storySession(), theme, { heard: true, stepDone: true });
-    expect(s.stepIndex).toBe(1);
-  });
-
-  it("past ending -> done", () => {
-    const s = advance(storySession({ stepIndex: 2 }), theme, { heard: true, stepDone: true });
-    expect(s.phase).toBe("done");
-  });
-
-  it("misses count no turn; 2 misses fills slot and advances", () => {
-    let s = storySession();
-    s = advance(s, theme, { heard: false, stepDone: false });
-    expect(s.misses).toBe(1);
-    expect(s.turnInStep).toBe(0);
-    s = advance(s, theme, { heard: false, stepDone: false });
-    expect(s.stepIndex).toBe(1);
-    expect(s.misses).toBe(0);
-    expect(s.slots["s0"]).toBe("बंदर");
-  });
-
-  it("non-story phase unchanged", () => {
-    const s = createSession();
-    expect(advance(s, theme, { heard: true, stepDone: true })).toEqual(s);
+    expect(s.lang).toBe("en");
+    expect(s.segmentIndex).toBe(0);
+    expect(s).toMatchObject({ pauseSilences: 0, answered: 0, pausesAsked: 0, answers: [] });
+    expect(s.storyId).toBeUndefined();
   });
 
   it("tokens older than 60 minutes no longer open", () => {
@@ -92,7 +46,7 @@ describe("session tokens", () => {
   });
 
   it("round-trips the whole session", () => {
-    const s = storySession({ childName: "Aarav", slots: { heroName: "गज्जू" }, history: [{ who: "nani", text: "नमस्ते" }] });
+    const s = storySession({ childName: "Aarav", lang: "mix", answered: 1, pausesAsked: 2, answers: ["stones"], history: [{ who: "nani", text: "नमस्ते" }] });
     expect(openSession(sealSession(s))).toEqual(s);
   });
 
@@ -172,15 +126,42 @@ describe("session tokens", () => {
     expect(openSession(sealSession(storySession({ flags: few })))!.flags).toEqual(few);
   });
 
+  it("keeps the newest line whole but cuts older long lines (prompt context only)", () => {
+    const long = "x".repeat(900);
+    const s = storySession({ history: [{ who: "nani", text: long }, { who: "child", text: "hi" }, { who: "nani", text: long }] });
+    const out = openSession(sealSession(s))!;
+    expect(out.history[0].text.length).toBe(MAX_OLD_LINE_CHARS);
+    expect(out.history[2].text).toBe(long);
+  });
+
+  it("caps the recap answers to the newest 5", () => {
+    const out = openSession(sealSession(storySession({ answers: Array.from({ length: 9 }, (_, i) => `a${i}`) })))!;
+    expect(out.answers).toEqual(["a4", "a5", "a6", "a7", "a8"]);
+  });
+
+  it("a token from the old (version 1) format does not open", () => {
+    expect(TOKEN_VERSION).toBe(2);
+    const iv = randomBytes(12);
+    const cipher = createCipheriv("aes-256-gcm", subkey("session"), iv);
+    cipher.setAAD(Buffer.from("nani-session-v1"));
+    const body = Buffer.concat([cipher.update(deflateRawSync(Buffer.from(JSON.stringify(createSession())))), cipher.final()]);
+    const v1 = Buffer.concat([Buffer.from([1]), iv, cipher.getAuthTag(), body]).toString("base64url");
+    expect(openSession(v1)).toBeUndefined();
+  });
+
   it("a malformed session inside a valid token opens as undefined", () => {
     const bad: Partial<Session>[] = [
       { phase: "hacked" as Session["phase"] },
-      { stepIndex: "1" as unknown as number },
+      { segmentIndex: "1" as unknown as number },
+      { lang: "fr" as Session["lang"] },
+      { pauseSilences: undefined as unknown as number },
+      { answers: [3 as unknown as string] },
+      { storyId: 5 as unknown as string },
       { history: [{ who: "nani", text: 5 as unknown as string }] },
       { history: [{ who: "admin" as "nani", text: "x" }] },
       { history: [null as unknown as Session["history"][number]] },
       { childTranscripts: [7 as unknown as string] },
-      { slots: null as unknown as Session["slots"] },
+      { answered: null as unknown as number },
     ];
     for (const over of bad) expect(openSession(sealSession(storySession(over)))).toBeUndefined();
     expect(openSession(sealSession(storySession()))).toBeDefined();

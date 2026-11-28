@@ -4,7 +4,7 @@ import { Card } from "@astryxdesign/core/Card";
 import { Text } from "@astryxdesign/core/Text";
 import { VStack } from "@astryxdesign/core/VStack";
 
-/** Nani's last line, large and Devanagari-first; the child's line, quieter, under it. */
+/** Nani's last line, large; the child's line, quieter, under it. */
 export function Captions({ naniLine, childLine }: { naniLine: string | null; childLine: string | null }) {
   return (
     <VStack gap={3} align="stretch" width="100%">
