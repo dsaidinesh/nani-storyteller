@@ -1,0 +1,105 @@
+import type { NaniReply } from "@/lib/types";
+import { isValidNaniLine } from "@/lib/story/text";
+
+const MODELS = ["gemini-3.5-flash-lite", "gemini-flash-lite-latest"] as const;
+const TIMEOUT_MS = 6000;
+const BASE = "https://generativelanguage.googleapis.com/v1beta/models";
+
+const SAFETY = [
+  "HARM_CATEGORY_HARASSMENT",
+  "HARM_CATEGORY_HATE_SPEECH",
+  "HARM_CATEGORY_SEXUALLY_EXPLICIT",
+  "HARM_CATEGORY_DANGEROUS_CONTENT",
+].map((category) => ({ category, threshold: "BLOCK_LOW_AND_ABOVE" }));
+
+const SCHEMA = {
+  type: "OBJECT",
+  properties: {
+    naniLine: { type: "STRING" },
+    stepDone: { type: "BOOLEAN" },
+    offTopic: { type: "BOOLEAN" },
+    choice: { type: "STRING" },
+  },
+  required: ["naniLine", "stepDone", "offTopic"],
+};
+
+type Reply = Omit<NaniReply, "source"> & { source: "gemini" | "gemini-fallback" };
+
+async function callModel(
+  model: string,
+  key: string,
+  p: { system: string; user: string },
+  final: boolean,
+): Promise<Omit<NaniReply, "source"> | null> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+  try {
+    const res = await fetch(`${BASE}/${model}:generateContent`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-goog-api-key": key },
+      signal: ctrl.signal,
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: p.system }] },
+        contents: [{ role: "user", parts: [{ text: p.user }] }],
+        generationConfig: {
+          maxOutputTokens: 300,
+          responseMimeType: "application/json",
+          responseSchema: SCHEMA,
+        },
+        safetySettings: SAFETY,
+      }),
+    });
+    if (!res.ok) {
+      console.warn(`gemini: ${model} http ${res.status}`);
+      return null;
+    }
+    const data = await res.json();
+    if (data?.promptFeedback?.blockReason) {
+      console.warn(`gemini: ${model} blocked (${data.promptFeedback.blockReason})`);
+      return null;
+    }
+    const parts: { text?: string }[] = data?.candidates?.[0]?.content?.parts ?? [];
+    const text = parts.map((x) => x.text ?? "").join("");
+    let obj: unknown;
+    try {
+      obj = JSON.parse(text);
+    } catch {
+      console.warn(`gemini: ${model} non-JSON output`);
+      return null;
+    }
+    const o = obj as Record<string, unknown>;
+    if (
+      typeof o?.naniLine !== "string" ||
+      typeof o.stepDone !== "boolean" ||
+      typeof o.offTopic !== "boolean" ||
+      !isValidNaniLine(o.naniLine, { final })
+    ) {
+      console.warn(`gemini: ${model} off-spec output`);
+      return null;
+    }
+    return {
+      naniLine: o.naniLine.trim(),
+      stepDone: o.stepDone,
+      offTopic: o.offTopic,
+      ...(typeof o.choice === "string" && o.choice ? { choice: o.choice } : {}),
+    };
+  } catch (e) {
+    console.warn(`gemini: ${model} failed (${e instanceof Error ? e.name : "error"})`);
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function naniReply(
+  p: { system: string; user: string },
+  final: boolean,
+): Promise<Reply | null> {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) return null;
+  for (let i = 0; i < MODELS.length; i++) {
+    const r = await callModel(MODELS[i], key, p, final);
+    if (r) return { ...r, source: i === 0 ? "gemini" : "gemini-fallback" };
+  }
+  return null;
+}
