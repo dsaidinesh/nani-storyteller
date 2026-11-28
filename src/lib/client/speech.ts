@@ -1,0 +1,123 @@
+// Browser-only speech helpers: Web Speech API recognition (fallback input) and
+// speechSynthesis (fallback voice when the server has no TTS audio).
+
+type RecognitionResultEvent = {
+  results: ArrayLike<ArrayLike<{ transcript: string }>>;
+};
+
+type Recognition = {
+  lang: string;
+  interimResults: boolean;
+  maxAlternatives: number;
+  continuous: boolean;
+  onresult: ((e: RecognitionResultEvent) => void) | null;
+  onerror: ((e: unknown) => void) | null;
+  onend: (() => void) | null;
+  start(): void;
+  stop(): void;
+  abort(): void;
+};
+
+type RecognitionCtor = new () => Recognition;
+
+function recognitionCtor(): RecognitionCtor | null {
+  if (typeof window === "undefined") return null;
+  const w = window as unknown as {
+    SpeechRecognition?: RecognitionCtor;
+    webkitSpeechRecognition?: RecognitionCtor;
+  };
+  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
+}
+
+export function canBrowserListen(): boolean {
+  return recognitionCtor() !== null;
+}
+
+let active: Recognition | null = null;
+
+/** Listens once; resolves with the transcript, or null on silence/error. */
+export function browserListen(lang = "hi-IN"): Promise<string | null> {
+  const Ctor = recognitionCtor();
+  if (!Ctor) return Promise.resolve(null);
+  active?.abort();
+
+  return new Promise((resolve) => {
+    const rec = new Ctor();
+    rec.lang = lang;
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    rec.continuous = false;
+    active = rec;
+
+    let transcript: string | null = null;
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      if (active === rec) active = null;
+      resolve(transcript && transcript.trim() ? transcript.trim() : null);
+    };
+
+    rec.onresult = (e) => {
+      const parts: string[] = [];
+      for (let i = 0; i < e.results.length; i++) parts.push(e.results[i][0]?.transcript ?? "");
+      transcript = parts.join(" ");
+    };
+    rec.onerror = () => finish();
+    rec.onend = () => finish();
+    try {
+      rec.start();
+    } catch {
+      finish();
+    }
+  });
+}
+
+/** Ends an in-flight browserListen early; its promise resolves with what was heard. */
+export function stopBrowserListen(): void {
+  active?.stop();
+}
+
+function pickVoice(lang: string): SpeechSynthesisVoice | undefined {
+  const voices = window.speechSynthesis.getVoices();
+  const base = lang.split("-")[0];
+  return (
+    voices.find((v) => v.lang === lang) ??
+    voices.find((v) => v.lang.replace("_", "-").toLowerCase() === lang.toLowerCase()) ??
+    voices.find((v) => v.lang.toLowerCase().startsWith(base))
+  );
+}
+
+/** Speaks text; resolves when done (or after a length-based safety timeout). */
+export function browserSpeak(text: string, lang = "hi-IN"): Promise<void> {
+  if (typeof window === "undefined" || !("speechSynthesis" in window) || !text.trim()) {
+    return Promise.resolve();
+  }
+  const synth = window.speechSynthesis;
+  synth.cancel();
+
+  return new Promise((resolve) => {
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = lang;
+    u.rate = 0.9;
+    const voice = pickVoice(lang);
+    if (voice) u.voice = voice;
+
+    let done = false;
+    // Chrome sometimes never fires onend; don't leave the talk button locked.
+    const timer = window.setTimeout(() => finish(), 4000 + text.length * 120);
+    function finish() {
+      if (done) return;
+      done = true;
+      window.clearTimeout(timer);
+      resolve();
+    }
+    u.onend = finish;
+    u.onerror = finish;
+    synth.speak(u);
+  });
+}
+
+export function stopBrowserSpeak(): void {
+  if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
+}

@@ -1,0 +1,90 @@
+import { describe, expect, it } from "vitest";
+import {
+  canAnswer,
+  formatSpokenTime,
+  initialNaniState,
+  naniReducer,
+  summarizeStatus,
+  type NaniState,
+} from "@/lib/client/naniState";
+import type { TurnResult } from "@/lib/types";
+
+const turn = (over: Partial<TurnResult> = {}): TurnResult => ({
+  sessionId: "s1",
+  transcript: "",
+  naniLine: "तुम्हारा नाम क्या है?",
+  ttsUrl: null,
+  phase: "name",
+  choices: [],
+  sources: { stt: "sarvam", llm: "gemini" },
+  ...over,
+});
+
+const run = (...actions: Parameters<typeof naniReducer>[1][]): NaniState =>
+  actions.reduce(naniReducer, initialNaniState);
+
+describe("naniReducer", () => {
+  it("walks start -> speaking -> idle and only then allows an answer", () => {
+    const starting = run({ type: "start" });
+    expect(starting.screen).toBe("talk");
+    expect(starting.voice).toBe("thinking");
+    expect(canAnswer(starting)).toBe(false);
+
+    const speaking = naniReducer(starting, { type: "turn", turn: turn() });
+    expect(speaking.voice).toBe("speaking");
+    expect(canAnswer(speaking)).toBe(false);
+
+    const idle = naniReducer(speaking, { type: "spoken" });
+    expect(canAnswer(idle)).toBe(true);
+  });
+
+  it("blocks answers while listening and thinking", () => {
+    const idle = run({ type: "start" }, { type: "turn", turn: turn() }, { type: "spoken" });
+    expect(canAnswer(naniReducer(idle, { type: "listen" }))).toBe(false);
+    expect(canAnswer(naniReducer(idle, { type: "submit" }))).toBe(false);
+  });
+
+  it("keeps the tapped choice as the child line until a transcript arrives", () => {
+    const idle = run({ type: "start" }, { type: "turn", turn: turn() }, { type: "spoken" });
+    const sent = naniReducer(idle, { type: "submit", childLine: "🐘 हाथी" });
+    expect(sent.childLine).toBe("🐘 हाथी");
+    expect(naniReducer(sent, { type: "turn", turn: turn({ transcript: "" }) }).childLine).toBe("🐘 हाथी");
+    expect(naniReducer(sent, { type: "turn", turn: turn({ transcript: "haathi" }) }).childLine).toBe("haathi");
+  });
+
+  it("never allows answers once the story has ended", () => {
+    const ended = run({ type: "start" }, { type: "turn", turn: turn({ phase: "disclosure-ended" }) }, { type: "spoken" });
+    expect(canAnswer(ended)).toBe(false);
+  });
+
+  it("shows the tap hint in tap mode and clears it when the mic comes back", () => {
+    const tap = run({ type: "inputMode", mode: "tap" });
+    expect(tap.notice).toBe("tapHint");
+    expect(naniReducer(tap, { type: "failed" }).notice).toBe("tapHint");
+    expect(naniReducer(tap, { type: "inputMode", mode: "record" }).notice).toBeNull();
+  });
+
+  it("restart keeps the detected input mode", () => {
+    const s = run({ type: "inputMode", mode: "browser" }, { type: "start" }, { type: "lost" }, { type: "start" });
+    expect(s.inputMode).toBe("browser");
+    expect(s.screen).toBe("talk");
+  });
+});
+
+describe("summarizeStatus", () => {
+  const live = { stt: "live", llm: "live", tts: "live" } as const;
+  it("reports key not set first, then fallback, else live", () => {
+    expect(summarizeStatus(null)).toBeNull();
+    expect(summarizeStatus({ ...live, tts: "key not set" })).toBe("key not set");
+    expect(summarizeStatus(live, { stt: "sarvam", llm: "scripted" })).toBe("fallback");
+    expect(summarizeStatus(live, { stt: "sarvam", llm: "gemini" })).toBe("live");
+  });
+});
+
+describe("formatSpokenTime", () => {
+  it("rounds like a person would", () => {
+    expect(formatSpokenTime(45)).toBe("45 sec");
+    expect(formatSpokenTime(128)).toBe("~2 min");
+    expect(formatSpokenTime(-3)).toBe("0 sec");
+  });
+});
