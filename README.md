@@ -55,11 +55,12 @@ Keys stay on the server and are never logged or sent to the browser.
 
 ## Safety and privacy
 
-- **Closed story world.** Five fixed themes and a fixed step frame. Gemini cannot take the story elsewhere. Off-topic answers are steered back, and repeated off-topic replies end the step on the script.
+- **Closed story world.** Five fixed themes and a fixed step frame. Gemini cannot take the story elsewhere. Off-topic answers are steered back, and after repeated off-topic replies Nani's line is replaced by a safe line plus the step's scripted line. The step itself moves on only when the child answers it or its turn limit is reached.
 - **Two-sided checks.** The child's words are checked before the story moves on, and Nani's line is checked before it is spoken. An unsafe Gemini line is replaced by a safe line plus the scripted one.
 - **Disclosure handling.** If the child says something that suggests they are being hurt or are in danger, the story stops with a gentle line and the parent view shows a flag. The parent screen shows CHILDLINE 1098.
-- **No accounts, no ads, no analytics.** No audio is stored. Transcripts live in server memory for at most 1 hour.
+- **No accounts, no ads, no analytics.** No audio is stored. Transcripts live in server memory only, expired after 1 hour of age and swept every 10 minutes.
 - **Honest limits.**
+  - The child's transcripts are sent to Google Gemini to write Nani's lines, and the child's audio is sent to Sarvam for speech-to-text and voice (when keys are set).
   - Chrome's browser speech recognition (the fallback without a Sarvam key) sends audio to Google. With a Sarvam key, audio goes to Sarvam instead.
   - The disclosure classifier is a heuristic, not a clinical tool. It will miss things and over-trigger on others. It is a safety net for a prototype, not a replacement for a trained adult.
 
@@ -95,7 +96,7 @@ These need a real browser with a microphone, so they are not automated:
 
 ## Docker
 
-Verified without Docker on the dev machine. `docker compose up` was not run locally (8 GB RAM machine without Docker). Instead, the standalone build (`npm run build`, then `node server.js` with `.next/static`, `public` and `src/data` copied in, the same layout the Dockerfile produces) was started with no keys and a full story plus recap was played through `/api/session`, `/api/turn` and `/api/recap`. The Dockerfile copies `src/data` because the English word list is read from disk at runtime.
+Verified without Docker on the dev machine. `docker compose up` was not run locally (8 GB RAM machine without Docker). Instead, the standalone build (`npm run build`, then `node server.js` with `.next/static`, `public` and `src/data` copied in, the same layout the Dockerfile produces) was started with no keys and a full story plus recap was played through `/api/session`, `/api/turn` and `/api/recap`. `docker-compose.yml` uses `env_file` with `required: false`, which needs Docker Compose 2.24 or newer. The image build needs network access, because `next/font` downloads Noto Sans Devanagari at build time. The container runs as the non-root `node` user. The Dockerfile copies `src/data` because the English word list is read from disk at runtime.
 
 ## Stack
 
