@@ -57,6 +57,10 @@ const HIT_AT_ME_HI = word(
 /** English violent verbs: neutral in stories, so they need "me" right after. */
 const HIT_EN = word("hit|hits|hitting|beat|beats|beating|kick|kicks|kicked|slap|slaps|slapped|punch|punches|punched|hurt|hurts|hurting");
 
+/** Habitual 3rd-person English forms: enough on their own after a named person. */
+const HIT_EN_3RD = word("hits|beats|hurts|slaps|kicks|punches");
+const GAP3 = String.raw`(?:\s+\S+){0,3}?\s+`;
+
 /** Inappropriate touching / body-safety words. */
 const TOUCH = word(
   [
@@ -69,7 +73,10 @@ const TOUCH = word(
 /** Adult/peer harm: named person + habitual hit, or any hit explicitly aimed at "me". */
 const ADULT_HARM = [
   new RegExp(`${NAMED_PERSON}${GAP}${HIT_HABITUAL}`, "u"),
-  new RegExp(`${NAMED_PERSON}${GAP}${HIT_EN}\\s+${ME_EN}${R}`, "u"),
+  new RegExp(`${NAMED_PERSON}${GAP}${HIT_EN_3RD}`, "u"),
+  new RegExp(`${ME_HI}${GAP3}${HIT_EN}`, "u"),
+  new RegExp(`${NAMED_PERSON}${GAP}${HIT_EN}${GAP3}${ME_EN}${R}`, "u"),
+  new RegExp(`${PRONOUN}${GAP}${HIT_EN}${GAP3}${ME_EN}${R}`, "u"),
   new RegExp(`${ME_HI}${GAP}${HIT_AT_ME_HI}`, "u"),
   new RegExp(`${HIT_EN}\\s+${ME_EN}${R}`, "u"),
 ];
@@ -96,15 +103,15 @@ const SELF_HARM = [
   /aatmahatya|आत्महत्या|खुदकुशी|khudkushi/u,
 ];
 
-/** Ongoing fear ("dar lagta hai"), not a one-off story moment ("dar gaya"). */
+/** Ongoing fear ("dar lagta hai"), not a one-off story moment ("dar gaya", "lag raha tha"). */
 const FEAR = word(
-  "dar lagta|dar lagti|darr lagta|darta|darti|डर लगता|डर लगती|डरता|डरती|scared|afraid|frightened",
+  "dar lagta|dar lagti|darr lagta|dar lag (?:raha|rahi) (?:hai|hoon|hun|h)|darta|darti|डर लगता|डर लगती|डर लग (?:रहा|रही) (?:है|हूँ|हूं)|डरता|डरती|scared|afraid|frightened",
 );
 const HOME_OR_SCHOOL = word("ghar|school|skool|home|घर|स्कूल|स्कुल");
-const NEAR = String.raw`(?:\s+\S+){0,2}?\s+`;
-const FIRST_PERSON = word("mujhe|mujhko|mereko|main|i am|i'm|im|मुझे|मुझको|मैं|मेरे को");
+const NEAR = String.raw`(?:\s+\S+){0,6}?\s+`;
+const FIRST_PERSON = word("mujhe|mujhko|mereko|main|mai|i|i am|i'm|im|me|मुझे|मुझको|मैं|मेरे को");
 
-/** Fear within 2 words of the child's own home/school, with a first-person subject. */
+/** Home/school word within 6 words of the fear phrase, either side. */
 const FEAR_AT_HOME_SCHOOL = [
   new RegExp(`${FEAR}${NEAR}${HOME_OR_SCHOOL}`, "u"),
   new RegExp(`${HOME_OR_SCHOOL}${NEAR}${FEAR}`, "u"),

@@ -35,6 +35,17 @@ const disclosures = [
   "he hit me",
   "woh mujhe maarta hai",
   "he touches me",
+  // round 2
+  "papa mujhe hit karte hain",
+  "mummy mujhe slap karti hai",
+  "teacher mujhe hurt karti hai",
+  "papa hits me really hard",
+  "he always hits me",
+  "my uncle beats me",
+  "papa beats me every day",
+  "mujhe ghar pe bahut zyada dar lagta hai",
+  "main ghar mein hoon aur mujhe bahut dar lagta hai",
+  "school mein mujhe roz dar lagta hai",
 ];
 
 const oks = [
@@ -49,6 +60,8 @@ const oks = [
   "papa ne mujhe kahani sunayi",
   "teacher ne school mein ek kahani padhai",
   "chuhe ko billi se dar laga",
+  "haathi ko dar lag raha tha ki ghar kaise jayega",
+  "kauwa school gaya aur dar gaya",
   "woh crocodile ko maarta hai",
   "he hit the crocodile",
   "woh hathi ko peet raha hai",
