@@ -28,6 +28,8 @@ describe("matchChoice", () => {
   ];
   it("devanagari", () => expect(matchChoice("बंदर", choices)?.id).toBe("a"));
   it("latin", () => expect(matchChoice("I want an Elephant", choices)?.id).toBe("b"));
+  it("latin keyword respects word boundary", () =>
+    expect(matchChoice("elephant", [{ id: "x", label: "चींटी", icon: "🐜", keywords: ["ant"] }])).toBeUndefined());
   it("none", () => expect(matchChoice("कुछ नहीं", choices)).toBeUndefined());
 });
 

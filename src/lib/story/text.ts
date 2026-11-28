@@ -1,6 +1,6 @@
 import type { Choice } from "@/lib/types";
 
-const PREFIX = /(?:मेरा\s+नाम|मेरा\s+नाम\s+है|my\s+name\s+is|mera\s+naam|mera\s+nam|naam|नाम)\s+/i;
+const PREFIX = /(?:मेरा\s+नाम|my\s+name\s+is|mera\s+naam|mera\s+nam|naam|नाम)\s+/i;
 const FILLER = new Set(["है", "हैं", "hai", "hain", "है।"]);
 
 export function extractName(transcript: string): string | null {
@@ -27,7 +27,14 @@ export function fillSlots(line: string, slots: Record<string, string | undefined
 
 export function matchChoice(transcript: string, choices: Choice[]): Choice | undefined {
   const t = (transcript ?? "").toLowerCase();
-  return choices.find((c) => c.keywords.some((k) => k && t.includes(k.toLowerCase())));
+  return choices.find((c) =>
+    c.keywords.some((k) => {
+      if (!k) return false;
+      const kw = k.toLowerCase();
+      if (!/^[a-z0-9 ]+$/.test(kw)) return t.includes(kw);
+      return new RegExp(`(?<![a-z0-9])${kw}(?![a-z0-9])`).test(t);
+    }),
+  );
 }
 
 export function isValidNaniLine(line: string, opts: { final: boolean }): boolean {
