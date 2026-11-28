@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect } from "react";
-import Image from "next/image";
 import { Button } from "@astryxdesign/core/Button";
 import { Text } from "@astryxdesign/core/Text";
 import { VStack } from "@astryxdesign/core/VStack";
@@ -11,6 +10,7 @@ import { RecapCard, RESTART_LABEL } from "@/components/RecapCard";
 import { StatusPill } from "@/components/StatusPill";
 import { TalkButton } from "@/components/TalkButton";
 import { StoryCards } from "@/components/StoryCards";
+import { NaniAvatar, type NaniMood } from "@/components/NaniAvatar";
 import { exposeDevRestart, installDevMock } from "@/lib/client/devMock";
 import { stopNani } from "@/lib/client/playback";
 import { useNani } from "@/lib/client/useNani";
@@ -28,8 +28,8 @@ const NOTICE = {
 // The server takes "Friend" as the name ("What a lovely name, Friend! …"). Never send empty text.
 const NAME_CARD = { id: "name-friend", icon: "😊", label: "Friend" };
 
-function Nani({ size }: { size: number }) {
-  return <Image src="/nani.svg" alt="Nani" width={size} height={size} loading="eager" unoptimized />;
+function Nani({ size, mood = "idle" }: { size: number; mood?: NaniMood }) {
+  return <NaniAvatar size={size} mood={mood} />;
 }
 
 function Wordmark({ large = false }: { large?: boolean }) {
@@ -43,6 +43,8 @@ function Wordmark({ large = false }: { large?: boolean }) {
 export default function Page() {
   const { state, status, start, talk, choose, sayByTap, ringRef, canAnswer } = useNani();
   const { screen, turn, voice, notice } = state;
+  const mood: NaniMood =
+    voice === "speaking" ? "speaking" : voice === "listening" ? "listening" : voice === "thinking" ? "thinking" : "idle";
 
   useEffect(() => {
     if (process.env.NODE_ENV !== "production") exposeDevRestart(start, stopNani);
@@ -111,7 +113,7 @@ export default function Page() {
           <>
             <div className="flex flex-col items-center gap-4 pt-1">
               {/* Smaller during the story pick so the talk button stays above the fold at 360×760. */}
-              <Nani size={stories.length > 0 ? 72 : 96} />
+              <Nani size={stories.length > 0 ? 72 : 112} mood={turn?.phase === "done" ? "happy" : mood} />
               <Captions naniLine={turn?.naniLine ?? null} childLine={state.childLine} />
             </div>
 
