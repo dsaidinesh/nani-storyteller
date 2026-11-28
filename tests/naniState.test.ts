@@ -4,6 +4,7 @@ import {
   formatSpokenTime,
   initialNaniState,
   naniReducer,
+  onSilence,
   summarizeStatus,
   type NaniState,
 } from "@/lib/client/naniState";
@@ -22,6 +23,8 @@ const turn = (over: Partial<TurnResult> = {}): TurnResult => ({
 
 const run = (...actions: Parameters<typeof naniReducer>[1][]): NaniState =>
   actions.reduce(naniReducer, initialNaniState);
+const run2 = (from: NaniState, ...actions: Parameters<typeof naniReducer>[1][]): NaniState =>
+  actions.reduce(naniReducer, from);
 
 describe("naniReducer", () => {
   it("walks start -> speaking -> idle and only then allows an answer", () => {
@@ -118,6 +121,192 @@ describe("mic start and tap fallback", () => {
   });
 });
 
+describe("hands-free", () => {
+  const story = turn({ phase: "story", choices: [{ id: "a", label: "a", icon: "🐒", keywords: [] }] });
+  const hf = (t = story) =>
+    run({ type: "inputMode", mode: "vad" }, { type: "start" }, { type: "turn", turn: t }, { type: "spoken" });
+
+  it("vad is always hands-free, record and tap never, browser keeps what it is told", () => {
+    expect(run({ type: "inputMode", mode: "vad" }).handsFree).toBe(true);
+    expect(run({ type: "inputMode", mode: "vad" }, { type: "inputMode", mode: "record" }).handsFree).toBe(false);
+    expect(run({ type: "inputMode", mode: "vad" }, { type: "inputMode", mode: "tap" }).handsFree).toBe(false);
+    expect(run({ type: "inputMode", mode: "browser", handsFree: true }).handsFree).toBe(true);
+    expect(run({ type: "inputMode", mode: "browser" }).handsFree).toBe(false);
+  });
+
+  it("a restart stays hands-free and unpaused", () => {
+    const s = run(
+      { type: "inputMode", mode: "vad" },
+      { type: "start" },
+      { type: "pause" },
+      { type: "lost" },
+      { type: "start" },
+    );
+    expect(s.handsFree).toBe(true);
+    expect(s.paused).toBe(false);
+  });
+
+  it("walks speaking -> listening -> thinking -> speaking without a tap", () => {
+    const listening = naniReducer(hf(), { type: "listen" });
+    expect(listening.voice).toBe("listening");
+    const thinking = naniReducer(listening, { type: "submit" });
+    expect(thinking.voice).toBe("thinking");
+    expect(naniReducer(thinking, { type: "turn", turn: story }).voice).toBe("speaking");
+  });
+
+  it("pictures stay tappable while the mic listens hands-free, but not in tap-to-talk", () => {
+    expect(canAnswer(naniReducer(hf(), { type: "listen" }))).toBe(true);
+    const record = run({ type: "start" }, { type: "turn", turn: story }, { type: "spoken" }, { type: "listen" });
+    expect(canAnswer(record)).toBe(false);
+    // Nani speaking or thinking: never.
+    expect(canAnswer(naniReducer(hf(), { type: "turn", turn: story }))).toBe(false);
+    expect(canAnswer(naniReducer(hf(), { type: "submit" }))).toBe(false);
+  });
+
+  it("an open mic prompt does not block pictures hands-free, and a tap clears its caption", () => {
+    const prompting = naniReducer(hf(), { type: "micStarting" });
+    expect(canAnswer(prompting)).toBe(true);
+    expect(naniReducer(prompting, { type: "submit", childLine: "🐒 a" }).micStarting).toBe(false);
+  });
+
+  it("the name hint fires while the mic prompt is still unanswered", () => {
+    expect(onSilence(naniReducer(hf(turn()), { type: "micStarting" }))).toBe("nameHint");
+  });
+
+  it("pause stops listening, resume clears it, and pause is a no-op outside hands-free", () => {
+    const paused = naniReducer(naniReducer(hf(), { type: "listen" }), { type: "pause" });
+    expect(paused.paused).toBe(true);
+    expect(paused.voice).toBe("idle");
+    expect(naniReducer(paused, { type: "resume" }).paused).toBe(false);
+    // Pausing while Nani speaks keeps her speaking; the mic just stays shut after.
+    const speaking = naniReducer(naniReducer(hf(), { type: "turn", turn: story }), { type: "pause" });
+    expect(speaking.voice).toBe("speaking");
+    expect(speaking.paused).toBe(true);
+    const tap = run({ type: "start" }, { type: "turn", turn: story }, { type: "spoken" });
+    expect(naniReducer(tap, { type: "pause" })).toBe(tap);
+  });
+
+  it("silence sends one turn per unanswered line, then just keeps listening", () => {
+    const listening = naniReducer(hf(), { type: "listen" });
+    expect(onSilence(listening)).toBe("send");
+    const sent = naniReducer(listening, { type: "silence" });
+    expect(sent.voice).toBe("thinking");
+    expect(sent.silenceSent).toBe(true);
+    const reasked = run2(sent, { type: "turn", turn: story }, { type: "spoken" }, { type: "listen" });
+    expect(onSilence(reasked)).toBe("wait");
+    // A real answer re-arms it for the next line.
+    const answered = naniReducer(reasked, { type: "submit", childLine: "बंदर" });
+    expect(answered.silenceSent).toBe(false);
+    const next = run2(answered, { type: "turn", turn: story }, { type: "spoken" }, { type: "listen" });
+    expect(onSilence(next)).toBe("send");
+  });
+
+  it("silence never sends while paused, outside hands-free, or after the story", () => {
+    expect(onSilence(naniReducer(naniReducer(hf(), { type: "listen" }), { type: "pause" }))).toBe("wait");
+    expect(onSilence(run({ type: "start" }, { type: "turn", turn: story }, { type: "spoken" }))).toBe("wait");
+    expect(onSilence(hf(turn({ phase: "done" })))).toBe("wait");
+  });
+
+  it("silence on the name step shows the name card instead of sending", () => {
+    const listening = naniReducer(hf(turn()), { type: "listen" });
+    expect(onSilence(listening)).toBe("nameHint");
+    const stuck = naniReducer(listening, { type: "nameStuck" });
+    expect(stuck.nameHelp).toBe(true);
+    expect(stuck.notice).toBe("tapHint");
+    expect(stuck.voice).toBe("listening");
+    // Outside the name step it does nothing.
+    expect(naniReducer(hf(), { type: "nameStuck" }).nameHelp).toBe(false);
+    // The hint goes once the story moves past the name.
+    expect(naniReducer(stuck, { type: "turn", turn: turn({ phase: "pickTheme" }) }).notice).toBeNull();
+  });
+
+  it("a hands-free listen keeps the retry notice until the child answers", () => {
+    const failed = naniReducer(naniReducer(hf(), { type: "listen" }), { type: "failed" });
+    expect(failed.notice).toBe("retry");
+    const again = naniReducer(failed, { type: "listen" });
+    expect(again.notice).toBe("retry");
+    expect(naniReducer(again, { type: "submit" }).notice).toBeNull();
+  });
+
+  it("barge-in turns speaking into listening, and nothing else", () => {
+    const speaking = naniReducer(hf(), { type: "turn", turn: story });
+    expect(naniReducer(speaking, { type: "bargeIn" }).voice).toBe("listening");
+    expect(naniReducer(hf(), { type: "bargeIn" }).voice).toBe("idle");
+  });
+});
+
+describe("server STT unavailable", () => {
+  it("switches hands-free VAD to the hands-free browser loop with the retry notice", () => {
+    const s = run(
+      { type: "inputMode", mode: "vad" },
+      { type: "start" },
+      { type: "turn", turn: turn({ phase: "story" }) },
+      { type: "spoken" },
+      { type: "listen" },
+      { type: "submit" },
+      { type: "sttUnavailable", mode: "browser" },
+    );
+    expect(s.inputMode).toBe("browser");
+    expect(s.handsFree).toBe(true);
+    expect(s.notice).toBe("retry");
+    expect(s.nameHelp).toBe(false);
+  });
+
+  it("switches tap-to-talk recording to tap-to-talk browser speech", () => {
+    const s = run(
+      { type: "start" },
+      { type: "turn", turn: turn({ phase: "story" }) },
+      { type: "sttUnavailable", mode: "browser" },
+    );
+    expect(s.inputMode).toBe("browser");
+    expect(s.handsFree).toBe(false);
+    expect(s.notice).toBe("retry");
+  });
+
+  it("with no browser speech, goes to taps with the tap hint", () => {
+    const s = run({ type: "inputMode", mode: "vad" }, { type: "start" }, { type: "sttUnavailable", mode: "tap" });
+    expect(s.inputMode).toBe("tap");
+    expect(s.handsFree).toBe(false);
+    expect(s.notice).toBe("tapHint");
+  });
+
+  it("on the name step, offers the name card", () => {
+    const s = run(
+      { type: "inputMode", mode: "vad" },
+      { type: "start" },
+      { type: "turn", turn: turn() },
+      { type: "sttUnavailable", mode: "browser" },
+    );
+    expect(s.nameHelp).toBe(true);
+  });
+});
+
+describe("name card", () => {
+  const nameTurn = () => run({ type: "start" }, { type: "turn", turn: turn() }, { type: "spoken" });
+
+  it("is offered after a failed name answer in any mode", () => {
+    expect(nameTurn().nameHelp).toBe(false);
+    expect(naniReducer(nameTurn(), { type: "failed" }).nameHelp).toBe(true);
+  });
+
+  it("is offered when Nani asks the name again", () => {
+    expect(run2(nameTurn(), { type: "submit" }, { type: "turn", turn: turn() }).nameHelp).toBe(true);
+    // Moving on to themes does not count.
+    expect(run2(nameTurn(), { type: "submit" }, { type: "turn", turn: turn({ phase: "pickTheme" }) }).nameHelp).toBe(
+      false,
+    );
+  });
+
+  it("a failure later in the story does not set it", () => {
+    const story = run({ type: "start" }, { type: "turn", turn: turn({ phase: "story" }) }, { type: "spoken" });
+    expect(naniReducer(story, { type: "failed" }).nameHelp).toBe(false);
+  });
+
+  it("resets on restart", () => {
+    expect(run2(nameTurn(), { type: "failed" }, { type: "start" }).nameHelp).toBe(false);
+  });
+});
+
 describe("summarizeStatus", () => {
   const live = { stt: "live", llm: "live", tts: "live" } as const;
   it("reports key not set first, then fallback, else live", () => {
@@ -126,6 +315,9 @@ describe("summarizeStatus", () => {
     expect(summarizeStatus(live, { stt: "sarvam", llm: "scripted" })).toBe("fallback");
     expect(summarizeStatus(live, { stt: "sarvam", llm: "gemini" })).toBe("live");
     expect(summarizeStatus(live, { stt: "none", llm: "fixed" })).toBe("live");
+    // Browser speech recognition and a failed server STT turn are fallbacks.
+    expect(summarizeStatus(live, { stt: "client", llm: "gemini" })).toBe("fallback");
+    expect(summarizeStatus(live, { stt: "unavailable", llm: "fixed" })).toBe("fallback");
   });
 });
 

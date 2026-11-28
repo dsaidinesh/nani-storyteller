@@ -3,7 +3,12 @@ import type { Phase, Recap, ServiceStatus, TurnResult } from "@/lib/types";
 
 export type Voice = "idle" | "listening" | "thinking" | "speaking";
 export type Screen = "welcome" | "talk" | "recap" | "lost";
-export type InputMode = "record" | "browser" | "tap";
+/**
+ * How the child answers: "vad" = hands-free, browser VAD + server STT;
+ * "browser" = Web Speech recognition (hands-free loop or tap-to-talk);
+ * "record" = tap to start, tap to stop, server STT; "tap" = pictures only.
+ */
+export type InputMode = "vad" | "record" | "browser" | "tap";
 export type Notice = "retry" | "tapHint" | "tapRetry" | null;
 
 export type NaniState = {
@@ -16,6 +21,14 @@ export type NaniState = {
   notice: Notice;
   /** The mic permission prompt / getUserMedia is in flight. */
   micStarting: boolean;
+  /** The mic opens by itself when it's the child's turn (no tap to talk). */
+  handsFree: boolean;
+  /** Hands-free, but the child pressed "रुको": nothing listens until "चलो". */
+  paused: boolean;
+  /** A silence turn was sent; no more until the child answers for real. */
+  silenceSent: boolean;
+  /** The name step went wrong once: offer the "दोस्त" card from now on. */
+  nameHelp: boolean;
 };
 
 export type NaniAction =
@@ -29,7 +42,13 @@ export type NaniAction =
   | { type: "micStarting" }
   | { type: "micCancelled" }
   | { type: "failed"; via?: "voice" | "tap" }
-  | { type: "inputMode"; mode: InputMode }
+  | { type: "inputMode"; mode: InputMode; handsFree?: boolean }
+  | { type: "pause" }
+  | { type: "resume" }
+  | { type: "silence" }
+  | { type: "nameStuck" }
+  | { type: "sttUnavailable"; mode: "browser" | "tap" }
+  | { type: "bargeIn" }
   | { type: "reset" };
 
 export const initialNaniState: NaniState = {
@@ -41,16 +60,26 @@ export const initialNaniState: NaniState = {
   inputMode: "record",
   notice: null,
   micStarting: false,
+  handsFree: false,
+  paused: false,
+  silenceSent: false,
+  nameHelp: false,
 };
+
+const keep = (state: NaniState) => ({ inputMode: state.inputMode, handsFree: state.handsFree });
 
 export function isEndPhase(phase: Phase | undefined): boolean {
   return phase === "done" || phase === "disclosure-ended";
 }
 
+function inNamePhase(state: NaniState): boolean {
+  return state.turn?.phase === "name";
+}
+
 export function naniReducer(state: NaniState, action: NaniAction): NaniState {
   switch (action.type) {
     case "start":
-      return { ...initialNaniState, inputMode: state.inputMode, screen: "talk", voice: "thinking" };
+      return { ...initialNaniState, ...keep(state), screen: "talk", voice: "thinking" };
     case "micStarting":
       return { ...state, micStarting: true, notice: state.notice === "tapHint" ? "tapHint" : null };
     case "micCancelled":
@@ -60,22 +89,33 @@ export function naniReducer(state: NaniState, action: NaniAction): NaniState {
         ...state,
         voice: "listening",
         micStarting: false,
-        notice: state.notice === "tapHint" ? "tapHint" : null,
+        // Hands-free reopens the mic by itself: a retry notice stays until the child answers.
+        notice: state.notice === "tapHint" || state.handsFree ? state.notice : null,
       };
     case "submit":
       return {
         ...state,
         voice: "thinking",
+        // A picture tap during a hands-free mic prompt answers the turn: drop "माइक खुल रहा है…".
+        micStarting: false,
         childLine: action.childLine ?? state.childLine,
         notice: state.notice === "tapHint" ? "tapHint" : null,
+        silenceSent: false,
       };
+    case "silence":
+      return { ...state, voice: "thinking", micStarting: false, silenceSent: true };
     case "turn": {
       const heard = action.turn.transcript?.trim();
+      // The name step asked again: the first answer didn't land.
+      const nameAgain = action.turn.phase === "name" && inNamePhase(state);
       return {
         ...state,
         turn: action.turn,
         voice: "speaking",
         childLine: heard ? heard : state.childLine,
+        nameHelp: state.nameHelp || nameAgain,
+        // Hands-free, the tap hint only covered the silent name step.
+        notice: state.handsFree && state.notice === "tapHint" && action.turn.phase !== "name" ? null : state.notice,
       };
     }
     case "spoken":
@@ -87,29 +127,74 @@ export function naniReducer(state: NaniState, action: NaniAction): NaniState {
     case "failed": {
       const notice: Notice =
         action.via === "tap" ? "tapRetry" : state.inputMode === "tap" ? "tapHint" : "retry";
-      return { ...state, voice: "idle", micStarting: false, notice };
+      return {
+        ...state,
+        voice: "idle",
+        micStarting: false,
+        notice,
+        nameHelp: state.nameHelp || inNamePhase(state),
+      };
     }
-    case "inputMode":
+    case "inputMode": {
+      // "vad" is always hands-free, "record" and "tap" never; "browser" can be either.
+      const handsFree =
+        action.mode === "vad" ? true : action.mode === "browser" ? (action.handsFree ?? state.handsFree) : false;
       return {
         ...state,
         inputMode: action.mode,
+        handsFree,
+        paused: handsFree ? state.paused : false,
         micStarting: action.mode === "tap" ? false : state.micStarting,
         notice: action.mode === "tap" ? "tapHint" : state.notice === "tapHint" ? null : state.notice,
       };
+    }
+    case "pause":
+      if (!state.handsFree) return state;
+      return {
+        ...state,
+        paused: true,
+        micStarting: false,
+        voice: state.voice === "listening" ? "idle" : state.voice,
+      };
+    case "resume":
+      return { ...state, paused: false };
+    case "nameStuck":
+      return inNamePhase(state) ? { ...state, nameHelp: true, notice: "tapHint" } : state;
+    case "sttUnavailable":
+      // Server speech-to-text is missing or failed. The server didn't count a
+      // miss, so the child says it again into browser speech, or taps.
+      return {
+        ...naniReducer(state, { type: "inputMode", mode: action.mode }),
+        notice: action.mode === "tap" ? "tapHint" : "retry",
+        nameHelp: state.nameHelp || inNamePhase(state),
+      };
+    case "bargeIn":
+      return state.voice === "speaking" ? { ...state, voice: "listening" } : state;
     case "reset":
-      return { ...initialNaniState, inputMode: state.inputMode };
+      return { ...initialNaniState, ...keep(state) };
   }
 }
 
-/** Talk and picture taps are allowed only when Nani is waiting for the child. */
+/**
+ * Talk and picture taps are allowed only when Nani is waiting for the child.
+ * Hands-free, the mic is already open on the child's turn and a picture tap
+ * still wins over it (an open mic prompt doesn't block pictures either).
+ */
 export function canAnswer(state: NaniState): boolean {
-  return (
-    state.screen === "talk" &&
-    state.voice === "idle" &&
-    !state.micStarting &&
-    !!state.turn &&
-    !isEndPhase(state.turn.phase)
-  );
+  if (state.screen !== "talk" || !state.turn || isEndPhase(state.turn.phase)) return false;
+  if (state.handsFree) return state.voice === "idle" || state.voice === "listening";
+  return state.voice === "idle" && !state.micStarting;
+}
+
+/**
+ * Hands-free, 12 s of silence on the child's turn: send one silence turn so
+ * Nani re-asks with two choices, then just keep listening. On the name step
+ * the server would re-ask forever, so show the "दोस्त" card instead.
+ */
+export function onSilence(state: NaniState): "send" | "nameHint" | "wait" {
+  if (!state.handsFree || state.paused || !canAnswer(state)) return "wait";
+  if (inNamePhase(state)) return "nameHint";
+  return state.silenceSent ? "wait" : "send";
 }
 
 export type StatusSummary = "live" | "fallback" | "key not set";
@@ -122,7 +207,8 @@ export function summarizeStatus(
   if (!status) return null;
   if (status.stt !== "live" || status.llm !== "live" || status.tts !== "live") return "key not set";
   const used = sources ? [sources.stt, sources.llm] : [];
-  if (used.some((s) => /fallback|scripted|browser/i.test(s))) return "fallback";
+  // "client" = browser speech recognition; "unavailable" = server STT failed this turn.
+  if (used.some((s) => /fallback|scripted|browser|client|unavailable/i.test(s))) return "fallback";
   return "live";
 }
 

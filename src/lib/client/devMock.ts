@@ -67,6 +67,7 @@ export function installDevMock(): void {
   const mode = new URLSearchParams(window.location.search).get("mock");
   if (!mode) return;
 
+  const params = new URLSearchParams(window.location.search);
   let step = 0;
   let phase: Phase = "name";
   let child = "";
@@ -104,6 +105,11 @@ export function installDevMock(): void {
     }
     if (path === "/api/turn") {
       const body = init?.body;
+      // `&stt=fail`: server STT fails every audio turn; nothing advances (like no Sarvam key).
+      if (body instanceof FormData && params.get("stt") === "fail") {
+        const again = phase === "name" ? "तुम्हारा नाम क्या है, बेटा?" : "फिर से बोलो, बेटा!";
+        return respond(turn(again, { sources: { stt: "unavailable", llm: "fixed" } }));
+      }
       const said = body instanceof FormData ? "मेरा नाम आरव है" : (JSON.parse(String(body)).text ?? "");
       const choiceId = body instanceof FormData ? undefined : JSON.parse(String(body)).choiceId;
       if (phase === "name") {
@@ -164,7 +170,8 @@ export function installDevMock(): void {
       stop() {}
       abort() {}
     };
-  } else if (navigator.mediaDevices) {
+  } else if (params.get("mic") !== "real" && navigator.mediaDevices) {
+    // (`&mic=real` keeps the real mic, e.g. Chromium's --use-file-for-fake-audio-capture.)
     // A silent but real MediaStream, so MediaRecorder works with no microphone.
     navigator.mediaDevices.getUserMedia = async () => {
       const ctx = new AudioContext();

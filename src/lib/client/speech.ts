@@ -13,6 +13,8 @@ type Recognition = {
   onresult: ((e: RecognitionResultEvent) => void) | null;
   onerror: ((e: { error?: string }) => void) | null;
   onend: (() => void) | null;
+  onspeechstart?: (() => void) | null;
+  onspeechend?: (() => void) | null;
   start(): void;
   stop(): void;
   abort(): void;
@@ -39,6 +41,13 @@ export type ListenResult = {
   text: string | null;
   /** SpeechRecognition error code, e.g. "not-allowed", "no-speech", "network". */
   error: string | null;
+  /** How long the child spoke (speech start to end when the browser reports it). */
+  durationMs: number;
+};
+
+export type ListenOptions = {
+  /** Fires when the browser first hears speech (hands-free silence timer). */
+  onSpeechStart?: () => void;
 };
 
 /** Errors that mean listening can't work at all here (vs. a one-off miss). */
@@ -52,9 +61,9 @@ export async function browserListen(lang = "hi-IN"): Promise<string | null> {
 }
 
 /** Like browserListen, but also reports why nothing was heard. */
-export function browserListenDetailed(lang = "hi-IN"): Promise<ListenResult> {
+export function browserListenDetailed(lang = "hi-IN", opts: ListenOptions = {}): Promise<ListenResult> {
   const Ctor = recognitionCtor();
-  if (!Ctor) return Promise.resolve({ text: null, error: "unsupported" });
+  if (!Ctor) return Promise.resolve({ text: null, error: "unsupported", durationMs: 0 });
   active?.abort();
 
   return new Promise((resolve) => {
@@ -68,12 +77,25 @@ export function browserListenDetailed(lang = "hi-IN"): Promise<ListenResult> {
     let transcript: string | null = null;
     let error: string | null = null;
     let settled = false;
+    const startedAt = performance.now();
+    let speechAt: number | null = null;
+    let speechEndAt: number | null = null;
     const finish = () => {
       if (settled) return;
       settled = true;
       if (active === rec) active = null;
       const text = transcript && transcript.trim() ? transcript.trim() : null;
-      resolve({ text, error: text ? null : error });
+      const end = speechEndAt ?? performance.now();
+      const durationMs = text ? Math.max(0, Math.round(end - (speechAt ?? startedAt))) : 0;
+      resolve({ text, error: text ? null : error, durationMs });
+    };
+
+    rec.onspeechstart = () => {
+      speechAt ??= performance.now();
+      opts.onSpeechStart?.();
+    };
+    rec.onspeechend = () => {
+      speechEndAt = performance.now();
     };
 
     rec.onresult = (e) => {
@@ -98,6 +120,14 @@ export function browserListenDetailed(lang = "hi-IN"): Promise<ListenResult> {
 /** Ends an in-flight browserListen early; its promise resolves with what was heard. */
 export function stopBrowserListen(): void {
   active?.stop();
+}
+
+/** Drops an in-flight browserListen: its promise resolves with no text. */
+export function abortBrowserListen(): void {
+  const rec = active;
+  if (!rec) return;
+  rec.onresult = null;
+  rec.abort();
 }
 
 function pickVoice(lang: string): SpeechSynthesisVoice | undefined {
