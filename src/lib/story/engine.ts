@@ -80,7 +80,7 @@ function withNani(s: Session, line: string): Session {
 export function startSession(): TurnResult {
   const s = withNani(createSession(), NAME_QUESTION);
   saveSession(s);
-  return result(s, "", NAME_QUESTION, { stt: "none", llm: "scripted" });
+  return result(s, "", NAME_QUESTION, { stt: "none", llm: "fixed" });
 }
 
 /** A Gemini `choice` counts only if it names one of the step's real choices. */
@@ -116,7 +116,8 @@ export async function runTurn(sessionId: string, input: TurnInput): Promise<Turn
   let s: Session = { ...found, history: [...found.history], childTranscripts: [...found.childTranscripts] };
 
   const { transcript, tapped, stt } = await readInput(input);
-  const sources: Sources = { stt, llm: "scripted" };
+  // "fixed": engine-owned lines (name, theme, disclosure) never involve the LLM, so they are not a fallback.
+  const sources: Sources = { stt, llm: "fixed" };
 
   // Safety first, in every phase.
   if (transcript && classifyChild(transcript) === "disclosure") {
@@ -162,6 +163,7 @@ function themeTurn(s: Session, transcript: string, tapped: string | undefined, s
   const theme = (tapped ? getTheme(tapped) : undefined) ?? (transcript ? matchTheme(transcript) : undefined);
   if (!theme) return finish(s, transcript, THEME_REASK, sources);
   const next: Session = { ...s, phase: "story", themeId: theme.id, stepIndex: 0, turnInStep: 0, misses: 0 };
+  // The opening line is fixed by design (Gemini is not asked), so the pill stays "live".
   return finish(next, transcript, scriptedLine(next, theme), sources);
 }
 
@@ -202,7 +204,9 @@ async function storyTurn(
 ): Promise<TurnResult> {
   const theme = s.themeId ? getTheme(s.themeId) : undefined;
   const step = theme?.steps[s.stepIndex];
+  sources.llm = "scripted"; // story lines come from Gemini or fall back to the script
   if (!theme || !step) {
+    sources.llm = "fixed";
     // Should not happen; close the story rather than crash.
     return finish({ ...s, phase: "done" }, transcript, fillSlots(END_LINE, slotsOf(s)), sources);
   }

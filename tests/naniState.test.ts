@@ -125,6 +125,7 @@ describe("summarizeStatus", () => {
     expect(summarizeStatus({ ...live, tts: "key not set" })).toBe("key not set");
     expect(summarizeStatus(live, { stt: "sarvam", llm: "scripted" })).toBe("fallback");
     expect(summarizeStatus(live, { stt: "sarvam", llm: "gemini" })).toBe("live");
+    expect(summarizeStatus(live, { stt: "none", llm: "fixed" })).toBe("live");
   });
 });
 
