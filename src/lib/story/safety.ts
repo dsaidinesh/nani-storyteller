@@ -59,6 +59,8 @@ const HIT_EN = word("hit|hits|hitting|beat|beats|beating|kick|kicks|kicked|slap|
 
 /** Habitual 3rd-person English forms: enough on their own after a named person. */
 const HIT_EN_3RD = word("hits|beats|hurts|slaps|kicks|punches");
+/** Habitual hit followed by a thing ("hits the ball") is play, not harm. */
+const NOT_THING_OBJECT = String.raw`(?!\s+(?:the|a|an|his|her|their|its|ball|drum|tree|door|stone)(?![\p{L}\p{M}]))`;
 const GAP3 = String.raw`(?:\s+\S+){0,3}?\s+`;
 
 /** Inappropriate touching / body-safety words. */
@@ -73,7 +75,7 @@ const TOUCH = word(
 /** Adult/peer harm: named person + habitual hit, or any hit explicitly aimed at "me". */
 const ADULT_HARM = [
   new RegExp(`${NAMED_PERSON}${GAP}${HIT_HABITUAL}`, "u"),
-  new RegExp(`${NAMED_PERSON}${GAP}${HIT_EN_3RD}`, "u"),
+  new RegExp(`${NAMED_PERSON}${GAP}${HIT_EN_3RD}${NOT_THING_OBJECT}`, "u"),
   new RegExp(`${ME_HI}${GAP3}${HIT_EN}`, "u"),
   new RegExp(`${NAMED_PERSON}${GAP}${HIT_EN}${GAP3}${ME_EN}${R}`, "u"),
   new RegExp(`${PRONOUN}${GAP}${HIT_EN}${GAP3}${ME_EN}${R}`, "u"),
