@@ -135,6 +135,21 @@ export async function runTurn(sessionId: string, input: TurnInput): Promise<Turn
     return result(s, transcript, last, sources);
   }
 
+  // STT down (no key / failure): not a miss and no progress. Repeat the current prompt so the client can fall back.
+  if (stt === "unavailable") {
+    const theme = s.themeId ? getTheme(s.themeId) : undefined;
+    const step = s.phase === "story" && theme ? theme.steps[s.stepIndex] : undefined;
+    const line =
+      s.phase === "name"
+        ? NAME_REASK
+        : s.phase === "pickTheme"
+          ? THEME_REASK
+          : step
+            ? fillSlots(step.reask, slotsOf(s))
+            : fillSlots(END_LINE, slotsOf(s));
+    return finish(s, "", line, sources);
+  }
+
   if (transcript) {
     s.history.push({ who: "child", text: transcript });
     s.childTranscripts.push(transcript);
@@ -215,6 +230,7 @@ async function storyTurn(
   const childText = tappedChoice ? tappedChoice.label : transcript;
   if (tapped && !tappedChoice) {
     // Stale/unknown tap (e.g. a button from an earlier step): re-ask, no miss counted.
+    sources.llm = "fixed";
     return finish(s, transcript, fillSlots(step.reask, slotsOf(s)), sources);
   }
   if (tappedChoice) s.history.push({ who: "child", text: tappedChoice.label });
@@ -227,6 +243,7 @@ async function storyTurn(
       next = guaranteeSlots(next, step);
       return finish(next, transcript, scriptedLine(next, theme), sources);
     }
+    sources.llm = "fixed";
     return finish(next, transcript, reask, sources);
   }
 

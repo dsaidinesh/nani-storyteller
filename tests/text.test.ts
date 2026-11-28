@@ -8,7 +8,14 @@ describe("extractName", () => {
     ["मेरा नाम आरव है", "आरव"],
     ["my name is Riya", "Riya"],
     ["Kabir", "Kabir"],
+    ["मैं आरव हूँ", "आरव"],
+    ["main Aarav hoon", "Aarav"],
+    ["I am Riya", "Riya"],
+    ["I'm Riya", "Riya"],
+    ["नमस्ते नानी, मैं रिया", "रिया"],
+    ["Timmy", "Timmy"],
   ])("%s", (i, o) => expect(extractName(i)).toBe(o));
+  it.each([["नमस्ते नानी"], ["हाँ"]])("no name in %s", (i) => expect(extractName(i)).toBeNull());
   it("empty", () => expect(extractName("")).toBeNull());
   it("long no pattern", () =>
     expect(extractName("this is a very long sentence without any name pattern at all")).toBeNull());

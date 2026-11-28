@@ -202,6 +202,14 @@ describe("naniReply", () => {
     expect(buildNaniPrompt(session(), theme, "x".repeat(500)).user).not.toContain("x".repeat(301));
   });
 
+  it("sends the current child turn once, not also as a <turn>", () => {
+    const { user } = buildNaniPrompt(
+      session({ history: [{ who: "nani", text: "पहले" }, { who: "child", text: "हाथी" }] }), theme, "हाथी");
+    expect(user).toContain("<child_speech>हाथी</child_speech>");
+    expect(user).not.toContain('<turn who="child">हाथी</turn>');
+    expect(user).toContain('<turn who="nani">पहले</turn>');
+  });
+
   it("strips a json code fence", async () => {
     const fenced = "```json\n" + JSON.stringify({ naniLine: good, stepDone: true, offTopic: false }) + "\n```";
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(ok(fenced)));

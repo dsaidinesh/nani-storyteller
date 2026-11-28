@@ -3,6 +3,18 @@ import type { Session, Theme } from "@/lib/types";
 const TTL_MS = 60 * 60 * 1000;
 const store = new Map<string, Session>();
 
+function sweep(): void {
+  const now = Date.now();
+  for (const [k, v] of store) {
+    if (now - v.createdAt > TTL_MS) store.delete(k);
+  }
+}
+
+// Purge expired sessions even if nobody calls getSession again.
+const SWEEP_MS = 10 * 60 * 1000;
+const sweeper = setInterval(sweep, SWEEP_MS);
+(sweeper as { unref?: () => void }).unref?.();
+
 export function createSession(): Session {
   const s: Session = {
     id: crypto.randomUUID(),
@@ -22,10 +34,7 @@ export function createSession(): Session {
 }
 
 export function getSession(id: string): Session | undefined {
-  const now = Date.now();
-  for (const [k, v] of store) {
-    if (now - v.createdAt > TTL_MS) store.delete(k);
-  }
+  sweep();
   return store.get(id);
 }
 
