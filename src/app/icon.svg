@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="16" fill="#FDEE8C"/>
+  <circle cx="32" cy="30" r="22" fill="#FFF7C9"/>
+  <!-- saree shoulders -->
+  <path d="M8 66 C10 50 20 45 32 45 C44 45 54 50 56 66 Z" fill="#2F7A68"/>
+  <path d="M22 47 C30 52 38 58 46 66 L54 66 C46 56 36 50 28 45 Z" fill="#F2C14E"/>
+  <!-- hair and bun -->
+  <circle cx="32" cy="11" r="6.5" fill="#E4DED2"/>
+  <ellipse cx="32" cy="29" rx="16.5" ry="17" fill="#E4DED2"/>
+  <!-- face -->
+  <ellipse cx="32" cy="31" rx="12.5" ry="13.5" fill="#C98B5E"/>
+  <path d="M19.5 26 Q24 17 32 19.5 Q40 17 44.5 26 Q40 21 32 22.5 Q24 21 19.5 26 Z" fill="#E4DED2"/>
+  <!-- smiling closed eyes -->
+  <path d="M24.5 30 Q27 27.6 29.5 30" fill="none" stroke="#4A2E1E" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M34.5 30 Q37 27.6 39.5 30" fill="none" stroke="#4A2E1E" stroke-width="1.8" stroke-linecap="round"/>
+  <!-- cheeks, bindi, smile -->
+  <circle cx="24" cy="35" r="2.2" fill="#E08A6E" opacity="0.6"/>
+  <circle cx="40" cy="35" r="2.2" fill="#E08A6E" opacity="0.6"/>
+  <circle cx="32" cy="24.6" r="1.4" fill="#C8372D"/>
+  <path d="M27.5 37 Q32 41 36.5 37" fill="none" stroke="#7A3B2A" stroke-width="1.8" stroke-linecap="round"/>
+  <!-- earrings -->
+  <circle cx="19.2" cy="35.5" r="1.6" fill="#E6B23C"/>
+  <circle cx="44.8" cy="35.5" r="1.6" fill="#E6B23C"/>
+</svg>
