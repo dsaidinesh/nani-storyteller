@@ -61,6 +61,93 @@
   }
 }
 
+/* ---- Nani screen: lyrics-style captions ---- */
+@property --nani-fade-top {
+  syntax: "<length-percentage>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --nani-fade-bottom {
+  syntax: "<length-percentage>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@layer components {
+  .nani-lyrics {
+    position: relative; /* offsetParent for the active-line scroll */
+    max-height: 45vh;
+    max-height: 45dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    padding-inline: 0.25rem;
+    --nani-fade-top: 0px;
+    --nani-fade-bottom: 0px;
+    mask-image: linear-gradient(
+      to bottom,
+      transparent 0,
+      #000 var(--nani-fade-top),
+      #000 calc(100% - var(--nani-fade-bottom)),
+      transparent 100%
+    );
+    transition: --nani-fade-top 300ms ease, --nani-fade-bottom 300ms ease;
+  }
+  .nani-lyrics::-webkit-scrollbar {
+    display: none;
+  }
+  /* Soft edges, scaled to the box so a squeezed box still shows its middle crisp. */
+  .nani-lyrics[data-more-above] {
+    --nani-fade-top: min(3.5rem, 18%);
+  }
+  .nani-lyrics[data-more-below] {
+    --nani-fade-bottom: min(3.5rem, 18%);
+  }
+
+  .nani-lyric {
+    padding-block: 0.3rem;
+    font-size: clamp(1.3rem, 1rem + 1.6vw, 1.6rem);
+    line-height: 1.36;
+    letter-spacing: -0.01em;
+    color: var(--color-text-primary);
+    transform-origin: left center;
+    transition:
+      opacity 320ms ease,
+      transform 320ms ease,
+      color 320ms ease;
+  }
+  .nani-lyrics[data-mode="speaking"] .nani-lyric {
+    transform: scale(0.94);
+  }
+  .nani-lyric[data-state="past"] {
+    opacity: 0.35;
+  }
+  .nani-lyric[data-state="next"] {
+    opacity: 0.55;
+  }
+  .nani-lyrics[data-mode="speaking"] .nani-lyric[data-state="now"] {
+    opacity: 1;
+    transform: none;
+  }
+  /* Resting: everything readable, the question she ended on stands out. */
+  .nani-lyric[data-state="said"] {
+    color: var(--color-text-secondary);
+  }
+  .nani-lyric[data-state="ask"] {
+    color: var(--color-text-primary);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nani-lyrics,
+  .nani-lyric {
+    transition: none !important;
+  }
+  .nani-lyrics[data-mode="speaking"] .nani-lyric {
+    transform: none !important;
+  }
+}
+
 @keyframes nani-breathe {
   0%, 100% { transform: scale(0.94); opacity: 0.55; }
   50% { transform: scale(1.06); opacity: 1; }

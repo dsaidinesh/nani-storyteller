@@ -140,8 +140,13 @@ function pickVoice(lang: string): SpeechSynthesisVoice | undefined {
   );
 }
 
+export type SpeakOptions = {
+  /** Character index into `text` of the word the voice is starting (utterance onboundary). */
+  onBoundary?: (charIndex: number) => void;
+};
+
 /** Speaks text; resolves when done (or after a length-based safety timeout). */
-export function browserSpeak(text: string, lang = "hi-IN"): Promise<void> {
+export function browserSpeak(text: string, lang = "hi-IN", opts: SpeakOptions = {}): Promise<void> {
   if (typeof window === "undefined" || !("speechSynthesis" in window) || !text.trim()) {
     return Promise.resolve();
   }
@@ -166,6 +171,12 @@ export function browserSpeak(text: string, lang = "hi-IN"): Promise<void> {
     }
     u.onend = finish;
     u.onerror = finish;
+    const onBoundary = opts.onBoundary;
+    if (onBoundary) {
+      u.onboundary = (e) => {
+        if (!done && typeof e.charIndex === "number") onBoundary(e.charIndex);
+      };
+    }
     synth.speak(u);
   });
 }
