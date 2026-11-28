@@ -165,10 +165,36 @@ describe("story turns", () => {
     const id = await storyStart();
     const r = await turn(id, { text: "   " });
     expect(r.naniLine).toBe(fillSlots(step("opening").reask, {}));
-    expect(r.sources.llm).toBe("scripted");
+    expect(r.sources.llm).toBe("fixed");
     expect(r.stepId).toBe("opening");
     expect(mockReply).not.toHaveBeenCalled();
     expect(getSession(id)!.misses).toBe(1);
+  });
+
+  it("audio with STT unavailable re-asks without counting a miss or advancing", async () => {
+    const id = await storyStart();
+    const before = getSession(id)!;
+    const r = await turn(id, { audio: new Blob(["x"], { type: "audio/webm" }) });
+    expect(r.sources.stt).toBe("unavailable");
+    expect(r.sources.llm).toBe("fixed");
+    expect(r.naniLine).toBe(fillSlots(step("opening").reask, {}));
+    expect(r.stepId).toBe("opening");
+    const after = getSession(id)!;
+    expect(after.misses).toBe(before.misses);
+    expect(after.stepIndex).toBe(before.stepIndex);
+    expect(mockReply).not.toHaveBeenCalled();
+    await turn(id, { audio: new Blob(["x"], { type: "audio/webm" }) });
+    expect(getSession(id)!.misses).toBe(0);
+    expect(getSession(id)!.stepIndex).toBe(0);
+  });
+
+  it("audio with STT unavailable in the name phase keeps asking the name", async () => {
+    const { sessionId } = startSession();
+    const r = await turn(sessionId, { audio: new Blob(["x"], { type: "audio/webm" }) });
+    expect(r.phase).toBe("name");
+    expect(r.naniLine).toBe(NAME_REASK);
+    expect(r.sources).toEqual({ stt: "unavailable", llm: "fixed" });
+    expect(getSession(sessionId)!.misses).toBe(0);
   });
 
   it("two silences auto-pick the first choice and move on", async () => {
@@ -330,6 +356,7 @@ describe("fix round 1", () => {
     expect(r.stepId).toBe("opening");
     expect(r.naniLine).toBe(fillSlots(step("opening").reask, {}));
     expect(getSession(id)!.misses).toBe(0);
+    expect(r.sources.llm).toBe("fixed");
     expect(mockReply).not.toHaveBeenCalled();
   });
 
