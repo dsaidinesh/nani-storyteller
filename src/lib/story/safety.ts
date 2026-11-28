@@ -59,8 +59,8 @@ const HIT_EN = word("hit|hits|hitting|beat|beats|beating|kick|kicks|kicked|slap|
 
 /** Habitual 3rd-person English forms: enough on their own after a named person. */
 const HIT_EN_3RD = word("hits|beats|hurts|slaps|kicks|punches");
-/** Habitual hit followed by a thing ("hits the ball") is play, not harm. */
-const NOT_THING_OBJECT = String.raw`(?!\s+(?:the|a|an|his|her|their|its|ball|drum|tree|door|stone)(?![\p{L}\p{M}]))`;
+/** Habitual hit followed by a known inanimate object ("hits the ball") is play, not harm. */
+const NOT_THING_OBJECT = String.raw`(?!\s+(?:(?:the|a|an|his|her|their|its|my)\s+)?(?:ball|drum|tree|door|stone|wall|table|ground|box|bell|dhol|tabla)(?![\p{L}\p{M}]))`;
 const GAP3 = String.raw`(?:\s+\S+){0,3}?\s+`;
 
 /** Inappropriate touching / body-safety words. */
