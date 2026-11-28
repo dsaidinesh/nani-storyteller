@@ -1,0 +1,580 @@
+/*
+ * NaniAvatar motion.
+ *
+ * Plain global CSS with a `nani-` prefix: next.config's "*.css" Turbopack rule
+ * re-emits `.module.css` files as global CSS, so CSS Modules are unavailable.
+ *
+ * Layering rule: "pose" groups hold the mood (static transforms + transition),
+ * inner groups run endless loops. Loops never stop on a mood change, so nothing
+ * snaps; moods only nudge poses and crossfade feature variants.
+ * All transforms are in viewBox units (transform-box: view-box).
+ */
+
+@property --nani-nod {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 0deg;
+}
+
+.nani-avatar {
+  --nani-ease: cubic-bezier(0.45, 0.05, 0.3, 1);
+  --nani-nod: 0deg;
+  display: block;
+  flex: none;
+  overflow: hidden;
+  border-radius: 50%;
+  transition: --nani-nod 500ms var(--nani-ease);
+}
+
+.nani-avatar g,
+.nani-avatar path,
+.nani-avatar circle,
+.nani-avatar ellipse {
+  transform-box: view-box;
+}
+
+/* ---------- body: breathing ---------- */
+
+.nani-breathe {
+  animation: nani-kf-breathe 4.8s ease-in-out infinite;
+}
+
+.nani-body {
+  transform-origin: 100px 200px;
+  animation: nani-kf-body 4.8s ease-in-out infinite;
+}
+
+@keyframes nani-kf-breathe {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  45% {
+    transform: translateY(-1.1px);
+  }
+}
+
+@keyframes nani-kf-body {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+  45% {
+    transform: scale(1.012, 1.02);
+  }
+}
+
+/* ---------- head: pose, nod, sway, turn ---------- */
+
+.nani-head-pose,
+.nani-nod,
+.nani-sway {
+  transform-origin: 100px 130px;
+}
+
+.nani-head-pose {
+  transition: transform 750ms var(--nani-ease);
+}
+
+.nani-nod {
+  animation: nani-kf-nod 1.75s ease-in-out infinite;
+}
+
+.nani-sway {
+  animation: nani-kf-sway 10.5s ease-in-out infinite;
+}
+
+/* amplitude comes from --nani-nod (0 unless speaking), which transitions */
+@keyframes nani-kf-nod {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  22% {
+    transform: rotate(var(--nani-nod));
+  }
+  48% {
+    transform: rotate(calc(var(--nani-nod) * -0.35));
+  }
+  70% {
+    transform: rotate(calc(var(--nani-nod) * 0.6));
+  }
+}
+
+@keyframes nani-kf-sway {
+  0%,
+  100% {
+    transform: translateX(0) rotate(0deg);
+  }
+  16% {
+    transform: translateX(-0.9px) rotate(-2deg);
+  }
+  30% {
+    transform: translateX(-0.5px) rotate(-1.2deg);
+  }
+  52% {
+    transform: translateX(1px) rotate(2.2deg);
+  }
+  68% {
+    transform: translateX(0.6px) rotate(1deg);
+  }
+  84% {
+    transform: translateX(0.8px) rotate(1.6deg);
+  }
+}
+
+/* features drift sideways a touch more than the head outline: a soft turn */
+.nani-turn {
+  animation: nani-kf-turn 14s ease-in-out infinite;
+}
+
+@keyframes nani-kf-turn {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-1.6px);
+  }
+  40% {
+    transform: translateX(-1.2px);
+  }
+  65% {
+    transform: translateX(1.4px);
+  }
+  80% {
+    transform: translateX(1px);
+  }
+}
+
+/* earrings lag behind the head sway like little pendulums */
+.nani-earring-l,
+.nani-earring-r {
+  animation: nani-kf-earring 10.5s ease-in-out infinite;
+  animation-delay: -0.4s;
+}
+
+.nani-earring-l {
+  transform-origin: 64px 104px;
+}
+
+.nani-earring-r {
+  transform-origin: 136px 104px;
+}
+
+@keyframes nani-kf-earring {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  18% {
+    transform: rotate(7deg);
+  }
+  34% {
+    transform: rotate(3deg);
+  }
+  55% {
+    transform: rotate(-7deg);
+  }
+  72% {
+    transform: rotate(-2deg);
+  }
+  88% {
+    transform: rotate(-4deg);
+  }
+}
+
+/* ---------- crossfaded layers ---------- */
+
+.nani-eyes-open,
+.nani-eyes-smile,
+.nani-creases,
+.nani-mouth,
+.nani-dots,
+.nani-rings {
+  transition: opacity 260ms ease;
+}
+
+/* ---------- eyes ---------- */
+
+.nani-eye-pose {
+  transition: transform 600ms var(--nani-ease);
+}
+
+.nani-glance {
+  animation: nani-kf-glance 12s ease-in-out infinite;
+}
+
+@keyframes nani-kf-glance {
+  0%,
+  22%,
+  100% {
+    transform: translate(0, 0);
+  }
+  25%,
+  36% {
+    transform: translate(-1.8px, 0.2px);
+  }
+  39%,
+  62% {
+    transform: translate(0, 0);
+  }
+  65%,
+  72% {
+    transform: translate(1.6px, -0.6px);
+  }
+  75% {
+    transform: translate(0, 0);
+  }
+}
+
+/* two blink loops with unrelated periods multiply into an irregular rhythm */
+.nani-blink-a,
+.nani-blink-b {
+  transform-origin: 100px 97px;
+}
+
+.nani-blink-a {
+  animation: nani-kf-blink 5.3s linear infinite;
+}
+
+.nani-blink-b {
+  animation: nani-kf-blink-double 8.9s linear infinite;
+  animation-delay: -2.2s;
+}
+
+@keyframes nani-kf-blink {
+  0%,
+  95%,
+  100% {
+    transform: scaleY(1);
+  }
+  97% {
+    transform: scaleY(0.1);
+  }
+}
+
+@keyframes nani-kf-blink-double {
+  0%,
+  60%,
+  64.5%,
+  67%,
+  100% {
+    transform: scaleY(1);
+  }
+  62%,
+  65.8% {
+    transform: scaleY(0.1);
+  }
+}
+
+.nani-pop-l {
+  transform-origin: 86px 97px;
+}
+
+.nani-pop-r {
+  transform-origin: 114px 97px;
+}
+
+.nani-eyes-smile,
+.nani-creases {
+  opacity: 0;
+}
+
+/* ---------- eyebrows ---------- */
+
+.nani-brows,
+.nani-brow-l,
+.nani-brow-r {
+  transition: transform 600ms var(--nani-ease);
+}
+
+.nani-brows {
+  transform-origin: 100px 80px;
+}
+
+.nani-brow-l {
+  transform-origin: 86px 80px;
+}
+
+.nani-brow-r {
+  transform-origin: 114px 80px;
+}
+
+/* ---------- cheeks ---------- */
+
+.nani-cheeks {
+  opacity: 0.45;
+  transform-origin: 100px 110px;
+  transition:
+    opacity 500ms ease,
+    transform 500ms var(--nani-ease);
+}
+
+/* ---------- mouth ---------- */
+
+.nani-mouth {
+  opacity: 0;
+}
+
+.nani-mouth-smile {
+  opacity: 1;
+}
+
+.nani-talk-a,
+.nani-talk-b {
+  transform-origin: 100px 114px;
+}
+
+.nani-talk-a {
+  animation: nani-kf-talk-a 1.05s ease-in-out infinite;
+}
+
+.nani-talk-b {
+  animation: nani-kf-talk-b 0.74s ease-in-out infinite;
+}
+
+@keyframes nani-kf-talk-a {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  12% {
+    transform: scaleY(1);
+  }
+  24% {
+    transform: scaleY(0.45);
+  }
+  38% {
+    transform: scaleY(0.85);
+  }
+  50% {
+    transform: scaleY(0.3);
+  }
+  62% {
+    transform: scaleY(0.7);
+  }
+  78% {
+    transform: scaleY(1);
+  }
+  88% {
+    transform: scaleY(0.5);
+  }
+}
+
+@keyframes nani-kf-talk-b {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+  30% {
+    transform: scale(0.94, 0.6);
+  }
+  55% {
+    transform: scale(1.03, 1);
+  }
+  80% {
+    transform: scale(0.97, 0.75);
+  }
+}
+
+/* ---------- listening rings ---------- */
+
+.nani-rings {
+  opacity: 0;
+}
+
+.nani-ring-a,
+.nani-ring-b {
+  fill: none;
+  stroke: #2f7a68;
+  stroke-width: 3;
+  transform-origin: 100px 100px;
+  animation: nani-kf-ring 2.6s ease-out infinite;
+}
+
+.nani-ring-b {
+  animation-delay: -1.3s;
+}
+
+@keyframes nani-kf-ring {
+  0% {
+    transform: scale(0.86);
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(1.08);
+    opacity: 0;
+  }
+}
+
+/* ---------- thinking dots ---------- */
+
+.nani-dots {
+  opacity: 0;
+}
+
+.nani-dot-1,
+.nani-dot-2,
+.nani-dot-3 {
+  animation: nani-kf-dot 1.5s ease-in-out infinite;
+}
+
+.nani-dot-2 {
+  animation-delay: 0.18s;
+}
+
+.nani-dot-3 {
+  animation-delay: 0.36s;
+}
+
+@keyframes nani-kf-dot {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.35;
+  }
+  28% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
+
+/* ================= moods ================= */
+
+/* speaking: lips move, head nods along */
+.nani-avatar[data-mood="speaking"] {
+  --nani-nod: 2.4deg;
+}
+.nani-avatar[data-mood="speaking"] .nani-mouth-smile {
+  opacity: 0;
+}
+.nani-avatar[data-mood="speaking"] .nani-mouth-talk {
+  opacity: 1;
+}
+.nani-avatar[data-mood="speaking"] .nani-brows {
+  transform: translateY(-0.8px);
+}
+
+/* listening: leans in with a tilt, brows up, eyes on the child */
+.nani-avatar[data-mood="listening"] .nani-head-pose {
+  transform: translate(-1.5px, 1.5px) rotate(-7deg);
+}
+.nani-avatar[data-mood="listening"] .nani-eye-pose {
+  transform: translate(0.4px, 0.9px);
+}
+.nani-avatar[data-mood="listening"] .nani-brows {
+  transform: translateY(-3px);
+}
+.nani-avatar[data-mood="listening"] .nani-rings {
+  opacity: 1;
+}
+
+/* thinking: looks up and aside, one brow raised, "hmm" mouth, dots */
+.nani-avatar[data-mood="thinking"] .nani-head-pose {
+  transform: translate(1px, -1px) rotate(4deg);
+}
+.nani-avatar[data-mood="thinking"] .nani-eye-pose {
+  transform: translate(2.4px, -2.8px);
+}
+.nani-avatar[data-mood="thinking"] .nani-brow-r {
+  transform: translateY(-3.5px) rotate(5deg);
+}
+.nani-avatar[data-mood="thinking"] .nani-brow-l {
+  transform: translateY(0.6px);
+}
+.nani-avatar[data-mood="thinking"] .nani-mouth-smile {
+  opacity: 0;
+}
+.nani-avatar[data-mood="thinking"] .nani-mouth-hmm {
+  opacity: 1;
+}
+.nani-avatar[data-mood="thinking"] .nani-dots {
+  opacity: 1;
+}
+
+/* happy: a wide-eyed "oh!" with brows up, then eyes crinkle shut in a grin */
+.nani-avatar[data-mood="happy"] .nani-head-pose {
+  transform: translateY(-1px) rotate(-2deg);
+}
+.nani-avatar[data-mood="happy"] .nani-pop-l,
+.nani-avatar[data-mood="happy"] .nani-pop-r {
+  animation: nani-kf-exclaim 520ms var(--nani-ease) both;
+}
+.nani-avatar[data-mood="happy"] .nani-brow-pop {
+  animation: nani-kf-brow-pop 900ms var(--nani-ease) both;
+}
+.nani-avatar[data-mood="happy"] .nani-brows {
+  transform: translateY(-1.5px);
+}
+.nani-avatar[data-mood="happy"] .nani-eyes-open {
+  opacity: 0;
+  transition-delay: 480ms;
+}
+.nani-avatar[data-mood="happy"] .nani-eyes-smile,
+.nani-avatar[data-mood="happy"] .nani-creases {
+  opacity: 1;
+  transition-delay: 480ms;
+}
+.nani-avatar[data-mood="happy"] .nani-cheeks {
+  opacity: 0.85;
+  transform: scale(1.06);
+  transition-delay: 400ms;
+}
+.nani-avatar[data-mood="happy"] .nani-mouth-smile {
+  opacity: 0;
+}
+.nani-avatar[data-mood="happy"] .nani-mouth-grin {
+  opacity: 1;
+}
+
+@keyframes nani-kf-exclaim {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.28);
+  }
+  100% {
+    transform: scale(1.12);
+  }
+}
+
+@keyframes nani-kf-brow-pop {
+  0% {
+    transform: translateY(0);
+  }
+  35% {
+    transform: translateY(-3.5px);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+/* small sizes: slightly heavier line work so she stays crisp at 72px */
+.nani-avatar[data-small] .nani-glasses {
+  stroke-width: 3;
+}
+.nani-avatar[data-small] .nani-mouth-smile,
+.nani-avatar[data-small] .nani-mouth-hmm,
+.nani-avatar[data-small] .nani-eyes-smile {
+  stroke-width: 3;
+}
+.nani-avatar[data-small] .nani-brows {
+  stroke-width: 2.8;
+}
+
+/* reduced motion: only a slow, calm blink survives */
+@media (prefers-reduced-motion: reduce) {
+  .nani-avatar,
+  .nani-avatar * {
+    animation: none !important;
+    transition-duration: 1ms !important;
+    transition-delay: 0ms !important;
+  }
+  .nani-avatar .nani-blink-a {
+    animation: nani-kf-blink 7s linear infinite !important;
+  }
+}
