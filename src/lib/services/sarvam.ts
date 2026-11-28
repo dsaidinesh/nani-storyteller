@@ -33,8 +33,10 @@ function errName(e: unknown): string {
 export async function transcribe(audio: Blob, mimeType: string): Promise<string | null> {
   const key = process.env.SARVAM_API_KEY;
   if (!key) return null;
-  const type = mimeType || audio.type || "audio/webm";
-  const ext = EXT[type.split(";")[0].trim().toLowerCase()] ?? "webm";
+  // Sarvam rejects MIME parameters ("audio/webm;codecs=opus" → 400), which is
+  // exactly what Chrome's MediaRecorder reports. Send the bare type.
+  const type = (mimeType || audio.type || "audio/webm").split(";")[0].trim().toLowerCase();
+  const ext = EXT[type] ?? "webm";
   const fd = new FormData();
   fd.set("file", new Blob([audio], { type }), `child.${ext}`);
   fd.set("model", "saaras:v4");

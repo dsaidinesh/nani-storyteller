@@ -37,8 +37,17 @@ describe("transcribe", () => {
     expect(fd.get("mode")).toBe("codemix");
     expect(fd.get("language_code")).toBe("hi-IN");
     const file = fd.get("file") as File;
-    expect(file.type).toBe("audio/ogg;codecs=opus");
+    // Sarvam 400s on MIME parameters, so they must be stripped.
+    expect(file.type).toBe("audio/ogg");
     expect(file.name).toBe("child.ogg");
+  });
+
+  it("strips codec parameters from Chrome's MediaRecorder type (Sarvam 400s on them)", async () => {
+    fetchMock.mockResolvedValueOnce(Response.json({ transcript: "नमस्ते" }));
+    await transcribe(new Blob(["a"]), "audio/webm;codecs=opus");
+    const file = (fetchMock.mock.calls[0][1].body as FormData).get("file") as File;
+    expect(file.type).toBe("audio/webm");
+    expect(file.name).toBe("child.webm");
   });
 
   it("returns null on http error or network failure", async () => {
