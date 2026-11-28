@@ -1,0 +1,89 @@
+{
+  "id": "monkey-crocodile",
+  "title": { "hi": "Bandar aur Magarmach", "en": "The Monkey and the Crocodile" },
+  "icon": "🐒",
+  "keywords": ["बंदर", "बन्दर", "bandar", "monkey", "मगरमच्छ", "magar", "crocodile"],
+  "targetWords": ["monkey", "crocodile", "trust", "smart", "fruit"],
+  "moral": "Smart बनो और सोच-समझकर trust करो।",
+  "steps": [
+    {
+      "id": "opening",
+      "goal": "Set the scene: a monkey on a jamun tree by a river. Ask the child to name the monkey.",
+      "maxTurns": 2,
+      "choices": [
+        { "id": "chintu", "label": "चिंटू", "icon": "🐒", "keywords": ["चिंटू", "chintu"] },
+        { "id": "bholu", "label": "भोलू", "icon": "🐒", "keywords": ["भोलू", "bholu"] }
+      ],
+      "scripted": [
+        "{childName}, नदी किनारे जामुन के पेड़ पर एक छोटा monkey रहता था। वो मीठे fruit खाता था। उसका नाम क्या रखें?"
+      ],
+      "reask": "बंदर का नाम चिंटू रखें या भोलू?"
+    },
+    {
+      "id": "friend",
+      "goal": "A crocodile comes by; child decides how the crocodile looks or acts (accept anything).",
+      "maxTurns": 2,
+      "choices": [
+        { "id": "big", "label": "बड़ा मगरमच्छ", "icon": "🐊", "keywords": ["बड़ा", "bada", "big"] },
+        { "id": "funny", "label": "मज़ेदार मगरमच्छ", "icon": "🤪", "keywords": ["मज़ेदार", "mazedar", "funny"] }
+      ],
+      "scripted": [
+        "एक दिन नदी से एक crocodile आया। {heroName} ने उसे fruit दिए और दोनों दोस्त बन गए। वो crocodile कैसा था, बड़ा या मज़ेदार?"
+      ],
+      "reask": "वो crocodile बड़ा था या मज़ेदार?"
+    },
+    {
+      "id": "problem",
+      "goal": "The crocodile offers the monkey a ride on his back, then heads to mid-river wanting to take him away. Keep it gentle and not scary. Ask what the monkey should say.",
+      "maxTurns": 2,
+      "choices": [
+        { "id": "forgot", "label": "सामान पेड़ पर है", "icon": "🌳", "keywords": ["पेड़", "ped", "tree", "भूल", "bhool"] },
+        { "id": "joke", "label": "मज़ाक करो", "icon": "😄", "keywords": ["मज़ाक", "mazaak", "joke"] }
+      ],
+      "scripted": [
+        "crocodile बोला, चलो मेरे घर, पर उसकी बात में कुछ गड़बड़ थी। नदी के बीच {heroName} अब क्या smart बात बोले?"
+      ],
+      "reask": "वो कहे कि मेरा सामान पेड़ पर है, या मज़ाक करे?"
+    },
+    {
+      "id": "childIdea",
+      "goal": "Build the story on the child's idea, whatever it is, and let them add details.",
+      "maxTurns": 3,
+      "choices": [
+        { "id": "back", "label": "किनारे लौटो", "icon": "🏖️", "keywords": ["किनारा", "kinara", "लौटो", "lauto", "back"] },
+        { "id": "jump", "label": "छलाँग लगाओ", "icon": "🦘", "keywords": ["छलाँग", "chhalang", "jump"] }
+      ],
+      "scripted": [
+        "वाह {childName}, ये तो smart idea है! तो crocodile ने क्या किया?",
+        "बहुत अच्छे! और {heroName} अब कहाँ पहुँचा?"
+      ],
+      "reask": "crocodile उसे किनारे ले जाए या {heroName} छलाँग लगाए?"
+    },
+    {
+      "id": "resolution",
+      "goal": "It works out; the monkey is safe on his tree. Echo English words the child used.",
+      "maxTurns": 2,
+      "choices": [
+        { "id": "tree", "label": "पेड़ पर बैठो", "icon": "🌳", "keywords": ["पेड़", "ped", "tree"] },
+        { "id": "wave", "label": "हाथ हिलाओ", "icon": "👋", "keywords": ["हाथ", "haath", "wave", "हिलाओ"] }
+      ],
+      "scripted": [
+        "हुर्रे! {heroName} सीधा अपने पेड़ पर पहुँच गया और हँसा। अब वो crocodile से क्या कहे?"
+      ],
+      "reask": "वो पेड़ से हाथ हिलाए या कुछ बोले?"
+    },
+    {
+      "id": "ending",
+      "goal": "'Aur is tarah…' + moral; ask the child to name the story.",
+      "maxTurns": 1,
+      "choices": [
+        { "id": "title1", "label": "स्मार्ट बंदर", "icon": "🧠", "keywords": ["smart", "स्मार्ट"] },
+        { "id": "title2", "label": "जामुन का पेड़", "icon": "🌳", "keywords": ["जामुन", "jamun"] }
+      ],
+      "scripted": [
+        "और इस तरह {childName}, smart monkey ने सोच-समझकर trust करना सीखा। इस कहानी का नाम क्या रखें?"
+      ],
+      "reask": "कहानी का नाम स्मार्ट बंदर रखें या जामुन का पेड़?"
+    }
+  ]
+}
