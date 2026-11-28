@@ -55,7 +55,10 @@ export function buildNaniPrompt(s: Session, theme: Theme, childText: string): Na
     EXAMPLES,
   ].join("\n");
 
-  const history = s.history
+  // The current child turn is already in history; it is sent once, as <child_speech>.
+  const last = s.history[s.history.length - 1];
+  const past = last?.who === "child" && last.text === childText ? s.history.slice(0, -1) : s.history;
+  const history = past
     .slice(-6)
     .map((h) => `<turn who="${h.who}">${clean(h.text)}</turn>`)
     .join("\n");

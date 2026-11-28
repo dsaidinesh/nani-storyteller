@@ -1,7 +1,14 @@
 import type { Choice } from "@/lib/types";
 
-const PREFIX = /(?:मेरा\s+नाम|my\s+name\s+is|mera\s+naam|mera\s+nam|naam|नाम)\s+/i;
-const FILLER = new Set(["है", "हैं", "hai", "hain", "है।"]);
+const PREFIX =
+  /(?<![\p{L}\p{M}'])(?:मेरा\s+नाम|my\s+name\s+is|mera\s+naam|mera\s+nam|naam|नाम|मैं|main|mai|i\s+am|i'm|im)\s+/iu;
+// Greetings, fillers and copulas that are never a name.
+const FILLER = new Set(
+  (
+    "है हैं hai hain है। नमस्ते namaste namaskar नानी nani हूँ हूं hoon hun hu हाँ हां haan han ha " +
+    "जी ji मेरा mera नाम naam my name is okay ok yes नहीं nahi मैं main mai i am i'm im"
+  ).split(/\s+/),
+);
 
 export function extractName(transcript: string): string | null {
   const t = (transcript ?? "").trim();
@@ -11,7 +18,7 @@ export function extractName(transcript: string): string | null {
   const rest = m ? t.slice(m.index + m[0].length) : t;
   const tokens = rest
     .split(/\s+/)
-    .map((x) => x.replace(/^[^\p{L}\p{M}]+|[^\p{L}\p{M}]+$/gu, ""))
+    .map((x) => x.replace(/^[^\p{L}\p{M}']+|[^\p{L}\p{M}']+$/gu, ""))
     .filter((x) => x && !FILLER.has(x.toLowerCase()));
   if (!tokens.length) return null;
   return tokens[0].slice(0, 20);

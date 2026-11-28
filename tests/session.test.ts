@@ -76,4 +76,14 @@ describe("session", () => {
     vi.setSystemTime(Date.now() + 61 * 60 * 1000);
     expect(getSession(s.id)).toBeUndefined();
   });
+
+  it("a 10-minute interval sweep purges expired sessions without any access", async () => {
+    vi.resetModules();
+    const mod = await import("@/lib/story/session");
+    mod.createSession();
+    const del = vi.spyOn(Map.prototype, "delete");
+    vi.advanceTimersByTime(70 * 60 * 1000);
+    expect(del).toHaveBeenCalledTimes(1);
+    del.mockRestore();
+  });
 });

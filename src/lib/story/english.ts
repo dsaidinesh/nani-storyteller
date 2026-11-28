@@ -25,7 +25,7 @@ export function englishWordsUsed(
       const w = m.toLowerCase();
       const isTarget = targets.includes(w);
       if (!isTarget && (w.length < 3 || HINGLISH_COLLISIONS.has(w))) continue;
-      if (COMMON.has(w) && !words.includes(w)) words.push(w);
+      if ((isTarget || COMMON.has(w)) && !words.includes(w)) words.push(w);
     }
   }
   const targetHits = words.filter((w) => targets.includes(w));
