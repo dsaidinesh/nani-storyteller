@@ -5,13 +5,13 @@ import monkeyCrocodile from "./monkey-crocodile.json";
 import lostKite from "./lost-kite.json";
 import sweetsThief from "./sweets-thief.json";
 
-const THEMES = [
+const THEMES: Theme[] = [
   elephantRiver,
   cleverCrow,
   monkeyCrocodile,
   lostKite,
   sweetsThief,
-] as Theme[];
+];
 
 export function listThemes(): Theme[] {
   return THEMES;

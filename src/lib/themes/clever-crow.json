@@ -1,9 +1,25 @@
 {
   "id": "clever-crow",
-  "title": { "hi": "Chalak Kauwa", "en": "The Clever Crow" },
+  "title": {
+    "hi": "Chalak Kauwa",
+    "en": "The Clever Crow"
+  },
   "icon": "🐦",
-  "keywords": ["कौआ", "कौवा", "kauwa", "kaua", "kawa", "crow"],
-  "targetWords": ["clever", "water", "thirsty", "idea", "try"],
+  "keywords": [
+    "कौआ",
+    "कौवा",
+    "kauwa",
+    "kaua",
+    "kawa",
+    "crow"
+  ],
+  "targetWords": [
+    "clever",
+    "water",
+    "thirsty",
+    "idea",
+    "try"
+  ],
   "moral": "Try करते रहो, तो हर problem का clever idea मिल ही जाता है।",
   "steps": [
     {
@@ -11,11 +27,28 @@
       "goal": "Set the scene: a hot day, a thirsty crow. Ask the child to name the crow.",
       "maxTurns": 2,
       "choices": [
-        { "id": "kalu", "label": "कालू", "icon": "🐦", "keywords": ["कालू", "kaalu", "kalu"] },
-        { "id": "chintu", "label": "चिंटू", "icon": "🐦", "keywords": ["चिंटू", "chintu"] }
+        {
+          "id": "kalu",
+          "label": "कालू",
+          "icon": "🐦",
+          "keywords": [
+            "कालू",
+            "kaalu",
+            "kalu"
+          ]
+        },
+        {
+          "id": "chintu",
+          "label": "चिंटू",
+          "icon": "🐦",
+          "keywords": [
+            "चिंटू",
+            "chintu"
+          ]
+        }
       ],
       "scripted": [
-        "{childName}, गर्मी का दिन था। एक छोटा कौआ बहुत thirsty था, उसे water चाहिए था। उसका नाम क्या रखें?"
+        "{childName}, गर्मी में एक छोटा कौआ बहुत thirsty था और उसे water चाहिए था। उसका नाम क्या रखें?"
       ],
       "reask": "कौए का नाम कालू रखें या चिंटू?"
     },
@@ -24,25 +57,74 @@
       "goal": "Child picks a friend animal who points out where water might be.",
       "maxTurns": 2,
       "choices": [
-        { "id": "squirrel", "label": "गिलहरी", "icon": "🐿️", "keywords": ["गिलहरी", "gilahri", "gilheri", "squirrel"] },
-        { "id": "sparrow", "label": "चिड़िया", "icon": "🐤", "keywords": ["चिड़िया", "chidiya", "sparrow", "bird"] }
+        {
+          "id": "monkey",
+          "label": "बंदर",
+          "icon": "🐒",
+          "keywords": [
+            "बंदर",
+            "बन्दर",
+            "bandar",
+            "monkey"
+          ]
+        },
+        {
+          "id": "parrot",
+          "label": "तोता",
+          "icon": "🦜",
+          "keywords": [
+            "तोता",
+            "tota",
+            "parrot"
+          ]
+        }
       ],
       "scripted": [
-        "बेचारा {heroName} पानी ढूँढ रहा था। रास्ते में उसे एक friend मिली। वो कौन थी, गिलहरी या चिड़िया?"
+        "बेचारा {heroName} पानी ढूँढ रहा था, तभी उसे एक friend मिला। वो कौन था, बंदर या तोता?"
       ],
-      "reask": "{heroName} को गिलहरी मिली या चिड़िया?"
+      "reask": "{heroName} को बंदर मिला या तोता?"
     },
     {
       "id": "problem",
       "goal": "The crow finds a tall matka with very little water at the bottom; ask what to do.",
       "maxTurns": 2,
       "choices": [
-        { "id": "break", "label": "मटका तोड़ो", "icon": "🔨", "keywords": ["तोड़ो", "todo", "break"] },
-        { "id": "stones", "label": "कंकड़ डालो", "icon": "🪨", "keywords": ["कंकड़", "kankad", "pebble", "stone", "पत्थर", "patthar"] },
-        { "id": "tilt", "label": "मटका झुकाओ", "icon": "🏺", "keywords": ["झुकाओ", "jhukao", "tilt"] }
+        {
+          "id": "break",
+          "label": "मटका तोड़ो",
+          "icon": "🔨",
+          "keywords": [
+            "तोड़ो",
+            "todo",
+            "break"
+          ]
+        },
+        {
+          "id": "stones",
+          "label": "कंकड़ डालो",
+          "icon": "🪨",
+          "keywords": [
+            "कंकड़",
+            "kankad",
+            "pebble",
+            "stone",
+            "पत्थर",
+            "patthar"
+          ]
+        },
+        {
+          "id": "tilt",
+          "label": "मटका झुकाओ",
+          "icon": "🏺",
+          "keywords": [
+            "झुकाओ",
+            "jhukao",
+            "tilt"
+          ]
+        }
       ],
       "scripted": [
-        "वहाँ एक ऊँचा मटका था, पर water बहुत नीचे था। {heroName} की चोंच वहाँ नहीं पहुँची। अब क्या करें?"
+        "वहाँ ऊँचा मटका था, पर water बहुत नीचे था और चोंच नहीं पहुँची। अब क्या करें?"
       ],
       "reask": "वो मटका तोड़े या कंकड़ डाले?"
     },
@@ -51,11 +133,32 @@
       "goal": "Build the story on the child's idea, whatever it is, and let them add details.",
       "maxTurns": 3,
       "choices": [
-        { "id": "one", "label": "एक-एक करके", "icon": "1️⃣", "keywords": ["एक", "ek", "one"] },
-        { "id": "friend", "label": "दोस्त की मदद", "icon": "🤝", "keywords": ["मदद", "madad", "help", "दोस्त", "dost"] }
+        {
+          "id": "onebyone",
+          "label": "एक-एक कंकड़",
+          "icon": "🪨",
+          "keywords": [
+            "एक-एक",
+            "ek-ek",
+            "kankad",
+            "कंकड़"
+          ]
+        },
+        {
+          "id": "buddy",
+          "label": "दोस्त की मदद",
+          "icon": "🤝",
+          "keywords": [
+            "मदद",
+            "madad",
+            "help",
+            "दोस्त",
+            "dost"
+          ]
+        }
       ],
       "scripted": [
-        "वाह {childName}, ये तो बहुत clever idea है! {heroName} ने try किया। अब आगे क्या हुआ?",
+        "वाह {childName}, कितना clever idea है! {heroName} ने try किया, अब क्या हुआ?",
         "शाबाश! तो पानी का क्या हुआ, ऊपर आया क्या?"
       ],
       "reask": "वो अकेले try करे या friend को बुलाए?"
@@ -65,11 +168,34 @@
       "goal": "It works out; echo English words the child used and celebrate.",
       "maxTurns": 2,
       "choices": [
-        { "id": "drink", "label": "पानी पियो", "icon": "💧", "keywords": ["पानी", "paani", "pani", "water", "पियो", "piyo"] },
-        { "id": "share", "label": "दोस्त को दो", "icon": "🤲", "keywords": ["share", "दोस्त", "dost", "बाँटो", "banto"] }
+        {
+          "id": "drink",
+          "label": "पानी पियो",
+          "icon": "💧",
+          "keywords": [
+            "पानी",
+            "paani",
+            "pani",
+            "water",
+            "पियो",
+            "piyo"
+          ]
+        },
+        {
+          "id": "share",
+          "label": "दोस्त को दो",
+          "icon": "🤲",
+          "keywords": [
+            "share",
+            "दोस्त",
+            "dost",
+            "बाँटो",
+            "banto"
+          ]
+        }
       ],
       "scripted": [
-        "पानी ऊपर आ गया! {heroName} ने गट-गट पिया। अब वो अपने friend को क्या बताए?"
+        "पानी ऊपर आ गया और {heroName} ने गट-गट पिया! अब वो अपने दोस्त को क्या बताए?"
       ],
       "reask": "वो खुद पानी पिए या friend को भी दे?"
     },
@@ -78,13 +204,31 @@
       "goal": "'Aur is tarah…' + moral; ask the child to name the story.",
       "maxTurns": 1,
       "choices": [
-        { "id": "title1", "label": "चालाक कालू", "icon": "💡", "keywords": ["clever", "चालाक", "chalak"] },
-        { "id": "title2", "label": "पानी वाला कौआ", "icon": "💧", "keywords": ["पानी", "paani", "water"] }
+        {
+          "id": "title1",
+          "label": "चालाक कौआ",
+          "icon": "💡",
+          "keywords": [
+            "clever",
+            "चालाक",
+            "chalak"
+          ]
+        },
+        {
+          "id": "title2",
+          "label": "पानी वाला कौआ",
+          "icon": "💧",
+          "keywords": [
+            "पानी",
+            "paani",
+            "water"
+          ]
+        }
       ],
       "scripted": [
         "और इस तरह {childName}, try करके कौए को clever idea मिल गया। इस कहानी का नाम क्या रखें?"
       ],
-      "reask": "कहानी का नाम चालाक कालू रखें या पानी वाला कौआ?"
+      "reask": "कहानी का नाम चालाक {heroName} रखें या पानी वाला कौआ?"
     }
   ]
 }

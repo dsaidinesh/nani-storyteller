@@ -41,3 +41,53 @@ describe("themes", () => {
     expect(matchTheme("pizza")).toBeUndefined();
   });
 });
+
+describe("theme copy rules", () => {
+  const terminators = (s: string) => (s.match(/[।!?]+/g) ?? []).length;
+
+  it("scripted lines and reasks have at most 2 sentences", () => {
+    for (const t of listThemes())
+      for (const s of t.steps)
+        for (const line of [...s.scripted, s.reask])
+          expect(terminators(line), `${t.id}/${s.id}: ${line}`).toBeLessThanOrEqual(2);
+  });
+
+  it("only known slots are used; {choice} not before the friend step is resolved", () => {
+    for (const t of listThemes())
+      for (const s of t.steps) {
+        const texts = [...s.scripted, s.reask];
+        for (const line of texts) {
+          for (const m of line.matchAll(/\{(\w+)\}/g))
+            expect(["childName", "heroName", "choice"]).toContain(m[1]);
+          if (s.id === "opening" || s.id === "friend")
+            expect(line, `${t.id}/${s.id}`).not.toContain("{choice}");
+        }
+      }
+  });
+
+  it("choice ids are unique within a theme", () => {
+    for (const t of listThemes()) {
+      const ids = t.steps.flatMap((s) => s.choices.map((c) => c.id));
+      expect(new Set(ids).size).toBe(ids.length);
+    }
+  });
+
+  it("no Latin keyword is shorter than 3 letters", () => {
+    for (const t of listThemes()) {
+      const kws = [...t.keywords, ...t.steps.flatMap((s) => s.choices.flatMap((c) => c.keywords))];
+      for (const k of kws)
+        if (/[a-z]/i.test(k)) expect(k.trim().length, `${t.id}: ${k}`).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it("theme keywords are not shared across themes", () => {
+    const all = listThemes();
+    for (const a of all)
+      for (const b of all) {
+        if (a === b) continue;
+        for (const ka of a.keywords)
+          for (const kb of b.keywords)
+            expect(ka.toLowerCase().includes(kb.toLowerCase()), `${a.id}:${ka} vs ${b.id}:${kb}`).toBe(false);
+      }
+  });
+});
