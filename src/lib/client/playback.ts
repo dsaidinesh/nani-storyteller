@@ -22,7 +22,10 @@ export function primeAudio(): void {
   const el = element();
   el.src = SILENT_WAV;
   el.play()
-    .then(() => el.pause())
+    // Don't pause a real line that took over the element in the meantime.
+    .then(() => {
+      if (el.src === SILENT_WAV) el.pause();
+    })
     .catch(() => {});
   if ("speechSynthesis" in window) {
     try {
@@ -40,9 +43,14 @@ function reset(el: HTMLAudioElement) {
   el.load();
 }
 
+// The in-flight playUrl, so stopNani() can settle it (clear its timers and
+// resolve its promise) instead of leaving it to a stale timer.
+let active: { settle: (ok: boolean) => void } | null = null;
+
 export function stopNani(): void {
   token++;
-  if (audio) reset(audio);
+  if (active) active.settle(false);
+  else if (audio) reset(audio);
   stopBrowserSpeak();
 }
 
@@ -51,25 +59,34 @@ function playUrl(url: string): Promise<boolean> {
     const el = element();
     reset(el);
     let settled = false;
-    let timer: number | undefined;
-    const done = (ok: boolean) => {
-      if (settled) return;
-      settled = true;
-      window.clearTimeout(timer);
-      // Always stop and drop the stream so nothing keeps playing or downloading.
-      reset(el);
-      resolve(ok);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const me = {
+      settle(ok: boolean) {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        // Only the play that still owns the shared element may reset it; a
+        // stale settle must never cut off a newer line.
+        if (active === me) {
+          active = null;
+          // Always stop and drop the stream so nothing keeps playing or downloading.
+          reset(el);
+        }
+        resolve(ok);
+      },
     };
+    active = me;
+    const done = me.settle;
     // A 204 or a broken stream lands here as a media error. If part of the
     // line already played, don't repeat it in the browser voice.
     el.onerror = () => done(el.currentTime > 0);
     el.onended = () => done(true);
     // If nothing starts within 8s, give up on the stream and use the browser voice.
-    timer = window.setTimeout(() => done(el.currentTime > 0), 8000);
+    timer = setTimeout(() => done(el.currentTime > 0), 8000);
     el.onplaying = () => {
-      window.clearTimeout(timer);
+      clearTimeout(timer);
       // Hard cap so a stalled stream can never lock the talk button.
-      timer = window.setTimeout(() => done(true), 60000);
+      timer = setTimeout(() => done(true), 60000);
     };
     el.src = url;
     el.play().catch(() => done(false));

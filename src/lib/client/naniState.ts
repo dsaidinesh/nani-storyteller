@@ -54,7 +54,7 @@ export function naniReducer(state: NaniState, action: NaniAction): NaniState {
     case "micStarting":
       return { ...state, micStarting: true, notice: state.notice === "tapHint" ? "tapHint" : null };
     case "micCancelled":
-      return { ...state, micStarting: false };
+      return { ...state, micStarting: false, notice: null };
     case "listen":
       return {
         ...state,

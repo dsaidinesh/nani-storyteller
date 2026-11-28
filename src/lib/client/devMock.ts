@@ -29,6 +29,39 @@ const STEPS: { line: string; choices: Choice[] }[] = [
   },
 ];
 
+function silentWavUrl(seconds: number): string {
+  const rate = 8000;
+  const n = rate * seconds;
+  const buf = new DataView(new ArrayBuffer(44 + n));
+  const text = (o: number, t: string) => [...t].forEach((c, i) => buf.setUint8(o + i, c.charCodeAt(0)));
+  text(0, "RIFF");
+  buf.setUint32(4, 36 + n, true);
+  text(8, "WAVEfmt ");
+  buf.setUint32(16, 16, true);
+  buf.setUint16(20, 1, true); // PCM
+  buf.setUint16(22, 1, true); // mono
+  buf.setUint32(24, rate, true);
+  buf.setUint32(28, rate, true);
+  buf.setUint16(32, 1, true);
+  buf.setUint16(34, 8, true);
+  text(36, "data");
+  buf.setUint32(40, n, true);
+  for (let i = 0; i < n; i++) buf.setUint8(44 + i, 128); // 8-bit silence
+  return URL.createObjectURL(new Blob([buf.buffer], { type: "audio/wav" }));
+}
+
+/**
+ * DEV ONLY: lets a browser check stop Nani mid-line and restart
+ * (`window.__naniStop()`, `window.__naniRestart()`). The UI itself only offers
+ * restart once nothing is playing, so this is how the stop/restart race is driven.
+ */
+export function exposeDevRestart(start: () => Promise<void>, stop: () => void): void {
+  if (typeof window === "undefined" || !new URLSearchParams(window.location.search).get("mock")) return;
+  const w = window as unknown as { __naniRestart: () => Promise<void>; __naniStop: () => void };
+  w.__naniRestart = start;
+  w.__naniStop = stop;
+}
+
 export function installDevMock(): void {
   if (typeof window === "undefined") return;
   const mode = new URLSearchParams(window.location.search).get("mock");
@@ -37,13 +70,16 @@ export function installDevMock(): void {
   let step = 0;
   let phase: Phase = "name";
   let child = "";
+  // `&tts=long`: every line gets a 6s silent WAV, so the real <audio> path runs
+  // and a restart can land mid-line.
+  const ttsUrl = new URLSearchParams(window.location.search).get("tts") === "long" ? silentWavUrl(6) : null;
   const realFetch = window.fetch.bind(window);
 
   const turn = (naniLine: string, extra: Partial<TurnResult> = {}): TurnResult => ({
     sessionId: "mock",
     transcript: "",
     naniLine,
-    ttsUrl: null,
+    ttsUrl,
     phase,
     choices: [],
     sources: { stt: "mock", llm: "gemini" },

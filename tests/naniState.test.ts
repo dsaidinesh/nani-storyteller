@@ -80,6 +80,15 @@ describe("mic start and tap fallback", () => {
     expect(canAnswer(starting)).toBe(false);
   });
 
+  it("a cancel tap clears a leftover retry or tap hint", () => {
+    const retry = naniReducer(idle(), { type: "failed", via: "voice" });
+    expect(retry.notice).toBe("retry");
+    const cancelled = naniReducer(naniReducer(retry, { type: "micStarting" }), { type: "micCancelled" });
+    expect(cancelled.notice).toBeNull();
+    const hinted = naniReducer(naniReducer(idle(), { type: "inputMode", mode: "tap" }), { type: "micStarting" });
+    expect(naniReducer(hinted, { type: "micCancelled" }).notice).toBeNull();
+  });
+
   it("listen ends the starting state", () => {
     const listening = naniReducer(naniReducer(idle(), { type: "micStarting" }), { type: "listen" });
     expect(listening.micStarting).toBe(false);

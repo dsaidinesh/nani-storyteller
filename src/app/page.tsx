@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import Image from "next/image";
 import { Button } from "@astryxdesign/core/Button";
 import { Text } from "@astryxdesign/core/Text";
@@ -10,7 +11,8 @@ import { RecapCard, RESTART_LABEL } from "@/components/RecapCard";
 import { StatusPill } from "@/components/StatusPill";
 import { TalkButton } from "@/components/TalkButton";
 import { ThemeCards } from "@/components/ThemeCards";
-import { installDevMock } from "@/lib/client/devMock";
+import { exposeDevRestart, installDevMock } from "@/lib/client/devMock";
+import { stopNani } from "@/lib/client/playback";
 import { useNani } from "@/lib/client/useNani";
 
 if (process.env.NODE_ENV !== "production") installDevMock();
@@ -40,6 +42,10 @@ function Wordmark({ large = false }: { large?: boolean }) {
 export default function Page() {
   const { state, status, start, talk, choose, sayByTap, canAnswer } = useNani();
   const { screen, turn, voice, notice } = state;
+
+  useEffect(() => {
+    if (process.env.NODE_ENV !== "production") exposeDevRestart(start, stopNani);
+  }, [start]);
 
   if (screen === "welcome") {
     return (

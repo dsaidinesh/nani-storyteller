@@ -28,14 +28,18 @@ export function useNani() {
   // Identifies the current mic start; a cancel or restart bumps it so an older
   // start that settles late can't touch state that now belongs to a newer one.
   const startSeq = useRef(0);
+  // Bumped by start(): turns from an older story must not touch busy or state.
+  const flow = useRef(0);
 
   useEffect(() => {
     getStatus().then(setStatus);
     const mode: InputMode = recorder.supported() ? "record" : canBrowserListen() ? "browser" : "tap";
     dispatch({ type: "inputMode", mode });
     const seq = startSeq;
+    const fl = flow;
     return () => {
       seq.current++;
+      fl.current++;
       window.clearTimeout(recordTimer.current);
       recorder.cancel();
       stopBrowserListen();
@@ -57,11 +61,14 @@ export function useNani() {
   }, []);
 
   const play = useCallback(
-    async (turn: Awaited<ReturnType<typeof startSession>>) => {
+    async (turn: Awaited<ReturnType<typeof startSession>>, myFlow: number) => {
+      // A reply that lands after a restart belongs to the old story: drop it.
+      if (myFlow !== flow.current) return;
       sessionId.current = turn.sessionId;
       dispatch({ type: "turn", turn });
       // Stopped by a restart or unmount: that newer flow owns the state now.
       if (!(await speakNani(turn.naniLine, turn.ttsUrl))) return;
+      if (myFlow !== flow.current) return;
       if (isEndPhase(turn.phase)) await finish(turn.sessionId);
       else dispatch({ type: "spoken" });
     },
@@ -76,14 +83,17 @@ export function useNani() {
         dispatch({ type: "lost" });
         return;
       }
+      const myFlow = flow.current;
       dispatch({ type: "submit", childLine });
       try {
-        await play(await sendTurn(id, input));
+        await play(await sendTurn(id, input), myFlow);
       } catch (err) {
+        if (myFlow !== flow.current) return;
         if (err instanceof SessionLostError) dispatch({ type: "lost" });
         else dispatch({ type: "failed", via });
       } finally {
-        busy.current = false;
+        // A restart mid-turn owns busy now; the old turn must not clear it.
+        if (myFlow === flow.current) busy.current = false;
       }
     },
     [play],
@@ -92,20 +102,22 @@ export function useNani() {
   const start = useCallback(async () => {
     if (busy.current) return;
     busy.current = true;
+    const myFlow = ++flow.current;
+    // Stop the old line first, so it can't abort the priming play() below.
+    stopNani();
     // Must run synchronously inside the tap, before any await (iOS autoplay).
     primeAudio();
-    stopNani();
     recorder.cancel();
     micStarting.current = false;
     startSeq.current++;
     sessionId.current = null;
     dispatch({ type: "start" });
     try {
-      await play(await startSession());
+      await play(await startSession(), myFlow);
     } catch {
-      dispatch({ type: "lost" });
+      if (myFlow === flow.current) dispatch({ type: "lost" });
     } finally {
-      busy.current = false;
+      if (myFlow === flow.current) busy.current = false;
     }
   }, [play]);
 
