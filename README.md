@@ -110,7 +110,7 @@ These need a real browser with a microphone, so they are not automated:
 
 ## Docker
 
-Verified without Docker on the dev machine. `docker compose up` was not run locally (8 GB RAM machine without Docker). Instead, the standalone build (`npm run build`, then `node server.js` with `.next/static`, `public` and `src/data` copied in, the same layout the Dockerfile produces) was started with no keys and a full story plus recap was played through `/api/session`, `/api/turn` and `/api/recap`. `docker-compose.yml` uses `env_file` with `required: false`, which needs Docker Compose 2.24 or newer. The image build needs network access, because `next/font` downloads Noto Sans Devanagari at build time. The container runs as the non-root `node` user. The Dockerfile copies `src/data` because the English word list is read from disk at runtime.
+Verified with `docker compose up --build` (Docker Compose v5.8 on Podman 6.2, Windows/WSL2) from a clean clone with **no `.env`**: the image builds, the app serves on port 3000, `/api/status` reports "key not set" for every service, the hands-free assets under `/vad/` are served, and a full story plus recap plays through `/api/session`, `/api/turn` and `/api/recap` on the fallbacks. `docker-compose.yml` uses `env_file` with `required: false`, which needs Docker Compose 2.24 or newer. The image build needs network access, because `next/font` downloads Noto Sans Devanagari at build time. The container runs as the non-root `node` user. The Dockerfile copies `src/data` because the English word list is read from disk at runtime.
 
 ## Stack
 
