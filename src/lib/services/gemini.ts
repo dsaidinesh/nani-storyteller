@@ -23,14 +23,14 @@ const SCHEMA = {
   required: ["naniLine", "stepDone", "offTopic"],
 };
 
-type Reply = Omit<NaniReply, "source"> & { source: "gemini" | "gemini-fallback" };
+const BLOCKED_FINISH = new Set(["SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII"]);
 
 async function callModel(
   model: string,
   key: string,
   p: { system: string; user: string },
   final: boolean,
-): Promise<Omit<NaniReply, "source"> | null> {
+): Promise<Omit<NaniReply, "source"> | "blocked" | null> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
   try {
@@ -56,10 +56,20 @@ async function callModel(
     const data = await res.json();
     if (data?.promptFeedback?.blockReason) {
       console.warn(`gemini: ${model} blocked (${data.promptFeedback.blockReason})`);
-      return null;
+      return "blocked";
+    }
+    const finish = data?.candidates?.[0]?.finishReason;
+    if (BLOCKED_FINISH.has(finish)) {
+      console.warn(`gemini: ${model} blocked (finishReason ${finish})`);
+      return "blocked";
     }
     const parts: { text?: string }[] = data?.candidates?.[0]?.content?.parts ?? [];
-    const text = parts.map((x) => x.text ?? "").join("");
+    const text = parts
+      .map((x) => x.text ?? "")
+      .join("")
+      .trim()
+      .replace(/^```(?:json)?\s*/i, "")
+      .replace(/\s*```$/, "");
     let obj: unknown;
     try {
       obj = JSON.parse(text);
@@ -77,6 +87,7 @@ async function callModel(
       console.warn(`gemini: ${model} off-spec output`);
       return null;
     }
+    // `choice` is not validated here; the story engine (Task 7) matches it against real choices.
     return {
       naniLine: o.naniLine.trim(),
       stepDone: o.stepDone,
@@ -94,11 +105,12 @@ async function callModel(
 export async function naniReply(
   p: { system: string; user: string },
   final: boolean,
-): Promise<Reply | null> {
+): Promise<(Omit<NaniReply, "source"> & { source: "gemini" | "gemini-fallback" }) | null> {
   const key = process.env.GEMINI_API_KEY;
   if (!key) return null;
   for (let i = 0; i < MODELS.length; i++) {
     const r = await callModel(MODELS[i], key, p, final);
+    if (r === "blocked") return null; // safety block: second model would block too
     if (r) return { ...r, source: i === 0 ? "gemini" : "gemini-fallback" };
   }
   return null;
