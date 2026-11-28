@@ -158,6 +158,13 @@ export function useNani() {
     }, SILENCE_MS);
   }, []);
 
+  /** Where to go when the VAD can't work: the one-tap recorder if server STT works, else browser speech or taps. */
+  const nonVadMode = useCallback(
+    (): InputMode =>
+      sttLive.current && recorder.supported() ? "record" : canBrowserListen() ? "browser" : "tap",
+    [],
+  );
+
   const openVad = useCallback(
     (myFlow: number) => {
       const live = () => myFlow === flow.current;
@@ -199,10 +206,10 @@ export function useNani() {
         // Mic denied or missing: pictures (the talk button still retries the mic).
         // The VAD itself failed to load: the one-tap recorder.
         if (err instanceof vad.VadMicError) setMode("tap");
-        else setMode(recorder.supported() ? "record" : canBrowserListen() ? "browser" : "tap");
+        else setMode(nonVadMode());
       });
     },
-    [armSilence, closeListening, setLevel, setMode],
+    [armSilence, closeListening, nonVadMode, setLevel, setMode],
   );
 
   /** Picks how this story listens. Hands-free whenever the browser can. */
@@ -230,6 +237,8 @@ export function useNani() {
     const next = canBrowserListen() ? "browser" : "tap";
     const handsFree = next === "browser" && mode.current.handsFree;
     teardown();
+    // Tap mode's talk button must not record and upload to the failing STT again.
+    sttLive.current = false;
     mode.current = { input: next, handsFree };
     dispatch({ type: "sttUnavailable", mode: next });
   }, [teardown]);
@@ -289,6 +298,9 @@ export function useNani() {
       const seq = ++listenSeq.current;
       window.clearTimeout(silenceTimer.current);
       const stale = () => seq !== listenSeq.current || myFlow !== flow.current || paused.current;
+      // The silence clock starts now, even while a mic prompt is still open, so
+      // the name step's "दोस्त" hint shows if the prompt is never answered.
+      armSilence(seq);
       if (m.input === "vad") {
         if (!vad.isOpen()) {
           const p = vadOpening.current;
@@ -305,22 +317,29 @@ export function useNani() {
         dispatch({ type: "listen" });
         await sleep(GUARD_MS);
         if (stale()) return;
-        await vad.resume();
-        if (stale()) {
-          if (seq === listenSeq.current) void vad.pause();
+        try {
+          await vad.resume();
+        } catch {
+          if (myFlow !== flow.current) return;
+          // The audio graph broke (device gone, context closed): leave hands-free VAD.
+          vadOpening.current = null;
+          vad.destroy();
+          closeListening();
+          dispatch({ type: "failed" });
+          setMode(nonVadMode(), true);
+          if (mode.current.handsFree) void openListeningRef.current(myFlow);
           return;
         }
-        armSilence(seq);
+        if (stale() && seq === listenSeq.current) void vad.pause();
         return;
       }
       if (m.input === "browser") {
         dispatch({ type: "listen" });
-        armSilence(seq);
         await sleep(GUARD_MS);
         if (!stale()) void browserLoop(seq, myFlow);
       }
     },
-    [armSilence, browserLoop],
+    [armSilence, browserLoop, closeListening, nonVadMode, setMode],
   );
 
   const play = useCallback(

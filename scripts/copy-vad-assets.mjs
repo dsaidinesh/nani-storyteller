@@ -19,7 +19,8 @@ const FILES = [
 ];
 
 if (!existsSync(vad) || !existsSync(ort)) {
-  // e.g. the Docker deps stage before node_modules is complete: prebuild copies later.
+  // A partial install (packages missing): skip quietly. In Docker, the deps-stage
+  // postinstall copy is discarded anyway; prebuild in the build stage is what ships.
   console.warn("copy-vad-assets: @ricky0123/vad-web or onnxruntime-web not installed, skipped");
   process.exit(0);
 }

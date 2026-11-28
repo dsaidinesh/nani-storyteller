@@ -78,7 +78,7 @@ Gemini wrote the line on about 9 to 10 of 10 turns. The rest used the scripted f
 After the one "कहानी शुरू करो" tap and the mic permission prompt, the child never taps to talk. Nani speaks, the mic opens by itself, the child talks, the turn ends on silence and is sent, Nani replies, and the loop runs until the recap.
 
 - **Voice activity detection in the browser:** Silero VAD v5 via `@ricky0123/vad-web` (onnxruntime-web, wasm, one thread). A turn ends after about 700 ms of silence. Speech shorter than 250 ms (coughs, taps) is ignored, and 300 ms before speech start is kept. The clip is encoded as 16 kHz 16-bit WAV in the browser and posted to `/api/turn` like any recorded turn.
-- **Local assets, no CDN:** `scripts/copy-vad-assets.mjs` copies the worklet, the model and the ort wasm (about 16 MB) into `public/vad/`. It runs on `postinstall` and `prebuild`, so Docker builds get them too. The files are gitignored.
+- **Local assets, no CDN:** `scripts/copy-vad-assets.mjs` copies the worklet, the model and the ort wasm (about 16 MB) into `public/vad/`. It runs on `postinstall` and `prebuild`; in Docker, `prebuild` in the build stage is the copy that ships. The files are gitignored.
 - **Turn-taking:** the mic hears nothing while Nani speaks or thinks. It opens 250 ms after her audio ends, so her tail isn't captured (echo cancellation, noise suppression and auto gain are on). The big button becomes **रुको / चलो** (pause and resume). Picture cards stay tappable while the mic listens, and a tap answers the turn.
 - **Silence:** after 12 s with no speech, one silence turn is sent so Nani re-asks with two choices; after that the mic just keeps listening. On the name step nothing is sent: the "😊 दोस्त" card and the tap hint appear instead.
 - **Fallbacks:** if `/api/status` says STT has no key, or a turn comes back with `sources.stt: "unavailable"`, the app moves to browser speech recognition (still hands-free, in Chrome) or to picture taps. If the VAD fails to load, the app uses the one-tap recorder. If the mic is denied, it uses taps. The mic is turned off at the recap, the lost screen, on restart and on unmount.
@@ -90,7 +90,7 @@ Manual check: Chrome with a mic, a Sarvam key, and the volume up. Start a story,
 ## Tests
 
 ```bash
-npm test      # 228 tests (Vitest)
+npm test      # 253 tests (Vitest)
 npm run build # production build
 ```
 

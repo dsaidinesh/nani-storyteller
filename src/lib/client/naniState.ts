@@ -96,6 +96,8 @@ export function naniReducer(state: NaniState, action: NaniAction): NaniState {
       return {
         ...state,
         voice: "thinking",
+        // A picture tap during a hands-free mic prompt answers the turn: drop "माइक खुल रहा है…".
+        micStarting: false,
         childLine: action.childLine ?? state.childLine,
         notice: state.notice === "tapHint" ? "tapHint" : null,
         silenceSent: false,

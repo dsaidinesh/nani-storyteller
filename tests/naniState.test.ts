@@ -163,8 +163,14 @@ describe("hands-free", () => {
     expect(canAnswer(naniReducer(hf(), { type: "submit" }))).toBe(false);
   });
 
-  it("an open mic prompt does not block pictures hands-free", () => {
-    expect(canAnswer(naniReducer(hf(), { type: "micStarting" }))).toBe(true);
+  it("an open mic prompt does not block pictures hands-free, and a tap clears its caption", () => {
+    const prompting = naniReducer(hf(), { type: "micStarting" });
+    expect(canAnswer(prompting)).toBe(true);
+    expect(naniReducer(prompting, { type: "submit", childLine: "🐒 a" }).micStarting).toBe(false);
+  });
+
+  it("the name hint fires while the mic prompt is still unanswered", () => {
+    expect(onSilence(naniReducer(hf(turn()), { type: "micStarting" }))).toBe("nameHint");
   });
 
   it("pause stops listening, resume clears it, and pause is a no-op outside hands-free", () => {
