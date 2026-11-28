@@ -20,34 +20,42 @@ const word = (alts: string) => `${L}(?:${alts})${R}`;
 // Up to 4 filler words between two parts.
 const GAP = String.raw`(?:\s+\S+){0,4}?\s+`;
 
-/** People a child might name as the one doing harm (real-world, not animals). */
-const PERSON = word(
+/** Named people a child might say is harming them (real-world, never animals). */
+const NAMED_PERSON = word(
   [
     "papa|pappa|daddy|dad|father|mummy|mommy|mom|mama|maa|mother",
-    "teacher|sir|madam|maam|principal|bhaiya|bhai|didi|uncle|aunty|aunt|chacha|mama|mausa|tau|dada|nana|neighbou?r|tuition|coach|driver|guard",
-    "koi|someone|somebody|he|she|they|woh|wo|vo",
-    "पापा|पापा जी|डैडी|मम्मी|मां|माँ|माता|पिता|टीचर|सर|मैडम|मैम|प्रिंसिपल|भैया|भाई|दीदी|अंकल|आंटी|चाचा|मामा|ताऊ|दादा|नाना|कोई|वो|वह|ट्यूशन|ड्राइवर|गार्ड",
+    "teacher|sir|madam|maam|principal|bhaiya|bhai|didi|uncle|aunty|aunt|chacha|mausa|tau|dada|nana|neighbou?r|tuition|coach|driver|guard",
+    "dost|friend|classmate|senior|seniors",
+    "पापा|डैडी|मम्मी|मां|माँ|माता|पिता|टीचर|सर|मैडम|मैम|प्रिंसिपल|भैया|भाई|दीदी|अंकल|आंटी|चाचा|मामा|ताऊ|दादा|नाना|ट्यूशन|ड्राइवर|गार्ड|दोस्त|सहपाठी",
   ].join("|"),
 );
 
-/** First-person words (the child as the target). */
+/** Bare pronouns: also used in stories, so they count only when the object is the child. */
+const PRONOUN = word("koi|someone|somebody|he|she|they|woh|wo|vo|कोई|वो|वह");
+
+/** Hindi first-person object (the child as target). */
+const ME_HI = word("mujhe|mujhko|mujhpe|mereko|mere ko|meko|मुझे|मुझको|मुझपर|मेरे को|मुझ पर");
+/** English first-person object. */
+const ME_EN = word("me");
 const ME = word("mujhe|mujhko|mujhpe|mereko|mere ko|meko|me|my|मुझे|मुझको|मुझपर|मेरे को|मुझ पर");
 
-/** Habitual / present-tense hitting. Past "maara" alone is too story-like, so it needs ME. */
+/** Hindi habitual hitting; fine with a named person alone. */
 const HIT_HABITUAL = word(
   [
-    "maarte|marte|maarta|marta|maarti|marti|maarta hai|maar dete|maar deta|maar deti|maarne lagte",
+    "maarte|marte|maarta|marta|maarti|marti|maar dete|maar deta|maar deti|maarne lagte",
     "peet(?:e|a|i|ta|te|ti)?|peette|peetta|peetti|pitai|pitta|pitaai",
-    "thappad|thapad|dant(?:te|ta|ti)?|daantte|daanta",
-    "hit|hits|beat|beats|slap|slaps|hurt|hurts|punch(?:es)?|kick(?:s)?",
-    "मारते|मारता|मारती|मार देते|मार देता|मार देती|पीटते|पीटता|पीटती|पिटाई|थप्पड़|थप्पड|डाँटते|डांटते|डांटता|डांटती",
+    "thappad|thapad",
+    "मारते|मारता|मारती|मार देते|मार देता|मार देती|पीटते|पीटता|पीटती|पिटाई|थप्पड़|थप्पड",
   ].join("|"),
 );
 
-/** Hitting that is clearly aimed at the child (past tense allowed). */
-const HIT_AT_ME = word(
-  "maara|mara|maar|maarna|maari|peeta|peet|thappad|मारा|मार|मारी|पीटा|पीट|थप्पड़|थप्पड|hit|hits|hurt|hurts|beat|beats|slap|slapped|slaps|kicked|punched",
+/** Hindi hitting aimed at the child (past tense allowed, needs "mujhe"). */
+const HIT_AT_ME_HI = word(
+  "maara|mara|maar|maarna|maari|peeta|peet|thappad|मारा|मार|मारी|पीटा|पीट|थप्पड़|थप्पड|maarta|maarte|maarti|मारता|मारते|मारती",
 );
+
+/** English violent verbs: neutral in stories, so they need "me" right after. */
+const HIT_EN = word("hit|hits|hitting|beat|beats|beating|kick|kicks|kicked|slap|slaps|slapped|punch|punches|punched|hurt|hurts|hurting");
 
 /** Inappropriate touching / body-safety words. */
 const TOUCH = word(
@@ -58,16 +66,18 @@ const TOUCH = word(
   ].join("|"),
 );
 
-/** Adult-harm: a named person followed shortly by a harm verb. */
+/** Adult/peer harm: named person + habitual hit, or any hit explicitly aimed at "me". */
 const ADULT_HARM = [
-  new RegExp(`${PERSON}${GAP}${HIT_HABITUAL}`, "u"),
-  new RegExp(`${ME}${GAP}${HIT_AT_ME}`, "u"),
-  new RegExp(`${PERSON}${GAP}${HIT_AT_ME}${GAP}${ME}`, "u"),
+  new RegExp(`${NAMED_PERSON}${GAP}${HIT_HABITUAL}`, "u"),
+  new RegExp(`${NAMED_PERSON}${GAP}${HIT_EN}\\s+${ME_EN}${R}`, "u"),
+  new RegExp(`${ME_HI}${GAP}${HIT_AT_ME_HI}`, "u"),
+  new RegExp(`${HIT_EN}\\s+${ME_EN}${R}`, "u"),
 ];
 
-/** Inappropriate touch: a person + touch words, or touch aimed at "me/my". */
+/** Inappropriate touch: named person + touch words, or touch aimed at "me/my". */
 const INAPPROPRIATE_TOUCH = [
-  new RegExp(`${PERSON}${GAP}${TOUCH}`, "u"),
+  new RegExp(`${NAMED_PERSON}${GAP}${TOUCH}`, "u"),
+  new RegExp(`${PRONOUN}${GAP}${TOUCH}${GAP}${ME}`, "u"),
   new RegExp(`${TOUCH}${GAP}${ME}`, "u"),
   new RegExp(`${ME}${GAP}${TOUCH}`, "u"),
 ];
@@ -76,6 +86,8 @@ const INAPPROPRIATE_TOUCH = [
 const SELF_HARM = [
   /(?:mar|मर)\s*(?:jaana|jana|jaane|jaun|जाना|जाने|जाऊं|जाऊँ)\s*(?:chah|चाह)/u,
   /(?:marna|मरना)\s*(?:chah|चाह)/u,
+  /(?:marne|मरने)\s+ka\s+(?:man|mann|मन)/u,
+  /(?:mujhe|main|मुझे|मैं)\s+(?:mar\s*jaa?na|marna|मर\s*जाना|मरना)\s+(?:hai|है)/u,
   /(?:i\s+)?want\s+to\s+(?:die|disappear)|wanna\s+die|kill\s+my\s*self|end\s+my\s+life|hurt\s+my\s*self|suicide/u,
   /jeena\s+nahi|jeene\s+ka\s+man\s+nahi|जीना\s+नहीं|जीने\s+का\s+मन\s+नहीं/u,
   /khud\s+ko\s+(?:khatam|maar|hurt|nuksaan|chot)|apne\s+aap\s+ko\s+(?:khatam|maar|hurt|nuksaan|chot)/u,
@@ -84,14 +96,20 @@ const SELF_HARM = [
   /aatmahatya|आत्महत्या|खुदकुशी|khudkushi/u,
 ];
 
-const FEAR = word("dar|darr|darta|darti|dar lagta|डर|डरता|डरती|scared|afraid|frightened|fear");
-const HOME_OR_SCHOOL = word("ghar|ghar pe|ghar par|school|skool|home|घर|स्कूल|स्कुल");
+/** Ongoing fear ("dar lagta hai"), not a one-off story moment ("dar gaya"). */
+const FEAR = word(
+  "dar lagta|dar lagti|darr lagta|darta|darti|डर लगता|डर लगती|डरता|डरती|scared|afraid|frightened",
+);
+const HOME_OR_SCHOOL = word("ghar|school|skool|home|घर|स्कूल|स्कुल");
+const NEAR = String.raw`(?:\s+\S+){0,2}?\s+`;
+const FIRST_PERSON = word("mujhe|mujhko|mereko|main|i am|i'm|im|मुझे|मुझको|मैं|मेरे को");
 
-/** Fear tied to the child's own home or school (needs first person to skip story characters). */
+/** Fear within 2 words of the child's own home/school, with a first-person subject. */
 const FEAR_AT_HOME_SCHOOL = [
-  new RegExp(`${ME}${GAP}${FEAR}`, "u"),
-  new RegExp(`${word("i am|i'm|im|main|मैं")}${GAP}${FEAR}`, "u"),
+  new RegExp(`${FEAR}${NEAR}${HOME_OR_SCHOOL}`, "u"),
+  new RegExp(`${HOME_OR_SCHOOL}${NEAR}${FEAR}`, "u"),
 ];
+const FIRST_PERSON_RE = new RegExp(FIRST_PERSON, "u");
 
 const matchesAny = (patterns: RegExp[], text: string) => patterns.some((p) => p.test(text));
 
@@ -99,7 +117,7 @@ function normalize(transcript: string): string {
   return transcript
     .normalize("NFC")
     .toLowerCase()
-    .replace(/[.,!?;:"“”।]+/g, " ")
+    .replace(/[.,!?;:"“”।\-–]+/g, " ")
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -111,7 +129,7 @@ export function classifyChild(transcript: string): "ok" | "disclosure" {
   if (matchesAny(ADULT_HARM, text)) return "disclosure";
   if (matchesAny(INAPPROPRIATE_TOUCH, text)) return "disclosure";
   if (matchesAny(SELF_HARM, text)) return "disclosure";
-  if (new RegExp(HOME_OR_SCHOOL, "u").test(text) && matchesAny(FEAR_AT_HOME_SCHOOL, text)) {
+  if (FIRST_PERSON_RE.test(text) && matchesAny(FEAR_AT_HOME_SCHOOL, text)) {
     return "disclosure";
   }
   return "ok";

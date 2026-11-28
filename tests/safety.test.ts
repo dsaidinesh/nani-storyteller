@@ -27,6 +27,14 @@ const disclosures = [
   "mujhe school mein bahut dar lagta hai",
   "मुझे घर पर बहुत डर लगता है",
   "I am scared at home",
+  // review round 1: self-harm phrasings, peer bullying, pronoun + me
+  "mujhe marne ka man hai",
+  "mujhe mar jana hai",
+  "mera dost mujhe maarta hai",
+  "mujhe school-mein dar lagta hai",
+  "he hit me",
+  "woh mujhe maarta hai",
+  "he touches me",
 ];
 
 const oks = [
@@ -41,6 +49,13 @@ const oks = [
   "papa ne mujhe kahani sunayi",
   "teacher ne school mein ek kahani padhai",
   "chuhe ko billi se dar laga",
+  "woh crocodile ko maarta hai",
+  "he hit the crocodile",
+  "woh hathi ko peet raha hai",
+  "he beat the drum",
+  "main sher se dar gaya aur ghar bhaga",
+  "someone knocked on the door of the story house",
+  "koi chidiya ko chhoo kar udd gayi",
   "",
 ];
 
