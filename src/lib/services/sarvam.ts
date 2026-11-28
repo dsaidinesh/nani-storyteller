@@ -1,0 +1,123 @@
+/**
+ * Sarvam adapter: Saaras speech-to-text and Bulbul text-to-speech over REST.
+ * Every function returns null on a missing key or any failure, so callers can
+ * fall back (browser speech / scripted flow). Keys are never logged.
+ */
+
+const BASE = "https://api.sarvam.ai";
+const TIMEOUT_MS = 8000;
+
+const EXT: Record<string, string> = {
+  "audio/webm": "webm",
+  "audio/ogg": "ogg",
+  "audio/mp4": "mp4",
+  "audio/mpeg": "mp3",
+  "audio/wav": "wav",
+  "audio/x-wav": "wav",
+  "audio/aac": "aac",
+};
+
+function voice() {
+  const pace = Number(process.env.NANI_TTS_PACE || 0.85);
+  return {
+    speaker: process.env.NANI_TTS_VOICE || "ritu",
+    pace: Number.isFinite(pace) ? pace : 0.85,
+    model: "bulbul:v3",
+  };
+}
+
+function errName(e: unknown): string {
+  return e instanceof Error ? e.name : "error";
+}
+
+export async function transcribe(audio: Blob, mimeType: string): Promise<string | null> {
+  const key = process.env.SARVAM_API_KEY;
+  if (!key) return null;
+  const type = mimeType || audio.type || "audio/webm";
+  const ext = EXT[type.split(";")[0].trim().toLowerCase()] ?? "webm";
+  const fd = new FormData();
+  fd.set("file", new Blob([audio], { type }), `child.${ext}`);
+  fd.set("model", "saaras:v4");
+  fd.set("mode", "codemix");
+  fd.set("language_code", "hi-IN");
+
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+  try {
+    const res = await fetch(`${BASE}/speech-to-text`, {
+      method: "POST",
+      headers: { "api-subscription-key": key },
+      body: fd,
+      signal: ctrl.signal,
+    });
+    if (!res.ok) {
+      console.warn(`sarvam stt: http ${res.status}`);
+      return null;
+    }
+    const data = (await res.json()) as { transcript?: unknown };
+    return typeof data.transcript === "string" ? data.transcript.trim() : null;
+  } catch (e) {
+    console.warn(`sarvam stt: failed (${errName(e)})`);
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * Streams MP3 from POST /text-to-speech/stream (fields per sarvamai's
+ * TextToSpeechStreamRequest: note `language_code`, not `target_language_code`).
+ * The 8 s timeout covers the wait for the first byte only.
+ */
+export async function ttsStream(text: string): Promise<ReadableStream<Uint8Array> | null> {
+  const key = process.env.SARVAM_API_KEY;
+  if (!key) return null;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+  try {
+    const res = await fetch(`${BASE}/text-to-speech/stream`, {
+      method: "POST",
+      headers: { "api-subscription-key": key, "content-type": "application/json" },
+      body: JSON.stringify({ text, language_code: "hi-IN", output_audio_codec: "mp3", ...voice() }),
+      signal: ctrl.signal,
+    });
+    if (!res.ok || !res.body) {
+      console.warn(`sarvam tts stream: http ${res.status}`);
+      return null;
+    }
+    return res.body;
+  } catch (e) {
+    console.warn(`sarvam tts stream: failed (${errName(e)})`);
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Non-streaming fallback: POST /text-to-speech, returns the decoded WAV bytes. */
+export async function ttsWav(text: string): Promise<Uint8Array | null> {
+  const key = process.env.SARVAM_API_KEY;
+  if (!key) return null;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+  try {
+    const res = await fetch(`${BASE}/text-to-speech`, {
+      method: "POST",
+      headers: { "api-subscription-key": key, "content-type": "application/json" },
+      body: JSON.stringify({ text, target_language_code: "hi-IN", ...voice() }),
+      signal: ctrl.signal,
+    });
+    if (!res.ok) {
+      console.warn(`sarvam tts: http ${res.status}`);
+      return null;
+    }
+    const data = (await res.json()) as { audios?: unknown };
+    const b64 = Array.isArray(data.audios) ? data.audios[0] : undefined;
+    return typeof b64 === "string" && b64 ? new Uint8Array(Buffer.from(b64, "base64")) : null;
+  } catch (e) {
+    console.warn(`sarvam tts: failed (${errName(e)})`);
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
