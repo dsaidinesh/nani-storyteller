@@ -1,26 +1,20 @@
-@import "tailwindcss";
+/* Layer order MUST stay above every import (Astryx README: a @layer line below the
+   Tailwind import silently inverts the cascade). */
+@layer reset, theme, base, astryx-base, astryx-theme, components, utilities;
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@import '@astryxdesign/theme-butter/fonts.css';
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/preflight.css' layer(base);
+@import '@astryxdesign/core/reset.css';
+@import '@astryxdesign/core/astryx.css';
+@import '@astryxdesign/theme-butter/theme.css';
+@import '@astryxdesign/core/tailwind-theme.css';
+@import 'tailwindcss/utilities.css' layer(utilities);
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/* Hindi captions: fall back to Noto Sans Devanagari (loaded in layout.tsx) for
+   Devanagari glyphs while keeping the theme's Latin font first. */
+@layer base {
+  body {
+    font-family: var(--font-family-body, system-ui), var(--font-devanagari), sans-serif;
   }
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
 }
