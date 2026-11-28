@@ -163,4 +163,26 @@ describe("session tokens", () => {
     expect(out.childTranscripts.at(-1)).toBe("said 39");
     expect(out.flags.length).toBe(5);
   });
+
+  it("keeps the first disclosure flag plus the newest 4", () => {
+    const flags = Array.from({ length: 7 }, (_, i) => ({ kind: "disclosure" as const, words: `w${i}` }));
+    const out = openSession(sealSession(storySession({ flags })))!;
+    expect(out.flags.map((f) => f.words)).toEqual(["w0", "w3", "w4", "w5", "w6"]);
+    const few = flags.slice(0, 3);
+    expect(openSession(sealSession(storySession({ flags: few })))!.flags).toEqual(few);
+  });
+
+  it("a malformed session inside a valid token opens as undefined", () => {
+    const bad: Partial<Session>[] = [
+      { phase: "hacked" as Session["phase"] },
+      { stepIndex: "1" as unknown as number },
+      { history: [{ who: "nani", text: 5 as unknown as string }] },
+      { history: [{ who: "admin" as "nani", text: "x" }] },
+      { history: [null as unknown as Session["history"][number]] },
+      { childTranscripts: [7 as unknown as string] },
+      { slots: null as unknown as Session["slots"] },
+    ];
+    for (const over of bad) expect(openSession(sealSession(storySession(over)))).toBeUndefined();
+    expect(openSession(sealSession(storySession()))).toBeDefined();
+  });
 });

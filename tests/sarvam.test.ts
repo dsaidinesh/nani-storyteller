@@ -116,24 +116,48 @@ describe("serviceStatus", () => {
 });
 
 describe("voiced lines", () => {
+  const line = "नानी की लाइन";
+  const exp = () => Date.now() + 60_000;
+
   it("only a line's own signature verifies", () => {
-    const sig = signLine("नानी की लाइन");
+    const e = exp();
+    const sig = signLine(line, e);
+    const es = String(e);
     expect(sig).toMatch(/^[A-Za-z0-9_-]{43}$/);
-    expect(verifyLine("नानी की लाइन", sig)).toBe(true);
-    expect(verifyLine("something else", sig)).toBe(false);
-    expect(verifyLine("नानी की लाइन", sig.slice(0, -1) + (sig.endsWith("A") ? "B" : "A"))).toBe(false);
-    expect(verifyLine("नानी की लाइन", "")).toBe(false);
-    expect(verifyLine("नानी की लाइन", null)).toBe(false);
-    expect(verifyLine("", signLine(""))).toBe(false);
+    expect(verifyLine(line, sig, es)).toBe(true);
+    expect(verifyLine("something else", sig, es)).toBe(false);
+    expect(verifyLine(line, sig.slice(0, -1) + (sig.endsWith("A") ? "B" : "A"), es)).toBe(false);
+    expect(verifyLine(line, "", es)).toBe(false);
+    expect(verifyLine(line, null, es)).toBe(false);
+    expect(verifyLine("", signLine("", e), es)).toBe(false);
+  });
+
+  it("binds and enforces the expiry", () => {
+    vi.useFakeTimers();
+    try {
+      const e = exp();
+      const sig = signLine(line, e);
+      expect(verifyLine(line, sig, String(e))).toBe(true);
+      expect(verifyLine(line, sig, String(e + 1))).toBe(false); // tampered exp
+      expect(verifyLine(line, sig, null)).toBe(false);
+      expect(verifyLine(line, sig, "")).toBe(false);
+      expect(verifyLine(line, sig, "abc")).toBe(false);
+      expect(verifyLine(line, sig, `${e}.5`)).toBe(false);
+      vi.setSystemTime(e + 1);
+      expect(verifyLine(line, sig, String(e))).toBe(false); // expired
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("is stateless: a signature stays valid on any instance with the same key", () => {
-    const sig = signLine("नानी की लाइन");
-    expect(verifyLine("नानी की लाइन", sig)).toBe(true);
+    const e = exp();
+    const sig = signLine(line, e);
+    expect(verifyLine(line, sig, String(e))).toBe(true);
     const saved = process.env.NANI_SESSION_SECRET;
     process.env.NANI_SESSION_SECRET = "another-deployment";
     try {
-      expect(verifyLine("नानी की लाइन", sig)).toBe(false);
+      expect(verifyLine(line, sig, String(e))).toBe(false);
     } finally {
       if (saved === undefined) delete process.env.NANI_SESSION_SECRET;
       else process.env.NANI_SESSION_SECRET = saved;

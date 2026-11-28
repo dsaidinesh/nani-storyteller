@@ -10,7 +10,7 @@ export async function GET(request: Request) {
   const text = params.get("text") ?? "";
   if (!process.env.SARVAM_API_KEY) return new Response(null, { status: 204 });
   // Only voice lines the engine signed: not an open TTS proxy.
-  if (!verifyLine(text, params.get("sig"))) return Response.json({ error: "unknown_line" }, { status: 404 });
+  if (!verifyLine(text, params.get("sig"), params.get("exp")))return Response.json({ error: "unknown_line" }, { status: 404 });
 
   const stream = await ttsStream(text);
   if (stream) {

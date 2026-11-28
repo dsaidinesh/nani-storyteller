@@ -100,9 +100,18 @@ describe("startSession", () => {
 
   it("ttsUrl is set when the Sarvam key exists", () => {
     process.env.SARVAM_API_KEY = "k";
-    const r = startSession();
-    expect(r.ttsUrl).toBe(`/api/tts?text=${encodeURIComponent(NAME_QUESTION)}&sig=${signLine(NAME_QUESTION)}`);
-    expect(verifyLine(NAME_QUESTION, new URL(r.ttsUrl!, "http://x").searchParams.get("sig"))).toBe(true);
+    vi.useFakeTimers({ now: 1_000_000 });
+    try {
+      const r = startSession();
+      const exp = 1_000_000 + 60 * 60 * 1000;
+      expect(r.ttsUrl).toBe(
+        `/api/tts?text=${encodeURIComponent(NAME_QUESTION)}&exp=${exp}&sig=${signLine(NAME_QUESTION, exp)}`,
+      );
+      const q = new URL(r.ttsUrl!, "http://x").searchParams;
+      expect(verifyLine(NAME_QUESTION, q.get("sig"), q.get("exp"))).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

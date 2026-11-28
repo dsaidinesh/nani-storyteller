@@ -32,7 +32,8 @@ function trim(s: Session): Session {
     ...s,
     history: s.history.slice(-MAX_HISTORY),
     childTranscripts: s.childTranscripts.slice(-MAX_TRANSCRIPTS),
-    flags: s.flags.slice(-MAX_FLAGS),
+    // The first disclosure is the one that matters most; keep it plus the newest ones.
+    flags: s.flags.length > MAX_FLAGS ? [s.flags[0], ...s.flags.slice(1).slice(-(MAX_FLAGS - 1))] : s.flags,
   };
 }
 
@@ -45,16 +46,28 @@ export function sealSession(s: Session): string {
   return Buffer.concat([Buffer.from([VERSION]), iv, cipher.getAuthTag(), body]).toString("base64url");
 }
 
+const PHASES = new Set<string>(["name", "pickTheme", "story", "done", "disclosure-ended"]);
+const num = (v: unknown) => typeof v === "number" && Number.isFinite(v);
+const str = (v: unknown) => typeof v === "string";
+
 function isSession(v: unknown): v is Session {
   const s = v as Session;
   return (
     !!s &&
     typeof s === "object" &&
-    typeof s.id === "string" &&
-    typeof s.phase === "string" &&
-    typeof s.createdAt === "number" &&
+    str(s.id) &&
+    PHASES.has(s.phase) &&
+    num(s.createdAt) &&
+    num(s.stepIndex) &&
+    num(s.turnInStep) &&
+    num(s.misses) &&
+    num(s.spokenMs) &&
+    !!s.slots &&
+    typeof s.slots === "object" &&
     Array.isArray(s.history) &&
+    s.history.every((h) => !!h && (h.who === "nani" || h.who === "child") && str(h.text)) &&
     Array.isArray(s.childTranscripts) &&
+    s.childTranscripts.every(str) &&
     Array.isArray(s.flags)
   );
 }

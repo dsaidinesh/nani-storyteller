@@ -39,8 +39,10 @@ async function jsonTurn(body: Record<string, unknown>) {
 }
 
 const recap = (sessionToken: unknown) => recapPOST(json("/api/recap", { sessionToken }));
-const tts = (text: string, sig = signLine(text)) =>
-  ttsGET(new Request(`${base}/api/tts?text=${encodeURIComponent(text)}&sig=${sig}`));
+const tts = (text: string, sig?: string, exp = Date.now() + 60_000) =>
+  ttsGET(
+    new Request(`${base}/api/tts?text=${encodeURIComponent(text)}&exp=${exp}&sig=${sig ?? signLine(text, exp)}`),
+  );
 
 beforeEach(() => {
   delete process.env.SARVAM_API_KEY;
@@ -192,18 +194,59 @@ describe("GET /api/tts", () => {
     const noSig = await ttsGET(new Request(`${base}/api/tts?text=${encodeURIComponent("open proxy please")}`));
     expect(noSig.status).toBe(404);
     expect((await tts("open proxy please", "x".repeat(43))).status).toBe(404);
-    expect((await tts("open proxy please", signLine(NAME_QUESTION))).status).toBe(404);
+    const exp = Date.now() + 60_000;
+    expect((await tts("open proxy please", signLine(NAME_QUESTION, exp), exp)).status).toBe(404);
     expect(ttsStream).not.toHaveBeenCalled();
   });
 
+  async function sessionTtsUrl(): Promise<URL> {
+    const res = await sessionPOST(new Request(`${base}/api/session`, { method: "POST" }));
+    return new URL((await res.json()).ttsUrl, base);
+  }
+
   it("the session's ttsUrl is signed and accepted", async () => {
     process.env.SARVAM_API_KEY = "k";
-    const res = await sessionPOST(new Request(`${base}/api/session`, { method: "POST" }));
-    const { ttsUrl } = await res.json();
-    expect(ttsUrl).toContain("&sig=");
+    const url = await sessionTtsUrl();
+    expect(url.searchParams.get("sig")).toBeTruthy();
+    expect(url.searchParams.get("exp")).toMatch(/^\d+$/);
     vi.mocked(ttsStream).mockResolvedValueOnce(new Blob(["mp3"]).stream());
-    const audio = await ttsGET(new Request(`${base}${ttsUrl}`));
+    const audio = await ttsGET(new Request(url));
     expect(audio.status).toBe(200);
+  });
+
+  it("an expired ttsUrl -> 404", async () => {
+    process.env.SARVAM_API_KEY = "k";
+    vi.useFakeTimers();
+    try {
+      const url = await sessionTtsUrl();
+      vi.setSystemTime(Date.now() + 60 * 60 * 1000 + 1);
+      const res = await ttsGET(new Request(url));
+      expect(res.status).toBe(404);
+      expect(ttsStream).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("a tampered exp or sig -> 404; a missing or non-numeric exp -> 404", async () => {
+    process.env.SARVAM_API_KEY = "k";
+    const url = await sessionTtsUrl();
+    const exp = url.searchParams.get("exp")!;
+    const sig = url.searchParams.get("sig")!;
+    const variant = (k: string, v: string | null) => {
+      const u = new URL(url);
+      if (v === null) u.searchParams.delete(k);
+      else u.searchParams.set(k, v);
+      return ttsGET(new Request(u));
+    };
+    expect((await variant("exp", String(Number(exp) + 1000))).status).toBe(404);
+    expect((await variant("exp", String(Number(exp) + 365 * 24 * 3600 * 1000))).status).toBe(404);
+    expect((await variant("exp", null)).status).toBe(404);
+    expect((await variant("exp", "soon")).status).toBe(404);
+    expect((await variant("exp", "1e20")).status).toBe(404);
+    expect((await variant("sig", sig.slice(0, -2) + (sig.at(-2) === "A" ? "B" : "A") + sig.at(-1))).status).toBe(404);
+    expect((await variant("sig", null)).status).toBe(404);
+    expect(ttsStream).not.toHaveBeenCalled();
   });
 
   it("streams audio/mpeg for a signed line", async () => {
