@@ -18,3 +18,56 @@
     font-family: var(--font-family-body, system-ui), var(--font-devanagari), sans-serif;
   }
 }
+
+/* Astryx Text/Heading set their own font-family from these tokens, so the
+   Devanagari face has to live in the token, not only on body. "Outfit" mirrors
+   the Butter theme's own --font-family-body/heading stack (keep in sync if the
+   theme changes); only Noto Sans Devanagari is inserted after it. */
+@layer components {
+  [data-astryx-theme] {
+    --font-family-body: Outfit, var(--font-devanagari), system-ui, sans-serif;
+    --font-family-heading: Outfit, var(--font-devanagari), system-ui, sans-serif;
+  }
+}
+
+/* ---- Nani screen: the talk button's voice states ---- */
+@layer components {
+  .nani-talk .nani-ring {
+    position: absolute;
+    inset: -14px;
+    border-radius: 9999px;
+    background: var(--color-background-yellow);
+    opacity: 0;
+    transition: opacity 200ms ease;
+  }
+  .nani-talk[data-voice="listening"] .nani-ring {
+    opacity: 1;
+    animation: nani-breathe 1.6s ease-in-out infinite;
+  }
+  .nani-talk[data-voice="speaking"] .nani-ring {
+    opacity: 0.55;
+  }
+  .nani-bar {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: nani-bar 900ms ease-in-out infinite;
+  }
+}
+
+@keyframes nani-breathe {
+  0%, 100% { transform: scale(0.94); opacity: 0.55; }
+  50% { transform: scale(1.06); opacity: 1; }
+}
+
+@keyframes nani-bar {
+  0%, 100% { transform: scaleY(0.45); }
+  50% { transform: scaleY(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nani-talk .nani-ring,
+  .nani-bar {
+    animation: none !important;
+    transition: none;
+  }
+}
