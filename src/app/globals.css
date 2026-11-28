@@ -47,6 +47,13 @@
   .nani-talk[data-voice="speaking"] .nani-ring {
     opacity: 0.55;
   }
+  /* Hands-free: the ring follows the child's voice (--nani-level, set per VAD frame). */
+  .nani-talk[data-hands-free][data-voice="listening"] .nani-ring {
+    animation: none;
+    opacity: calc(0.5 + var(--nani-level, 0) * 0.5);
+    transform: scale(calc(0.96 + var(--nani-level, 0) * 0.2));
+    transition: transform 90ms linear, opacity 90ms linear;
+  }
   .nani-bar {
     transform-box: fill-box;
     transform-origin: center;
@@ -69,5 +76,9 @@
   .nani-bar {
     animation: none !important;
     transition: none;
+  }
+  /* No growing ring: the voice level only shows as brightness. */
+  .nani-talk[data-hands-free] .nani-ring {
+    transform: none !important;
   }
 }

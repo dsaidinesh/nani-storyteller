@@ -4,15 +4,18 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "prebuild": "node scripts/copy-vad-assets.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
+    "postinstall": "node scripts/copy-vad-assets.mjs",
     "sarvam:hello": "node --env-file-if-exists=.env scripts/sarvam-hello.mts"
   },
   "dependencies": {
     "@astryxdesign/core": "^0.7.17",
     "@astryxdesign/theme-butter": "^0.7.17",
+    "@ricky0123/vad-web": "^0.0.31",
     "@stylexjs/stylex": "^0.19.2",
     "next": "16.4.6",
     "react": "19.3.0",

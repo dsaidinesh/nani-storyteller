@@ -45,3 +45,6 @@ next-env.d.ts
 .superpowers/
 .worktrees/
 .playwright-mcp/
+
+# browser VAD runtime, copied from node_modules by scripts/copy-vad-assets.mjs
+/public/vad/

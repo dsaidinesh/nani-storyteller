@@ -23,7 +23,8 @@ const NOTICE = {
   tapRetry: "Phir se tap karo",
 } as const;
 
-// With no working mic the name step has nothing to tap; this card answers it.
+// The name step has nothing to tap; once it has gone wrong (no mic, silence,
+// STT failure, a re-ask) this card answers it.
 // The server takes "दोस्त" as the name ("वाह दोस्त! …"). Never send empty text.
 const NAME_CARD = { id: "name-dost", icon: "😊", label: "दोस्त", keywords: [] };
 
@@ -40,7 +41,7 @@ function Wordmark({ large = false }: { large?: boolean }) {
 }
 
 export default function Page() {
-  const { state, status, start, talk, choose, sayByTap, canAnswer } = useNani();
+  const { state, status, start, talk, choose, sayByTap, ringRef, canAnswer } = useNani();
   const { screen, turn, voice, notice } = state;
 
   useEffect(() => {
@@ -77,7 +78,7 @@ export default function Page() {
   const themes = turn?.phase === "pickTheme" ? (turn.themes ?? []) : [];
   const choices = turn?.phase === "story" ? turn.choices : [];
   const tapOnly = state.inputMode === "tap";
-  const showNameCard = turn?.phase === "name" && tapOnly;
+  const showNameCard = turn?.phase === "name" && (tapOnly || state.nameHelp);
   const emphasize = tapOnly;
 
   return (
@@ -146,6 +147,9 @@ export default function Page() {
                 voice={voice}
                 canTalk={canAnswer}
                 isStarting={state.micStarting}
+                handsFree={state.handsFree}
+                paused={state.paused}
+                ringRef={ringRef}
                 onPress={() => void talk()}
               />
             </div>

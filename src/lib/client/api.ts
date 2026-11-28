@@ -19,7 +19,7 @@ export async function startSession(): Promise<TurnResult> {
 
 export type TurnInput =
   | { kind: "audio"; blob: Blob; mimeType: string; durationMs: number }
-  | { kind: "text"; text: string }
+  | { kind: "text"; text: string; durationMs?: number }
   | { kind: "choice"; choiceId: string };
 
 export async function sendTurn(sessionId: string, input: TurnInput): Promise<TurnResult> {
@@ -31,7 +31,10 @@ export async function sendTurn(sessionId: string, input: TurnInput): Promise<Tur
     form.append("durationMs", String(input.durationMs));
     return json(await fetch("/api/turn", { method: "POST", body: form }));
   }
-  const body = input.kind === "text" ? { sessionId, text: input.text } : { sessionId, choiceId: input.choiceId };
+  const body =
+    input.kind === "text"
+      ? { sessionId, text: input.text, durationMs: input.durationMs }
+      : { sessionId, choiceId: input.choiceId };
   return json(
     await fetch("/api/turn", {
       method: "POST",

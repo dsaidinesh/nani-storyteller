@@ -4,6 +4,7 @@ import { Button } from "@astryxdesign/core/Button";
 import { Spinner } from "@astryxdesign/core/Spinner";
 import { Text } from "@astryxdesign/core/Text";
 import { VStack } from "@astryxdesign/core/VStack";
+import type { Ref } from "react";
 import type { Voice } from "@/lib/client/naniState";
 
 // Child-facing words stay short and Devanagari; the aria label carries the action.
@@ -12,6 +13,14 @@ const COPY: Record<Voice, { caption: string; aria: string }> = {
   listening: { caption: "सुन रही हूँ… बोल लिया? फिर दबाओ", aria: "Bolna band karo" },
   thinking: { caption: "सोच रही हूँ…", aria: "Nani soch rahi hain" },
   speaking: { caption: "नानी बोल रही हैं…", aria: "Nani bol rahi hain" },
+};
+
+// Hands-free: the mic opens by itself, so the button only pauses ("रुको") or resumes ("चलो").
+const HANDS_FREE: Record<Voice, string> = {
+  idle: "एक पल…",
+  listening: "सुन रही हूँ… बोलो",
+  thinking: "सोच रही हूँ…",
+  speaking: "नानी बोल रही हैं…",
 };
 
 function MicIcon() {
@@ -32,6 +41,15 @@ function StopIcon() {
   );
 }
 
+function PauseIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="size-11 shrink-0" fill="currentColor">
+      <rect x="6" y="5" width="4.2" height="14" rx="1.6" />
+      <rect x="13.8" y="5" width="4.2" height="14" rx="1.6" />
+    </svg>
+  );
+}
+
 function SpeakingIcon() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" className="size-14 shrink-0" fill="currentColor">
@@ -46,14 +64,25 @@ export function TalkButton({
   voice,
   canTalk,
   isStarting = false,
+  handsFree = false,
+  paused = false,
+  ringRef,
   onPress,
 }: {
   voice: Voice;
   canTalk: boolean;
   /** Mic permission prompt open: the button stays tappable so a tap can cancel. */
   isStarting?: boolean;
+  /** The mic opens by itself; the button pauses and resumes it. */
+  handsFree?: boolean;
+  paused?: boolean;
+  /** The ring scales with the child's voice level (--nani-level, 0..1). */
+  ringRef?: Ref<HTMLSpanElement>;
   onPress: () => void;
 }) {
+  if (handsFree) {
+    return <HandsFreeButton voice={voice} isStarting={isStarting} paused={paused} ringRef={ringRef} onPress={onPress} />;
+  }
   const busy = voice === "thinking" || voice === "speaking";
   const enabled = voice === "listening" || (voice === "idle" && (canTalk || isStarting));
   const icon =
@@ -83,6 +112,55 @@ export function TalkButton({
       </div>
       <Text type="large" color="secondary" justify="center" aria-live="polite">
         {isStarting ? "माइक खुल रहा है…" : voice === "idle" && !canTalk ? " " : COPY[voice].caption}
+      </Text>
+    </VStack>
+  );
+}
+
+function HandsFreeButton({
+  voice,
+  isStarting,
+  paused,
+  ringRef,
+  onPress,
+}: {
+  voice: Voice;
+  isStarting: boolean;
+  paused: boolean;
+  ringRef?: Ref<HTMLSpanElement>;
+  onPress: () => void;
+}) {
+  const icon = paused ? (
+    <MicIcon />
+  ) : voice === "thinking" ? (
+    <Spinner size="xl" shade="inherit" aria-label="Nani soch rahi hain" />
+  ) : voice === "speaking" ? (
+    <SpeakingIcon />
+  ) : (
+    <PauseIcon />
+  );
+  const caption = paused ? "रुके हैं। बात करनी हो तो दबाओ" : isStarting ? "माइक खुल रहा है…" : HANDS_FREE[voice];
+
+  return (
+    <VStack gap={2} align="center">
+      <div className="nani-talk relative grid place-items-center" data-voice={paused ? "paused" : voice} data-hands-free="">
+        <span aria-hidden="true" className="nani-ring" ref={ringRef} />
+        <Button
+          label={paused ? "Chalo, phir se suno" : "Ruko, abhi mat suno"}
+          isIconOnly
+          icon={icon}
+          variant={paused ? "secondary" : "primary"}
+          elevation="high"
+          aria-busy={voice === "thinking"}
+          onClick={onPress}
+          className="relative size-32 rounded-full"
+        />
+      </div>
+      <Text type="large" weight="semibold" color="primary" justify="center">
+        {paused ? "चलो" : "रुको"}
+      </Text>
+      <Text type="large" color="secondary" justify="center" aria-live="polite">
+        {caption}
       </Text>
     </VStack>
   );
