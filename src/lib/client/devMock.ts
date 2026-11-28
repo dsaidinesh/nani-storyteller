@@ -78,6 +78,7 @@ export function installDevMock(): void {
 
   const turn = (naniLine: string, extra: Partial<TurnResult> = {}): TurnResult => ({
     sessionId: "mock",
+    sessionToken: "mock-token",
     transcript: "",
     naniLine,
     ttsUrl,

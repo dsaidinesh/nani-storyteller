@@ -12,6 +12,7 @@ import type { TurnResult } from "@/lib/types";
 
 const turn = (over: Partial<TurnResult> = {}): TurnResult => ({
   sessionId: "s1",
+  sessionToken: "t1",
   transcript: "",
   naniLine: "तुम्हारा नाम क्या है?",
   ttsUrl: null,

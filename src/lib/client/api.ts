@@ -22,10 +22,10 @@ export type TurnInput =
   | { kind: "text"; text: string; durationMs?: number }
   | { kind: "choice"; choiceId: string };
 
-export async function sendTurn(sessionId: string, input: TurnInput): Promise<TurnResult> {
+export async function sendTurn(sessionToken: string, input: TurnInput): Promise<TurnResult> {
   if (input.kind === "audio") {
     const form = new FormData();
-    form.append("sessionId", sessionId);
+    form.append("sessionToken", sessionToken);
     form.append("audio", input.blob, "child-turn");
     form.append("mimeType", input.mimeType);
     form.append("durationMs", String(input.durationMs));
@@ -33,8 +33,8 @@ export async function sendTurn(sessionId: string, input: TurnInput): Promise<Tur
   }
   const body =
     input.kind === "text"
-      ? { sessionId, text: input.text, durationMs: input.durationMs }
-      : { sessionId, choiceId: input.choiceId };
+      ? { sessionToken, text: input.text, durationMs: input.durationMs }
+      : { sessionToken, choiceId: input.choiceId };
   return json(
     await fetch("/api/turn", {
       method: "POST",
@@ -44,8 +44,14 @@ export async function sendTurn(sessionId: string, input: TurnInput): Promise<Tur
   );
 }
 
-export async function getRecap(sessionId: string): Promise<Recap> {
-  return json(await fetch(`/api/recap?sessionId=${encodeURIComponent(sessionId)}`));
+export async function getRecap(sessionToken: string): Promise<Recap> {
+  return json(
+    await fetch("/api/recap", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sessionToken }),
+    }),
+  );
 }
 
 export async function getStatus(): Promise<ServiceStatus | null> {

@@ -1,10 +1,7 @@
-import fs from "node:fs";
-import path from "node:path";
+import { COMMON_ENGLISH } from "@/data/commonEnglish";
 
 const COMMON = new Set(
-  fs
-    .readFileSync(path.join(process.cwd(), "src/data/common-english.txt"), "utf8")
-    .split(/\r?\n/)
+  COMMON_ENGLISH.split(/\r?\n/)
     .map((w) => w.trim().toLowerCase())
     .filter(Boolean),
 );

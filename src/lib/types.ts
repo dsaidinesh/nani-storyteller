@@ -27,7 +27,7 @@ export type Theme = {
   steps: Step[];
 };
 
-// ---- Session (in-memory, server only)
+// ---- Session (never stored server-side: sealed into an encrypted token the client holds)
 export type Phase = "name" | "pickTheme" | "story" | "done" | "disclosure-ended";
 
 export type Session = {
@@ -58,7 +58,9 @@ export type NaniReply = {
 
 // ---- API contract (server -> client)
 export type TurnResult = {
-  sessionId: string;
+  sessionId: string; // for logging/compatibility; the token is what the server reads
+  /** Encrypted session state; send it with the next /api/turn and /api/recap, replace it on every reply. */
+  sessionToken: string;
   transcript: string;
   naniLine: string;
   ttsUrl: string | null; // null => client uses browser speechSynthesis

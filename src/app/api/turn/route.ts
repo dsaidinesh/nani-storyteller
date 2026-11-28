@@ -1,9 +1,11 @@
 import { runTurn, type TurnInput } from "@/lib/story/engine";
 
-const MAX_AUDIO_BYTES = 10 * 1024 * 1024;
+/** Under Vercel's 4.5 MB request limit, so the app answers 413 itself. A 29 s 16 kHz WAV is ~0.9 MB. */
+const MAX_AUDIO_BYTES = 4 * 1024 * 1024;
 /** Multipart overhead allowance on top of the audio. */
 const MAX_MULTIPART_BYTES = MAX_AUDIO_BYTES + 64 * 1024;
-const MAX_JSON_BYTES = 16 * 1024;
+/** Text (1000 chars) plus the session token (a few KB). */
+const MAX_JSON_BYTES = 64 * 1024;
 
 const tooLarge = () => Response.json({ error: "body_too_large" }, { status: 413 });
 
@@ -44,7 +46,7 @@ const num = (v: unknown) => {
   return v !== undefined && v !== null && v !== "" && Number.isFinite(n) ? n : undefined;
 };
 
-async function parse(request: Request): Promise<{ sessionId: string; input: TurnInput } | Response> {
+async function parse(request: Request): Promise<{ sessionToken: string; input: TurnInput } | Response> {
   const type = request.headers.get("content-type") ?? "";
   try {
     if (type.includes("multipart/form-data")) {
@@ -57,7 +59,7 @@ async function parse(request: Request): Promise<{ sessionId: string; input: Turn
         return Response.json({ error: "audio_too_large" }, { status: 413 });
       }
       return {
-        sessionId: str(fd.get("sessionId")) ?? "",
+        sessionToken: str(fd.get("sessionToken")) ?? "",
         input: {
           audio: blob,
           mimeType: str(fd.get("mimeType")) ?? blob?.type,
@@ -72,7 +74,7 @@ async function parse(request: Request): Promise<{ sessionId: string; input: Turn
     const body = JSON.parse(new TextDecoder().decode(buf)) as Record<string, unknown>;
     if (!body || typeof body !== "object") return Response.json({ error: "bad_request" }, { status: 400 });
     return {
-      sessionId: str(body.sessionId) ?? "",
+      sessionToken: str(body.sessionToken) ?? "",
       input: {
         text: str(body.text),
         choiceId: str(body.choiceId) || undefined,
@@ -84,11 +86,14 @@ async function parse(request: Request): Promise<{ sessionId: string; input: Turn
   }
 }
 
-// POST handlers are never prerendered or cached (Cache Components), so no segment config is needed.
+// POST handlers are never prerendered or cached (Cache Components).
+// STT plus Gemini can take several seconds; give the serverless function room.
+export const maxDuration = 30;
+
 export async function POST(request: Request) {
   const parsed = await parse(request);
   if (parsed instanceof Response) return parsed;
-  const r = await runTurn(parsed.sessionId, parsed.input);
+  const r = await runTurn(parsed.sessionToken, parsed.input);
   if (r === "not_found") return Response.json({ error: "session_not_found" }, { status: 404 });
   return Response.json(r);
 }

@@ -42,7 +42,8 @@ export function useNani() {
   useEffect(() => {
     stateRef.current = state;
   });
-  const sessionId = useRef<string | null>(null);
+  // The newest sealed session from the server; replaced on every reply, sent with every turn and recap.
+  const sessionToken = useRef<string | null>(null);
   // Synchronous guard: React state lags a frame, a double tap must not double-submit.
   const busy = useRef(false);
   const recordTimer = useRef<number | undefined>(undefined);
@@ -122,10 +123,10 @@ export function useNani() {
     if (state.screen === "recap" || state.screen === "lost") teardown();
   }, [state.screen, teardown]);
 
-  const finish = useCallback(async (id: string) => {
+  const finish = useCallback(async (token: string) => {
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
-        dispatch({ type: "recap", recap: await getRecap(id) });
+        dispatch({ type: "recap", recap: await getRecap(token) });
         return;
       } catch (err) {
         if (err instanceof SessionLostError) break;
@@ -346,7 +347,7 @@ export function useNani() {
     async (turn: Awaited<ReturnType<typeof startSession>>, myFlow: number) => {
       // A reply that lands after a restart belongs to the old story: drop it.
       if (myFlow !== flow.current) return;
-      sessionId.current = turn.sessionId;
+      sessionToken.current = turn.sessionToken;
       dispatch({ type: "turn", turn });
       const ended = isEndPhase(turn.phase);
       // Done or disclosure-ended: stop listening right away, mic off.
@@ -362,7 +363,7 @@ export function useNani() {
       if (!(await speakNani(turn.naniLine, turn.ttsUrl))) return;
       if (myFlow !== flow.current) return;
       if (ended) {
-        await finish(turn.sessionId);
+        await finish(turn.sessionToken);
         return;
       }
       dispatch({ type: "spoken" });
@@ -373,8 +374,8 @@ export function useNani() {
 
   const submit = useCallback(
     async (input: TurnInput, childLine?: string, via: "voice" | "tap" = "voice", silence = false) => {
-      const id = sessionId.current;
-      if (!id) {
+      const token = sessionToken.current;
+      if (!token) {
         busy.current = false;
         dispatch({ type: "lost" });
         return;
@@ -382,7 +383,7 @@ export function useNani() {
       const myFlow = flow.current;
       dispatch(silence ? { type: "silence" } : { type: "submit", childLine });
       try {
-        const turn = await sendTurn(id, input);
+        const turn = await sendTurn(token, input);
         if (myFlow === flow.current && input.kind === "audio" && turn.sources.stt === "unavailable") sttFailed();
         await play(turn, myFlow);
       } catch (err) {
@@ -424,7 +425,7 @@ export function useNani() {
     recorder.cancel();
     micStarting.current = false;
     startSeq.current++;
-    sessionId.current = null;
+    sessionToken.current = null;
     dispatch({ type: "start" });
     // The mic prompt (hands-free) shows while Nani says hello.
     modeReady.current = pickMode(myFlow);

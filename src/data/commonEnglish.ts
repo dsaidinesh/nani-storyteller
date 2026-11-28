@@ -1,3 +1,6 @@
+// Common English words (one per line) for the recap word count. A module, not a
+// file read at runtime, so serverless function tracing always includes it.
+export const COMMON_ENGLISH = `
 the
 of
 and
@@ -2014,3 +2017,4 @@ festival
 thief
 sky
 sorry
+`;

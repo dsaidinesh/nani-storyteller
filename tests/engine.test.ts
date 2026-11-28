@@ -17,12 +17,12 @@ import {
   NAME_REASK,
   THEME_REASK,
 } from "@/lib/story/engine";
-import { getSession } from "@/lib/story/session";
+import { openSession } from "@/lib/story/session";
 import { getTheme } from "@/lib/themes";
 import { fillSlots } from "@/lib/story/text";
 import { englishWordsUsed } from "@/lib/story/english";
 import { DISCLOSURE_LINE, SAFE_NANI_LINE } from "@/lib/story/safety";
-import { isRememberedLine } from "@/lib/story/voiced";
+import { signLine, verifyLine } from "@/lib/story/voiced";
 import type { TurnResult } from "@/lib/types";
 
 const mockReply = vi.mocked(naniReply);
@@ -38,15 +38,28 @@ const gem = (naniLine: string, over: Partial<{ stepDone: boolean; offTopic: bool
   ...over,
 });
 
-async function turn(id: string, input: Parameters<typeof runTurn>[1]): Promise<TurnResult> {
-  const r = await runTurn(id, input);
+/** A client's view of one story: it holds the newest sealed token, like useNani does. */
+type Story = { token: string };
+
+function begin(): Story {
+  return { token: startSession().sessionToken };
+}
+
+async function turn(story: Story, input: Parameters<typeof runTurn>[1]): Promise<TurnResult> {
+  const r = await runTurn(story.token, input);
   if (r === "not_found") throw new Error("not_found");
+  story.token = r.sessionToken;
   return r;
 }
 
+/** The session inside the story's current token. */
+function getSession(story: Story) {
+  return openSession(story.token);
+}
+
 /** Fresh session already in the story phase at the opening step. */
-async function storyStart(): Promise<string> {
-  const { sessionId } = startSession();
+async function storyStart(): Promise<Story> {
+  const sessionId = begin();
   await turn(sessionId, { text: "मेरा नाम Aarav है" });
   await turn(sessionId, { choiceId: "elephant-river" });
   return sessionId;
@@ -70,30 +83,41 @@ describe("startSession", () => {
     expect(r.naniLine).toBe(NAME_QUESTION);
     expect(r.choices).toEqual([]);
     expect(r.ttsUrl).toBeNull();
-    expect(isRememberedLine(r.naniLine)).toBe(true);
+    expect(openSession(r.sessionToken)?.phase).toBe("name");
   });
 
   it("reports llm 'fixed', not a fallback, for engine-owned lines", async () => {
     const start = startSession();
     expect(start.sources.llm).toBe("fixed");
-    const reask = await turn(start.sessionId, { text: "" });
+    const story = { token: start.sessionToken };
+    const reask = await turn(story, { text: "" });
     expect(reask.sources.llm).toBe("fixed");
-    const themes = await turn(start.sessionId, { text: "Aarav" });
+    const themes = await turn(story, { text: "Aarav" });
     expect(themes.sources.llm).toBe("fixed");
-    const opening = await turn(start.sessionId, { choiceId: "elephant-river" });
+    const opening = await turn(story, { choiceId: "elephant-river" });
     expect(opening.sources.llm).toBe("fixed");
   });
 
   it("ttsUrl is set when the Sarvam key exists", () => {
     process.env.SARVAM_API_KEY = "k";
-    const r = startSession();
-    expect(r.ttsUrl).toBe(`/api/tts?text=${encodeURIComponent(NAME_QUESTION)}`);
+    vi.useFakeTimers({ now: 1_000_000 });
+    try {
+      const r = startSession();
+      const exp = 1_000_000 + 60 * 60 * 1000;
+      expect(r.ttsUrl).toBe(
+        `/api/tts?text=${encodeURIComponent(NAME_QUESTION)}&exp=${exp}&sig=${signLine(NAME_QUESTION, exp)}`,
+      );
+      const q = new URL(r.ttsUrl!, "http://x").searchParams;
+      expect(verifyLine(NAME_QUESTION, q.get("sig"), q.get("exp"))).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
 describe("name phase", () => {
   it("captures the name and moves to pickTheme with themes", async () => {
-    const { sessionId } = startSession();
+    const sessionId = begin();
     const r = await turn(sessionId, { text: "मेरा नाम Aarav है" });
     expect(getSession(sessionId)!.childName).toBe("Aarav");
     expect(r.phase).toBe("pickTheme");
@@ -104,7 +128,7 @@ describe("name phase", () => {
   });
 
   it("empty text re-asks and stays in name", async () => {
-    const { sessionId } = startSession();
+    const sessionId = begin();
     const r = await turn(sessionId, { text: "" });
     expect(r.phase).toBe("name");
     expect(r.naniLine).toBe(NAME_REASK);
@@ -113,7 +137,7 @@ describe("name phase", () => {
 
 describe("theme pick", () => {
   it("choiceId starts the story at opening with the scripted opening line", async () => {
-    const { sessionId } = startSession();
+    const sessionId = begin();
     await turn(sessionId, { text: "मेरा नाम Aarav है" });
     const r = await turn(sessionId, { choiceId: "elephant-river" });
     expect(r.phase).toBe("story");
@@ -123,7 +147,7 @@ describe("theme pick", () => {
   });
 
   it("spoken 'haathi wali' picks the elephant theme", async () => {
-    const { sessionId } = startSession();
+    const sessionId = begin();
     await turn(sessionId, { text: "Aarav" });
     const r = await turn(sessionId, { text: "haathi wali" });
     expect(r.phase).toBe("story");
@@ -132,7 +156,7 @@ describe("theme pick", () => {
   });
 
   it("unknown theme re-asks", async () => {
-    const { sessionId } = startSession();
+    const sessionId = begin();
     await turn(sessionId, { text: "Aarav" });
     const r = await turn(sessionId, { text: "pata nahi" });
     expect(r.phase).toBe("pickTheme");
@@ -189,7 +213,7 @@ describe("story turns", () => {
   });
 
   it("audio with STT unavailable in the name phase keeps asking the name", async () => {
-    const { sessionId } = startSession();
+    const sessionId = begin();
     const r = await turn(sessionId, { audio: new Blob(["x"], { type: "audio/webm" }) });
     expect(r.phase).toBe("name");
     expect(r.naniLine).toBe(NAME_REASK);
@@ -236,7 +260,7 @@ describe("story turns", () => {
   });
 
   describe("stepDone safety net", () => {
-    async function atFriend(): Promise<string> {
+    async function atFriend(): Promise<Story> {
       const id = await storyStart();
       await turn(id, { text: "gajju" }); // scripted path -> friend step
       expect(getSession(id)!.stepIndex).toBe(1);
@@ -300,7 +324,7 @@ describe("safety", () => {
     expect(r.naniLine).toBe(DISCLOSURE_LINE);
     expect(r.phase).toBe("disclosure-ended");
     expect(mockReply).not.toHaveBeenCalled();
-    const recap = getRecap(id);
+    const recap = getRecap(id.token);
     expect(recap).not.toBe("not_found");
     if (recap !== "not_found") {
       expect(recap.flags).toContainEqual({ kind: "disclosure", words: "papa maarte hain" });
@@ -308,7 +332,7 @@ describe("safety", () => {
   });
 
   it("disclosure is caught in the name phase too", async () => {
-    const { sessionId } = startSession();
+    const sessionId = begin();
     const r = await turn(sessionId, { text: "papa maarte hain" });
     expect(r.phase).toBe("disclosure-ended");
     expect(r.naniLine).toBe(DISCLOSURE_LINE);
@@ -381,7 +405,7 @@ describe("fix round 1", () => {
 });
 
 describe("ending and recap", () => {
-  async function playScripted(id: string) {
+  async function playScripted(id: Story) {
     const answers = ["gajju", "bandar", "pul banao", "patthar rakho", "help bulao friend", "party", "brave haathi"];
     let r: TurnResult | undefined;
     for (const text of answers) r = await turn(id, { text });
@@ -389,7 +413,7 @@ describe("ending and recap", () => {
   }
 
   it("no keys at all: a whole story with text only reaches done on scripted lines", async () => {
-    const { sessionId } = startSession();
+    const sessionId = begin();
     await turn(sessionId, { text: "मेरा नाम Aarav है" });
     await turn(sessionId, { text: "haathi" });
     const r = await playScripted(sessionId);
@@ -403,7 +427,7 @@ describe("ending and recap", () => {
     const id = await storyStart();
     await playScripted(id);
     const s = getSession(id)!;
-    const recap = getRecap(id);
+    const recap = getRecap(id.token);
     if (recap === "not_found") throw new Error("not found");
     const expected = englishWordsUsed(s.childTranscripts, theme.targetWords);
     expect(recap.englishWords).toEqual(expected.words);
@@ -425,8 +449,75 @@ describe("ending and recap", () => {
 });
 
 describe("not found", () => {
-  it("unknown sessionId -> not_found", async () => {
+  it("unknown or empty token -> not_found", async () => {
     expect(await runTurn("nope", { text: "hi" })).toBe("not_found");
+    expect(await runTurn("", { text: "hi" })).toBe("not_found");
     expect(getRecap("nope")).toBe("not_found");
+  });
+
+  it("a tampered token -> not_found", async () => {
+    const story = await storyStart();
+    const t = story.token;
+    const i = Math.floor(t.length / 2);
+    const bad = t.slice(0, i) + (t[i] === "A" ? "B" : "A") + t.slice(i + 1);
+    expect(await runTurn(bad, { text: "gajju" })).toBe("not_found");
+    expect(getRecap(bad)).toBe("not_found");
+  });
+
+  it("a token older than 1 hour -> not_found", async () => {
+    vi.useFakeTimers();
+    try {
+      const story = await storyStart();
+      vi.setSystemTime(Date.now() + 61 * 60 * 1000);
+      expect(await runTurn(story.token, { text: "gajju" })).toBe("not_found");
+      expect(getRecap(story.token)).toBe("not_found");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe("stateless sessions", () => {
+  it("a fresh module instance (another server) continues the same story", async () => {
+    const story = await storyStart();
+    await turn(story, { text: "gajju" });
+    vi.resetModules();
+    const fresh = await import("@/lib/story/engine");
+    const r = await fresh.runTurn(story.token, { text: "bandar" });
+    if (r === "not_found") throw new Error("not_found");
+    expect(r.stepId).toBe("problem");
+    expect(openSession(r.sessionToken)!.slots.choice).toBe("बंदर");
+  });
+
+  it("every reply carries a new token; old tokens are not mutated", async () => {
+    const story = await storyStart();
+    const before = story.token;
+    const r = await turn(story, { text: "gajju" });
+    expect(r.sessionToken).not.toBe(before);
+    expect(openSession(before)!.stepIndex).toBe(0);
+    expect(openSession(r.sessionToken)!.stepIndex).toBe(1);
+  });
+
+  it("a full 12-turn story with long Gemini lines keeps the token under 16 KB", async () => {
+    // A long, realistic Nani line (~25 words, Devanagari with English words).
+    const line = "वाह बेटा, कितना brave idea है! अब हमारा हाथी river के पास जाकर अपने friend बंदर के साथ क्या करेगा, बताओ ना?";
+    mockReply.mockResolvedValue(gem(line, { stepDone: false }));
+    const story = await storyStart();
+    const child = "मुझे लगता है कि हाथी अपने दोस्त के साथ river पार करेगा और सबकी help करेगा क्योंकि वो बहुत brave है";
+    let turns = 0;
+    let r: TurnResult | undefined;
+    while (getSession(story)!.phase === "story" && turns < 20) {
+      r = await turn(story, { text: `${child} ${turns}` });
+      turns++;
+    }
+    expect(r!.phase).toBe("done");
+    expect(turns).toBe(12);
+    const s = getSession(story)!;
+    expect(s.history.length).toBeLessThanOrEqual(12);
+    expect(s.childTranscripts.length).toBe(13); // name + 12 story turns (the theme was tapped)
+    console.log(`token after a full story: ${story.token.length} chars`);
+    expect(story.token.length).toBeLessThan(16 * 1024);
+    const recap = getRecap(story.token);
+    expect(recap).not.toBe("not_found");
   });
 });

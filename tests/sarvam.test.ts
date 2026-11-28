@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { transcribe, ttsStream, ttsWav } from "@/lib/services/sarvam";
 import { serviceStatus } from "@/lib/services/status";
-import { rememberLine, isRememberedLine } from "@/lib/story/voiced";
+import { signLine, verifyLine } from "@/lib/story/voiced";
 
 const fetchMock = vi.fn();
 
@@ -116,16 +116,51 @@ describe("serviceStatus", () => {
 });
 
 describe("voiced lines", () => {
-  it("remembers lines for 5 minutes", () => {
+  const line = "नानी की लाइन";
+  const exp = () => Date.now() + 60_000;
+
+  it("only a line's own signature verifies", () => {
+    const e = exp();
+    const sig = signLine(line, e);
+    const es = String(e);
+    expect(sig).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(verifyLine(line, sig, es)).toBe(true);
+    expect(verifyLine("something else", sig, es)).toBe(false);
+    expect(verifyLine(line, sig.slice(0, -1) + (sig.endsWith("A") ? "B" : "A"), es)).toBe(false);
+    expect(verifyLine(line, "", es)).toBe(false);
+    expect(verifyLine(line, null, es)).toBe(false);
+    expect(verifyLine("", signLine("", e), es)).toBe(false);
+  });
+
+  it("binds and enforces the expiry", () => {
     vi.useFakeTimers();
     try {
-      rememberLine("नानी की लाइन");
-      expect(isRememberedLine("नानी की लाइन")).toBe(true);
-      expect(isRememberedLine("something else")).toBe(false);
-      vi.advanceTimersByTime(5 * 60 * 1000 + 1);
-      expect(isRememberedLine("नानी की लाइन")).toBe(false);
+      const e = exp();
+      const sig = signLine(line, e);
+      expect(verifyLine(line, sig, String(e))).toBe(true);
+      expect(verifyLine(line, sig, String(e + 1))).toBe(false); // tampered exp
+      expect(verifyLine(line, sig, null)).toBe(false);
+      expect(verifyLine(line, sig, "")).toBe(false);
+      expect(verifyLine(line, sig, "abc")).toBe(false);
+      expect(verifyLine(line, sig, `${e}.5`)).toBe(false);
+      vi.setSystemTime(e + 1);
+      expect(verifyLine(line, sig, String(e))).toBe(false); // expired
     } finally {
       vi.useRealTimers();
+    }
+  });
+
+  it("is stateless: a signature stays valid on any instance with the same key", () => {
+    const e = exp();
+    const sig = signLine(line, e);
+    expect(verifyLine(line, sig, String(e))).toBe(true);
+    const saved = process.env.NANI_SESSION_SECRET;
+    process.env.NANI_SESSION_SECRET = "another-deployment";
+    try {
+      expect(verifyLine(line, sig, String(e))).toBe(false);
+    } finally {
+      if (saved === undefined) delete process.env.NANI_SESSION_SECRET;
+      else process.env.NANI_SESSION_SECRET = saved;
     }
   });
 });
