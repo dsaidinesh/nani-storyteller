@@ -85,7 +85,10 @@ export default function Page() {
 
   return (
     <main className="min-h-dvh bg-body text-primary">
-      <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 pb-8 pt-3">
+      {/* The talk screen is exactly one viewport: the lyrics give up height so the talk button stays in view. */}
+      <div
+        className={`mx-auto flex w-full max-w-md flex-col px-4 pb-8 pt-3 ${screen === "talk" ? "h-dvh" : "min-h-dvh"}`}
+      >
         <header className="flex items-center justify-between">
           <Wordmark />
           <StatusPill status={status} sources={turn?.sources} />
@@ -111,10 +114,12 @@ export default function Page() {
           </div>
         ) : (
           <>
-            <div className="flex flex-col items-center gap-4 pt-1">
-              {/* Smaller during the story pick so the talk button stays above the fold at 360×760. */}
-              <Nani size={stories.length > 0 ? 72 : 112} mood={turn?.phase === "done" ? "happy" : mood} />
-              <Captions naniLine={turn?.naniLine ?? null} childLine={state.childLine} />
+            <div className="flex min-h-0 flex-1 flex-col items-center gap-4 pt-1">
+              {/* Smaller when there are cards to tap, so the lyrics keep room and the talk button stays above the fold at 360×760. */}
+              <div className="shrink-0">
+                <Nani size={stories.length > 0 || choices.length > 0 ? 72 : 112} mood={turn?.phase === "done" ? "happy" : mood} />
+              </div>
+              <Captions naniLine={turn?.naniLine ?? null} childLine={state.childLine} speaking={voice === "speaking"} />
             </div>
 
             <div className="flex flex-col items-center gap-3 pt-4">

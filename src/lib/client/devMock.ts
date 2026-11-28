@@ -34,6 +34,18 @@ const STEPS: { line: string; segmentId: string; choices: Choice[] }[] = [
   },
 ];
 
+// `&long=1`: story chunks the length the real narrator sends (`&long=hi` for Hindi).
+const LONG_LINES: Record<string, string[]> = {
+  "1": [
+    "Once upon a time, on a very hot summer day, a little crow was flying over the village. The sun was shining so brightly that the ponds had dried up. The crow was so, so thirsty! He flew here and there, looking for water. He looked near the well, but the well was empty. He looked near the river, but the river was only sand. Then, under a big banyan tree, he saw a clay pot. He flew down, plop, and sat on its edge. He peeked inside. There was a little bit of water at the very bottom! But his beak could not reach it. The crow thought and thought. What do you think is inside the pot?",
+    "Ooh, good guess! The crow looked around and saw some small stones lying near the tree. He had a clever idea. He picked up one stone in his beak and dropped it into the pot. Plop! Then another one. Plop, plop! Slowly, slowly, the water came up higher and higher. The crow did not give up, even when his wings were tired. At last the water came right up to the top, and he drank and drank until he was happy. What did the crow drop into the pot?",
+  ],
+  hi: [
+    "एक बार की बात है, गर्मी का एक बहुत गरम दिन था। एक छोटा सा कौआ गाँव के ऊपर उड़ रहा था। सूरज इतना तेज़ चमक रहा था कि सारे तालाब सूख गए थे। कौए को बहुत, बहुत प्यास लगी थी! वह इधर-उधर पानी ढूँढने लगा। फिर एक बड़े बरगद के पेड़ के नीचे उसे मिट्टी का एक घड़ा दिखा। उसने अंदर झाँका, तो नीचे थोड़ा सा पानी था! पर उसकी चोंच वहाँ तक नहीं पहुँची। तुम्हें क्या लगता है, घड़े में क्या है?",
+    "वाह, बहुत अच्छा! कौए ने पेड़ के पास कुछ छोटे-छोटे कंकड़ देखे। उसने एक कंकड़ उठाया और घड़े में डाल दिया। टप! फिर एक और। टप, टप! धीरे-धीरे पानी ऊपर आने लगा। आखिर में कौए ने जी भर के पानी पिया। कौए ने घड़े में क्या डाला?",
+  ],
+};
+
 function silentWavUrl(seconds: number): string {
   const rate = 8000;
   const n = rate * seconds;
@@ -73,6 +85,8 @@ export function installDevMock(): void {
   if (!mode) return;
 
   const params = new URLSearchParams(window.location.search);
+  const long = LONG_LINES[params.get("long") ?? ""];
+  const steps = long ? STEPS.map((s, i) => ({ ...s, line: long[i] ?? s.line })) : STEPS;
   let step = 0;
   let phase: Phase = "name";
   let child = "";
@@ -127,7 +141,7 @@ export function installDevMock(): void {
       if (phase === "pickStory") {
         phase = "story";
         step = 0;
-        return respond(turn(STEPS[0].line, { transcript: said, segmentId: STEPS[0].segmentId, choices: STEPS[0].choices }));
+        return respond(turn(steps[0].line, { transcript: said, segmentId: steps[0].segmentId, choices: steps[0].choices }));
       }
       if (mode === "disclosure" && step === 0) {
         phase = "disclosure-ended";
@@ -138,12 +152,12 @@ export function installDevMock(): void {
         );
       }
       step += 1;
-      if (step >= STEPS.length) {
+      if (step >= steps.length) {
         phase = "done";
         return respond(turn("Yes, that's right! The happy crow flew home. Good night, Aarav. Sweet dreams!", { transcript: said }));
       }
       return respond(
-        turn(STEPS[step].line, { transcript: said || choiceId, segmentId: STEPS[step].segmentId, choices: STEPS[step].choices }),
+        turn(steps[step].line, { transcript: said || choiceId, segmentId: steps[step].segmentId, choices: steps[step].choices }),
       );
     }
     if (path === "/api/recap") {
@@ -203,9 +217,21 @@ export function installDevMock(): void {
   }
 
   // Headless browsers often have no voices; pretend each line takes 1.5s.
+  // With `&long=1` the voice takes as long as a real one (~14 chars/s) and fires
+  // word boundaries, so the lyrics captions can be watched following along.
   if ("speechSynthesis" in window) {
+    const real = Boolean(long);
     window.speechSynthesis.speak = (u: SpeechSynthesisUtterance) => {
-      setTimeout(() => u.onend?.(new Event("end") as SpeechSynthesisEvent), 1500);
+      if (!real || !u.text) {
+        setTimeout(() => u.onend?.(new Event("end") as SpeechSynthesisEvent), 1500);
+        return;
+      }
+      const msPerChar = 1000 / 14;
+      for (const m of u.text.matchAll(/\S+/g)) {
+        const charIndex = m.index ?? 0;
+        setTimeout(() => u.onboundary?.({ charIndex, name: "word" } as SpeechSynthesisEvent), charIndex * msPerChar);
+      }
+      setTimeout(() => u.onend?.(new Event("end") as SpeechSynthesisEvent), u.text.length * msPerChar + 300);
     };
   }
 }

@@ -4,6 +4,53 @@ import { browserSpeak, stopBrowserSpeak } from "./speech";
 // 44-byte silent WAV, played once inside the start tap to unlock audio on iOS.
 const SILENT_WAV = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
 
+// ---- Progress: how far into the current line Nani is ----
+// There are no word timestamps, so the lyrics view follows either the audio
+// clock (server TTS) or the browser voice's word boundaries (fallback).
+
+/** `fraction` (0..1) of the line, or the browser voice's `charIndex` into it. */
+export type NaniProgress = { fraction: number } | { charIndex: number };
+
+const progressListeners = new Set<(p: NaniProgress) => void>();
+
+/** Subscribe to Nani's speech progress; returns an unsubscribe function. */
+export function onNaniProgress(cb: (p: NaniProgress) => void): () => void {
+  progressListeners.add(cb);
+  return () => {
+    progressListeners.delete(cb);
+  };
+}
+
+function emitProgress(p: NaniProgress): void {
+  for (const cb of progressListeners) {
+    try {
+      cb(p);
+    } catch {
+      // A listener's bug must never stop Nani speaking.
+    }
+  }
+}
+
+/** Rough length of a spoken line: ~11 chars/s for Devanagari, ~14 for Latin script. */
+export function estimateSeconds(text: string): number {
+  const charsPerSec = /[ऀ-ॿ]/.test(text) ? 11 : 14;
+  return Math.max(1, text.length / charsPerSec);
+}
+
+/**
+ * Fraction of the line played, from the audio clock. A stream reports an
+ * Infinity/NaN duration until it is fully loaded; until then use the estimate.
+ */
+export function audioFraction(currentTime: number, duration: number, text: string): number {
+  if (!(currentTime > 0)) return 0;
+  const known = Number.isFinite(duration) && duration > 0;
+  const total = known ? duration : estimateSeconds(text);
+  // An estimate can run short: hold just before the end until the stream really ends.
+  return Math.min(known ? 1 : 0.99, currentTime / total);
+}
+
+const PROGRESS_MS = 125; // ~8 Hz
+
 // One element reused for every line: iOS only lets an element that was
 // started inside a user gesture play later without one.
 let audio: HTMLAudioElement | null = null;
@@ -54,17 +101,19 @@ export function stopNani(): void {
   stopBrowserSpeak();
 }
 
-function playUrl(url: string): Promise<boolean> {
+function playUrl(url: string, text: string): Promise<boolean> {
   return new Promise((resolve) => {
     const el = element();
     reset(el);
     let settled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let ticker: ReturnType<typeof setInterval> | undefined;
     const me = {
       settle(ok: boolean) {
         if (settled) return;
         settled = true;
         clearTimeout(timer);
+        clearInterval(ticker);
         // Only the play that still owns the shared element may reset it; a
         // stale settle must never cut off a newer line.
         if (active === me) {
@@ -87,6 +136,12 @@ function playUrl(url: string): Promise<boolean> {
       clearTimeout(timer);
       // Hard cap so a stalled stream can never lock the talk button.
       timer = setTimeout(() => done(true), 60000);
+      // Tick the audio clock out to the lyrics view, only while someone listens.
+      if (progressListeners.size > 0 && ticker === undefined) {
+        ticker = setInterval(() => {
+          if (!settled) emitProgress({ fraction: audioFraction(el.currentTime, el.duration, text) });
+        }, PROGRESS_MS);
+      }
     };
     el.src = url;
     el.play().catch(() => done(false));
@@ -97,11 +152,21 @@ function playUrl(url: string): Promise<boolean> {
 export async function speakNani(naniLine: string, ttsUrl: string | null, lang = "hi-IN"): Promise<boolean> {
   stopNani();
   const mine = token;
+  emitProgress({ fraction: 0 });
   if (ttsUrl) {
-    const ok = await playUrl(ttsUrl);
+    const ok = await playUrl(ttsUrl, naniLine);
     if (mine !== token) return false;
-    if (ok) return true;
+    if (ok) {
+      emitProgress({ fraction: 1 });
+      return true;
+    }
   }
-  await browserSpeak(naniLine, lang);
-  return mine === token;
+  await browserSpeak(naniLine, lang, {
+    onBoundary: (charIndex) => {
+      if (mine === token) emitProgress({ charIndex });
+    },
+  });
+  if (mine !== token) return false;
+  emitProgress({ fraction: 1 });
+  return true;
 }

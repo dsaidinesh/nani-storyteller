@@ -122,3 +122,47 @@ describe("speakNani / stopNani", () => {
     expect(spy).not.toHaveBeenCalled();
   });
 });
+
+describe("Nani progress", () => {
+  it("estimates stream length from text: slower for Devanagari", async () => {
+    const { estimateSeconds } = await load();
+    expect(estimateSeconds("a".repeat(140))).toBeCloseTo(10);
+    expect(estimateSeconds("क".repeat(110))).toBeCloseTo(10);
+    expect(estimateSeconds("")).toBe(1);
+  });
+
+  it("uses the real duration once finite, the estimate while it is Infinity", async () => {
+    const { audioFraction } = await load();
+    const text = "a".repeat(140); // ~10s estimated
+    expect(audioFraction(0, Infinity, text)).toBe(0);
+    expect(audioFraction(5, Infinity, text)).toBeCloseTo(0.5);
+    expect(audioFraction(30, Infinity, text)).toBe(0.99); // estimate ran short: hold
+    expect(audioFraction(5, 20, text)).toBeCloseTo(0.25);
+    expect(audioFraction(5, Number.NaN, text)).toBeCloseTo(0.5);
+    expect(audioFraction(25, 20, text)).toBe(1);
+  });
+
+  it("emits 0, audio-clock ticks, then 1; unsubscribe stops it", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval"] });
+    const { speakNani, onNaniProgress } = await load();
+    const seen: unknown[] = [];
+    const off = onNaniProgress((p) => seen.push(p));
+    const p = speakNani("a".repeat(140), "/tts/1");
+    await flush();
+    const el = FakeAudio.instances[0] as FakeAudio & { duration: number };
+    el.duration = Infinity;
+    el.startPlaying();
+    el.currentTime = 5;
+    vi.advanceTimersByTime(130);
+    el.finish();
+    await p;
+    expect(seen[0]).toEqual({ fraction: 0 });
+    expect((seen[1] as { fraction: number }).fraction).toBeCloseTo(0.5);
+    expect(seen[seen.length - 1]).toEqual({ fraction: 1 });
+    expect(vi.getTimerCount()).toBe(0); // ticker cleared on settle
+    off();
+    const n = seen.length;
+    await speakNani("no tts", null);
+    expect(seen.length).toBe(n);
+  });
+});
