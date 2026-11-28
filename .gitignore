@@ -44,3 +44,4 @@ next-env.d.ts
 # agent workspaces
 .superpowers/
 .worktrees/
+.playwright-mcp/
