@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { extractName, fillSlots, matchChoice, isValidNaniLine } from "@/lib/story/text";
+import { extractName, fillSlots, matchChoice, isValidNaniLine, naniLineProblems } from "@/lib/story/text";
 import type { Choice } from "@/lib/types";
 
 describe("extractName", () => {
@@ -40,5 +40,37 @@ describe("isValidNaniLine", () => {
   it("non-final needs ?", () => expect(isValidNaniLine("वाह बहुत अच्छा", { final: false })).toBe(false));
   it("final ok without ?", () => expect(isValidNaniLine("वाह बहुत अच्छा", { final: true })).toBe(true));
   it("valid", () =>
-    expect(isValidNaniLine("वाह! Golu तो बहुत brave है। अब क्या करें?", { final: false })).toBe(true));
+    expect(isValidNaniLine("वाह, Golu तो बहुत brave है! अब क्या करें?", { final: false })).toBe(true));
+  it("mostly romanized Hindi fails the script ratio", () => {
+    expect(isValidNaniLine("Arre wah! Fast river ke liye pul बनाना kitna achha idea hai?", { final: false }))
+      .toBe(false);
+    expect(isValidNaniLine("वाह Aarav! Golu kitna pyaara naam hai?", { final: false })).toBe(false);
+  });
+  it("English words in the minority are fine", () =>
+    // 6 of 10 word tokens are Devanagari: exactly the 60% floor.
+    expect(isValidNaniLine("वाह, brave Golu का friend बहुत अच्छा है, river ना?", { final: false })).toBe(true));
+  it("more than 2 sentences fails", () =>
+    expect(isValidNaniLine("वाह! गोलू तो बहुत brave है। अब क्या करें?", { final: false })).toBe(false));
+  it("a run like !? counts as one terminator", () =>
+    expect(isValidNaniLine("सच में?! अब गोलू क्या करेगा?", { final: false })).toBe(true));
+});
+
+describe("name-aware script ratio", () => {
+  const line = "वाह Aarav, Golu और Priya brave हैं ना?";
+  it("fails without names (50% Devanagari)", () => expect(isValidNaniLine(line, { final: false })).toBe(false));
+  it("passes with names excluded", () =>
+    expect(isValidNaniLine(line, { final: false, names: ["Aarav", "Golu", "Priya"] })).toBe(true));
+  it("name match is case-insensitive and ignores punctuation", () =>
+    expect(isValidNaniLine(line, { final: false, names: ["aarav", "GOLU", "priya"] })).toBe(true));
+  it("names do not excuse fully romanized Hindi", () =>
+    expect(isValidNaniLine("Wah Golu, kitna brave hai?", { final: false, names: ["Golu"] })).toBe(false));
+});
+
+describe("naniLineProblems", () => {
+  it("lists each failure", () => {
+    expect(naniLineProblems("वाह! गोलू brave है। चलो।", { final: false }).sort()).toEqual(["question", "sentences"]);
+    expect(naniLineProblems("Wah beta, kitna accha?", { final: false })).toEqual(["no-devanagari"]);
+    expect(naniLineProblems("वाह beta, kitna accha?", { final: false })).toEqual(["script"]);
+    expect(naniLineProblems("वाह बेटा, कितना अच्छा?", { final: false })).toEqual([]);
+  });
 });

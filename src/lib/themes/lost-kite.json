@@ -197,7 +197,7 @@
     },
     {
       "id": "ending",
-      "goal": "'Aur is tarah…' + moral; ask the child to name the story.",
+      "goal": "Close the story: begin with \"और इस तरह…\", tell the moral, and ask the child to name the story.",
       "maxTurns": 1,
       "choices": [
         {
