@@ -43,13 +43,28 @@ const DEVANAGARI = /[\u0900-\u097F]/;
 /** Fewest Devanagari word tokens allowed: Hindi in Devanagari, English words in the minority. */
 const MIN_DEVANAGARI_RATIO = 0.6;
 
+export type NaniLineOpts = {
+  final: boolean;
+  /** Story names (child, hero, choices): excluded from the script ratio, in either script. */
+  names?: string[];
+};
+
+const bare = (w: string) => w.replace(/^[^\p{L}\p{M}]+|[^\p{L}\p{M}]+$/gu, "").toLowerCase();
+
 /** Every way a Nani line breaks the spec (empty = valid). */
-export function naniLineProblems(line: string, opts: { final: boolean }): NaniLineProblem[] {
+export function naniLineProblems(line: string, opts: NaniLineOpts): NaniLineProblem[] {
   const out: NaniLineProblem[] = [];
   const words = line.split(/\s+/).filter((w) => /[\p{L}\p{M}]/u.test(w));
   if (words.length > 25) out.push("words");
+  const names = new Set(
+    (opts.names ?? []).flatMap((n) => n.split(/\s+/)).map(bare).filter(Boolean),
+  );
+  const scored = words.filter((w) => !names.has(bare(w)));
   if (!DEVANAGARI.test(line)) out.push("no-devanagari");
-  else if (words.filter((w) => DEVANAGARI.test(w)).length / words.length < MIN_DEVANAGARI_RATIO)
+  else if (
+    scored.length &&
+    scored.filter((w) => DEVANAGARI.test(w)).length / scored.length < MIN_DEVANAGARI_RATIO
+  )
     out.push("script");
   // A run like "!?" is one terminator.
   if ((line.match(/[।!?]+/g) ?? []).length > 2) out.push("sentences");
@@ -57,6 +72,6 @@ export function naniLineProblems(line: string, opts: { final: boolean }): NaniLi
   return out;
 }
 
-export function isValidNaniLine(line: string, opts: { final: boolean }): boolean {
+export function isValidNaniLine(line: string, opts: NaniLineOpts): boolean {
   return naniLineProblems(line, opts).length === 0;
 }

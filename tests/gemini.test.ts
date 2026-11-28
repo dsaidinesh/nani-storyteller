@@ -56,6 +56,23 @@ describe("buildNaniPrompt", () => {
       .toBe("गोलू का friend बंदर हो या तोता?");
     expect(buildNaniPrompt(session(), t, "x").question).toBeUndefined();
   });
+  it("returns the next step's re-ask as nextQuestion, none on the final step", () => {
+    const t = { ...theme, steps: [theme.steps[0], { ...theme.steps[0], id: "s2", reask: "अब क्या करें?" }] };
+    expect(buildNaniPrompt(session(), t, "x").nextQuestion).toBe("अब क्या करें?");
+    expect(buildNaniPrompt(session({ stepIndex: 1 }), t, "x").nextQuestion).toBeUndefined();
+  });
+  it("stepDone defaults to false; only the step-closing example sets it", () => {
+    const { system } = buildNaniPrompt(session(), theme, "x");
+    expect(system).toContain("Default stepDone=false");
+    expect(system).toContain("Vague, chatty or off-topic replies → false");
+    const ex = system.split("\n").filter((l) => l.startsWith('{"naniLine"')).map((l) => JSON.parse(l));
+    expect(ex.filter((e) => e.stepDone)).toHaveLength(1);
+    expect(ex.find((e) => e.stepDone).choice).toBeTruthy();
+  });
+  it("returns the child's name and slot values as names", () => {
+    const p = buildNaniPrompt(session({ childName: "Aarav", slots: { heroName: "Golu", choice: "बंदर" } }), theme, "x");
+    expect(p.names?.sort()).toEqual(["Aarav", "Golu", "बंदर"].sort());
+  });
   it("user has childText and at most last 6 history entries", () => {
     const history = Array.from({ length: 10 }, (_, i) => ({
       who: (i % 2 ? "child" : "nani") as "nani" | "child",
@@ -228,22 +245,37 @@ describe("repair before discarding", () => {
   });
 
   it("keeps the last 2 sentences of a too-long line", () =>
-    expect(repairNaniLine("वाह बेटा! गोलू बहुत brave है। अब गोलू क्या करेगा?", false))
+    expect(repairNaniLine("वाह बेटा! गोलू बहुत brave है। अब गोलू क्या करेगा?", { final: false }))
       .toBe("गोलू बहुत brave है। अब गोलू क्या करेगा?"));
   it("appends the step question when a non-final line lacks one", () =>
-    expect(repairNaniLine("वाह, गोलू बहुत brave है!", false, "हम पुल बनाएँ या नाव ढूँढें?"))
+    expect(repairNaniLine("वाह, गोलू बहुत brave है!", { final: false, question: "हम पुल बनाएँ या नाव ढूँढें?" }))
       .toBe("वाह, गोलू बहुत brave है! हम पुल बनाएँ या नाव ढूँढें?"));
   it("append then trim keeps the question", () =>
-    expect(repairNaniLine("हाहा! हम पेड़ पर देखते हैं!", false, "kite पेड़ पर होगी या छत पर?"))
+    expect(repairNaniLine("हाहा! हम पेड़ पर देखते हैं!", { final: false, question: "kite पेड़ पर होगी या छत पर?" }))
       .toBe("हम पेड़ पर देखते हैं! kite पेड़ पर होगी या छत पर?"));
   it("no question available -> not repaired", () =>
-    expect(repairNaniLine("वाह, गोलू बहुत brave है!", false)).toBeNull());
+    expect(repairNaniLine("वाह, गोलू बहुत brave है!", { final: false })).toBeNull());
   it("never repairs a script-ratio failure", () =>
-    expect(repairNaniLine("Wah beta! Golu bahut brave hai। Ab kya hoga बेटा?", false, "क्या करें?")).toBeNull());
+    expect(repairNaniLine("Wah beta! Golu bahut brave hai। Ab kya hoga बेटा?", { final: false, question: "क्या करें?" })).toBeNull());
   it("never repairs a word-count failure", () =>
-    expect(repairNaniLine(Array(30).fill("शब्द").join(" ") + "!", false, "क्या करें?")).toBeNull());
+    expect(repairNaniLine(Array(30).fill("शब्द").join(" ") + "!", { final: false, question: "क्या करें?" })).toBeNull());
   it("valid line passes through unchanged", () =>
-    expect(repairNaniLine(good, false, "क्या करें?")).toBe(good));
+    expect(repairNaniLine(` ${good} `, { final: false, question: "क्या करें?" })).toBe(good));
+  it("trim that drops the only ? appends the question after trimming", () =>
+    expect(repairNaniLine("क्या हुआ? वाह बेटा! गोलू बहुत brave है।", { final: false, question: "अब क्या करें?" }))
+      .toBe("गोलू बहुत brave है। अब क्या करें?"));
+  it("never appends the step's re-ask when the reply says stepDone", () =>
+    expect(repairNaniLine("वाह, गोलू बहुत brave है!", { final: false, question: "क्या करें?", stepDone: true }))
+      .toBeNull());
+  it("a step-closing reply gets the next step's question instead", () =>
+    expect(repairNaniLine("वाह, गोलू बहुत brave है!", {
+      final: false, question: "पुराना सवाल?", nextQuestion: "हम पुल बनाएँ या नाव ढूँढें?", stepDone: true,
+    })).toBe("वाह, गोलू बहुत brave है! हम पुल बनाएँ या नाव ढूँढें?"));
+  it("names are excluded from the script ratio", () => {
+    const line = "वाह Aarav, Golu और Priya brave हैं ना?";
+    expect(repairNaniLine(line, { final: false })).toBeNull();
+    expect(repairNaniLine(line, { final: false, names: ["Aarav", "Golu", "Priya"] })).toBe(line);
+  });
 
   it("naniReply accepts a repaired line from the primary model (no fallback call)", async () => {
     const f = vi.fn().mockResolvedValue(goodJson({ naniLine: "वाह बेटा! गोलू बहुत brave है। बहुत अच्छा।" }));
@@ -252,6 +284,15 @@ describe("repair before discarding", () => {
     expect(r?.naniLine).toBe("बहुत अच्छा। अब गोलू क्या करेगा?");
     expect(r?.source).toBe("gemini");
     expect(f).toHaveBeenCalledTimes(1);
+  });
+
+  it("naniReply uses the prompt's names for the script ratio", async () => {
+    const line = "वाह Aarav, Golu और Priya brave हैं ना?";
+    const f = vi.fn().mockImplementation(async () => goodJson({ naniLine: line }));
+    vi.stubGlobal("fetch", f);
+    expect(await naniReply(P, false)).toBeNull();
+    const r = await naniReply({ ...P, names: ["Aarav", "Golu", "Priya"] }, false);
+    expect(r).toMatchObject({ naniLine: line, source: "gemini" });
   });
 
   it("naniReply sends a script failure to the fallback model", async () => {

@@ -32,20 +32,28 @@ function sentences(line: string): string[] {
   return (line.match(/[^।!?]+(?:[।!?]+|$)/g) ?? []).map((x) => x.trim()).filter(Boolean);
 }
 
+const lastTwo = (line: string) => sentences(line).slice(-2).join(" ");
+
 /**
  * Cheap local repair for a line that fails ONLY on sentence count and/or a missing question:
- * append the step's question if missing, then keep the last 2 sentences. A script, word
- * count or Devanagari failure is never repaired. Returns the repaired line, or null.
+ * keep the last 2 sentences; if the line (still) lacks a "?", append a question and keep the
+ * last 2 again. The question is the current step's re-ask while the step is not done, and the
+ * next step's re-ask once it is (never re-ask a finished step). A script, word-count or
+ * Devanagari failure is never repaired.
+ * Returns the (trimmed) repaired line, or null.
  */
-export function repairNaniLine(line: string, final: boolean, question?: string): string | null {
-  const problems = naniLineProblems(line, { final });
-  if (!problems.length) return line;
+export function repairNaniLine(
+  line: string,
+  opts: { final: boolean; names?: string[]; question?: string; nextQuestion?: string; stepDone?: boolean },
+): string | null {
+  const v = { final: opts.final, names: opts.names };
+  const problems = naniLineProblems(line, v);
+  if (!problems.length) return line.trim();
   if (!problems.every((p) => p === "sentences" || p === "question")) return null;
-  let out = line.trim();
-  if (!final && !out.includes("?") && question) out = `${out} ${question.trim()}`;
-  // Keep the last 2 sentences (after appending, so the question survives the trim).
-  out = sentences(out).slice(-2).join(" ");
-  return isValidNaniLine(out, { final }) ? out : null;
+  let out = problems.includes("sentences") ? lastTwo(line) : line.trim();
+  const q = opts.stepDone ? opts.nextQuestion : opts.question;
+  if (!opts.final && !out.includes("?") && q) out = lastTwo(`${out} ${q.trim()}`);
+  return isValidNaniLine(out, v) ? out : null;
 }
 
 const BLOCKED_FINISH = new Set(["SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII"]);
@@ -108,14 +116,21 @@ async function callModel(
       console.warn(`gemini: ${model} off-spec output (shape)`);
       return null;
     }
-    const line = repairNaniLine(o.naniLine, final, p.question);
+    const line = repairNaniLine(o.naniLine, {
+      final,
+      names: p.names,
+      question: p.question,
+      nextQuestion: p.nextQuestion,
+      stepDone: o.stepDone,
+    });
     if (!line) {
-      console.warn(`gemini: ${model} off-spec output (${naniLineProblems(o.naniLine, { final }).join(",")})`);
+      const why = naniLineProblems(o.naniLine, { final, names: p.names }).join(",");
+      console.warn(`gemini: ${model} off-spec output (${why})`);
       return null;
     }
     // `choice` is not validated here; the story engine (Task 7) matches it against real choices.
     return {
-      naniLine: line.trim(),
+      naniLine: line,
       stepDone: o.stepDone,
       offTopic: o.offTopic,
       ...(typeof o.choice === "string" && o.choice ? { choice: o.choice } : {}),

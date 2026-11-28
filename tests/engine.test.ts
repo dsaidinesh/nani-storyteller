@@ -198,6 +198,45 @@ describe("story turns", () => {
     expect(getSession(id)!.slots.choice).toBe("बंदर");
   });
 
+  describe("stepDone safety net", () => {
+    async function atFriend(): Promise<string> {
+      const id = await storyStart();
+      await turn(id, { text: "gajju" }); // scripted path -> friend step
+      expect(getSession(id)!.stepIndex).toBe(1);
+      return id;
+    }
+    it("ignores Gemini's stepDone on a one-word reply with no choice", async () => {
+      const id = await atFriend();
+      mockReply.mockResolvedValueOnce(gem("अच्छा! उसका friend कौन है?", { stepDone: true }));
+      const r = await turn(id, { text: "हाँ" });
+      expect(r.stepId).toBe("friend");
+    });
+    it("one-word reply that matches a choice still advances", async () => {
+      const id = await atFriend();
+      mockReply.mockResolvedValueOnce(gem("अच्छा! फिर क्या हुआ?", { stepDone: true }));
+      const r = await turn(id, { text: "bandar" });
+      expect(r.stepId).toBe("problem");
+    });
+    it("tapped choice advances", async () => {
+      const id = await atFriend();
+      mockReply.mockResolvedValueOnce(gem("अच्छा! फिर क्या हुआ?", { stepDone: true }));
+      const r = await turn(id, { choiceId: "tota" });
+      expect(r.stepId).toBe("problem");
+    });
+    it("a reply of 2+ words trusts Gemini's stepDone", async () => {
+      const id = await atFriend();
+      mockReply.mockResolvedValueOnce(gem("अच्छा! फिर क्या हुआ?", { stepDone: true }));
+      const r = await turn(id, { text: "एक प्यारा हिरण" });
+      expect(r.stepId).toBe("problem");
+    });
+    it("opening: a one-word hero name counts as an answer", async () => {
+      const id = await storyStart();
+      mockReply.mockResolvedValueOnce(gem("वाह, Bholu! उसका friend कौन है?", { stepDone: true }));
+      const r = await turn(id, { text: "Bholu" });
+      expect(r.stepId).toBe("friend");
+    });
+  });
+
   it("accepts a valid Gemini choice", async () => {
     const id = await storyStart();
     await turn(id, { text: "gajju" });

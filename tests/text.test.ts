@@ -55,6 +55,17 @@ describe("isValidNaniLine", () => {
     expect(isValidNaniLine("सच में?! अब गोलू क्या करेगा?", { final: false })).toBe(true));
 });
 
+describe("name-aware script ratio", () => {
+  const line = "वाह Aarav, Golu और Priya brave हैं ना?";
+  it("fails without names (50% Devanagari)", () => expect(isValidNaniLine(line, { final: false })).toBe(false));
+  it("passes with names excluded", () =>
+    expect(isValidNaniLine(line, { final: false, names: ["Aarav", "Golu", "Priya"] })).toBe(true));
+  it("name match is case-insensitive and ignores punctuation", () =>
+    expect(isValidNaniLine(line, { final: false, names: ["aarav", "GOLU", "priya"] })).toBe(true));
+  it("names do not excuse fully romanized Hindi", () =>
+    expect(isValidNaniLine("Wah Golu, kitna brave hai?", { final: false, names: ["Golu"] })).toBe(false));
+});
+
 describe("naniLineProblems", () => {
   it("lists each failure", () => {
     expect(naniLineProblems("वाह! गोलू brave है। चलो।", { final: false }).sort()).toEqual(["question", "sentences"]);

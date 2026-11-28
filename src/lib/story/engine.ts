@@ -234,8 +234,13 @@ async function storyTurn(
 
   const offTopic = !!reply?.offTopic && !picked;
   const withSlots: Session = { ...s, slots: offTopic ? s.slots : captureSlots(s, step, childText, picked) };
+  // Safety net: a reply under 2 words is not a clear answer, so Gemini's stepDone is ignored,
+  // unless a choice was matched/tapped or the opening step just captured the hero's name.
+  const childWords = childText.split(/\s+/).filter((w) => /[\p{L}\p{M}]/u.test(w)).length;
+  const namedHero = step.id === "opening" && !s.slots.heroName && !!withSlots.slots.heroName;
+  const geminiDone = !!reply?.stepDone && (childWords >= 2 || !!picked || namedHero);
   // On the final step Gemini's line is the closing line, so the story always ends there.
-  const stepDone = reply ? reply.stepDone || final : s.turnInStep + 1 >= step.scripted.length;
+  const stepDone = reply ? geminiDone || final : s.turnInStep + 1 >= step.scripted.length;
   const streak = reply?.offTopic ? (s.offTopicStreak ?? 0) + 1 : 0;
   const unsafe = !!reply && (classifyChild(reply.naniLine) === "disclosure" || streak >= 2);
   withSlots.offTopicStreak = unsafe ? 0 : streak;
