@@ -1,36 +1,102 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Nani
 
-## Getting Started
+A voice-first storyteller for Indian kids aged 8 to 12. Nani is a grandmother who tells a short story in Hindi-English, and the child steers it by talking. The child answers by voice (or by tapping), uses English words they already know, and finishes with a recap of the English they spoke. Built for the Scaler x Wispr Flow hackathon (Round 2, voice-first prototype for India).
 
-First, run the development server:
+## The problem
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+From "Shashidhara et al., CHI '26, arXiv 2601.19304" (a study of children in India using voice bots):
+
+- 78% of the children were anxious about speaking English.
+- Bots reply at roughly a grade-12 reading level, while the children are at roughly grade 2.
+- Children who spoke "predominantly English" went from 29% to 76% in 5 days of use.
+
+Nani answers in short, simple Hinglish and never corrects the child. Speaking comes first.
+
+## How it works
+
+```
+child's voice
+  -> Sarvam Saaras v4 (codemix speech-to-text)
+  -> safety check on what the child said
+  -> Gemini 3.5 Flash Lite, inside a hand-written 6-step story frame
+  -> safety check on what Nani is about to say
+  -> Sarvam Bulbul v3 (streamed voice, speaker "ritu")
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- The story is a fixed frame of 6 steps per theme (5 themes). Gemini only writes Nani's line for the current step and says whether the step is done. It cannot leave the frame.
+- Every step has scripted lines. If a key is missing or Gemini fails, validation fails, or the answer is unsafe, Nani uses the scripted line and the story continues.
+- At the end, a recap shows the child's English words and the target words they used.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Quick start
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+docker compose up        # then open http://localhost:3000
+```
 
-## Learn More
+or
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npm install
+npm run dev              # http://localhost:3000
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+No keys are needed. Without them the app runs on scripted lines, the browser's own voice, and taps. To turn on the live services, copy `.env.example` to `.env` and fill it in (for Docker, `docker compose` reads `.env` if it exists).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Environment variables
 
-## Deploy on Vercel
+| Variable | Used for | When missing |
+|---|---|---|
+| `SARVAM_API_KEY` | Speech-to-text (Saaras v4) and Nani's voice (Bulbul v3) | STT: Chrome's browser speech recognition, or tap choices. Voice: the browser's speech synthesis. The status pill shows "key not set". |
+| `GEMINI_API_KEY` | Writes Nani's line for each story step | Nani speaks the scripted line for the step. The story still completes. |
+| `NANI_TTS_VOICE` | Bulbul speaker (default `ritu`) | Default is used. |
+| `NANI_TTS_PACE` | Speaking pace (default `0.85`, slower for kids) | Default is used. |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Keys stay on the server and are never logged or sent to the browser.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Safety and privacy
+
+- **Closed story world.** Five fixed themes and a fixed step frame. Gemini cannot take the story elsewhere. Off-topic answers are steered back, and repeated off-topic replies end the step on the script.
+- **Two-sided checks.** The child's words are checked before the story moves on, and Nani's line is checked before it is spoken. An unsafe Gemini line is replaced by a safe line plus the scripted one.
+- **Disclosure handling.** If the child says something that suggests they are being hurt or are in danger, the story stops with a gentle line and the parent view shows a flag. The parent screen shows CHILDLINE 1098.
+- **No accounts, no ads, no analytics.** No audio is stored. Transcripts live in server memory for at most 1 hour.
+- **Honest limits.**
+  - Chrome's browser speech recognition (the fallback without a Sarvam key) sends audio to Google. With a Sarvam key, audio goes to Sarvam instead.
+  - The disclosure classifier is a heuristic, not a clinical tool. It will miss things and over-trigger on others. It is a safety net for a prototype, not a replacement for a trained adult.
+
+## Measured latency (live keys, dev machine)
+
+| Step | Time |
+|---|---|
+| Speech-to-text (Sarvam Saaras) | about 0.3 s |
+| Nani's line (Gemini), including validation and repair | median about 2.0 s, max 2.7 s |
+| Streamed voice (Sarvam Bulbul), first byte | about 0.3 to 0.5 s |
+
+Gemini wrote the line on about 9 to 10 of 10 turns. The rest used the scripted fallback.
+
+## Tests
+
+```bash
+npm test      # 228 tests (Vitest)
+npm run build # production build
+```
+
+Fallback paths (no keys, Gemini failure, unsafe replies, disclosure) are covered by tests. The no-keys build was also run and a whole story was played through the API with no `.env`; the status reads "key not set".
+
+## Manual test checklist
+
+These need a real browser with a microphone, so they are not automated:
+
+- [ ] Chrome, mic allowed: speak a name, pick a theme, finish a story, open the recap.
+- [ ] Chrome, mic blocked: the app should fall back to taps and not crash.
+- [ ] Firefox: taps work (no browser speech recognition there).
+- [ ] Safari / iOS: the recording uploads as `audio/mp4` and transcribes (needs a Sarvam key).
+- [ ] No `.env`: status pill reads "key not set" and a story plays on scripted lines.
+- [ ] With keys: pill reads "live" on the first screens (engine-owned lines are reported as "fixed", not as a fallback).
+
+## Docker
+
+Verified without Docker on the dev machine. `docker compose up` was not run locally (8 GB RAM machine without Docker). Instead, the standalone build (`npm run build`, then `node server.js` with `.next/static`, `public` and `src/data` copied in, the same layout the Dockerfile produces) was started with no keys and a full story plus recap was played through `/api/session`, `/api/turn` and `/api/recap`. The Dockerfile copies `src/data` because the English word list is read from disk at runtime.
+
+## Stack
+
+Next.js 16, React, TypeScript, Tailwind. Server routes: `/api/session`, `/api/turn`, `/api/recap`, `/api/tts`, `/api/status`.
