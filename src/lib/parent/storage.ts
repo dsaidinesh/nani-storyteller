@@ -1,5 +1,6 @@
 // Parent setup state, kept on this device only (localStorage "nani.parent.v1").
 // Only confirmed answers are written: a field lands here after the parent's "Yes".
+import { isChildAge } from "@/lib/story/settings";
 import type { AgeBand, ParentSettings, Priority, StoryLang } from "@/lib/types";
 
 export const STORAGE_KEY = "nani.parent.v1";
@@ -30,7 +31,8 @@ export function cleanSettings(raw: unknown): Partial<ParentSettings> {
   const out: Partial<ParentSettings> = {};
   if (isLang(r.mainLang)) out.mainLang = r.mainLang;
   if (Array.isArray(r.alsoFine)) out.alsoFine = [...new Set(r.alsoFine.filter(isLang))];
-  if (typeof r.age === "number" && Number.isInteger(r.age) && r.age > 0 && r.age < 30) out.age = r.age;
+  // Same bound as the server: one out-of-range age would make it drop all the settings.
+  if (isChildAge(r.age)) out.age = r.age;
   if (r.ageBand === "8-9" || r.ageBand === "10-12") out.ageBand = r.ageBand as AgeBand;
   if (Array.isArray(r.priorities)) {
     const p = [...new Set(r.priorities.filter((x): x is Priority => PRIORITIES.includes(x as Priority)))].slice(0, 2);

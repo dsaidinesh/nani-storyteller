@@ -33,7 +33,9 @@ export async function startSession(): Promise<TurnResult> {
  */
 export async function fetchTtsSample(lang: "en" | "hi"): Promise<Blob | null> {
   try {
-    const res = await fetch(`/api/tts-sample?lang=${lang}`);
+    // A cold synthesis can be slow; never leave the parent's button busy for ever.
+    const signal = typeof AbortSignal !== "undefined" && "timeout" in AbortSignal ? AbortSignal.timeout(15000) : undefined;
+    const res = await fetch(`/api/tts-sample?lang=${lang}`, { signal });
     if (res.status !== 200) return null;
     const blob = await res.blob();
     return blob.size > 0 ? blob : null;

@@ -95,6 +95,11 @@ export type Session = {
   quiz?: { asked: number; correct: number };
   /** The open quiz question (phase "quiz"): an index into the current story's quiz questions. */
   quizIndex?: number;
+  /**
+   * Quiz questions of the current story that met silence before an answer. When every
+   * question did, the child is drifting off: a silence at the offer says good night at once.
+   */
+  quizQuiet?: number;
 };
 
 // ---- LLM

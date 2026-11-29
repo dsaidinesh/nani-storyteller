@@ -8,8 +8,14 @@ export const maxDuration = 30;
 
 type Clip = { bytes: Uint8Array; type: "audio/mpeg" | "audio/wav" };
 
-/** One entry per language; holds the in-flight synthesis too, so parallel requests share it. */
-const clips = new Map<"en" | "hi", Promise<Clip | null>>();
+/** A failed synthesis is remembered this long, so a rate-limited key isn't hit on every tap. */
+const FAIL_TTL_MS = 60_000;
+
+/**
+ * One entry per language; holds the in-flight synthesis too, so parallel requests share it.
+ * `failedAt` is set when it resolved to null; the entry is retried after FAIL_TTL_MS.
+ */
+const clips = new Map<"en" | "hi", { p: Promise<Clip | null>; failedAt?: number }>();
 
 async function readAll(stream: ReadableStream<Uint8Array>): Promise<Uint8Array> {
   const buf = await new Response(stream).arrayBuffer();
@@ -37,16 +43,15 @@ async function synthesise(lang: "en" | "hi"): Promise<Clip | null> {
 }
 
 function clipFor(lang: "en" | "hi"): Promise<Clip | null> {
-  let p = clips.get(lang);
-  if (!p) {
-    p = synthesise(lang);
-    clips.set(lang, p);
-    // Don't keep a failure: the next request tries Sarvam again.
-    void p.then((c) => {
-      if (!c) clips.delete(lang);
-    });
-  }
-  return p;
+  const hit = clips.get(lang);
+  if (hit && (hit.failedAt === undefined || Date.now() - hit.failedAt < FAIL_TTL_MS)) return hit.p;
+  const entry: { p: Promise<Clip | null>; failedAt?: number } = { p: synthesise(lang) };
+  clips.set(lang, entry);
+  // Keep a failure only for a minute: then the next request tries Sarvam again.
+  void entry.p.then((c) => {
+    if (!c) entry.failedAt = Date.now();
+  });
+  return entry.p;
 }
 
 // Reading request.url makes this GET request-time under Cache Components.

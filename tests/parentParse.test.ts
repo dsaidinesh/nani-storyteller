@@ -106,6 +106,9 @@ describe("parseSetupAnswer: priorities", () => {
     expect(parseSetupAnswer("good values, morals")).toEqual({ priorities: ["values"] });
     expect(parseSetupAnswer("achhi neend aur sanskar")).toEqual({ priorities: ["calm", "values"] });
     expect(parseSetupAnswer("padhai aur seekhna")).toEqual({ priorities: ["learning"] });
+    // The input's nukta is stripped before matching, with or without it in the input.
+    expect(parseSetupAnswer("पढ़ना")).toEqual({ priorities: ["learning"] });
+    expect(parseSetupAnswer("पढना")).toEqual({ priorities: ["learning"] });
     expect(parseSetupAnswer("seekh")).toEqual({ priorities: ["values"] });
     expect(parseSetupAnswer("शांत नींद, और संस्कार")).toEqual({ priorities: ["calm", "values"] });
     expect(parseSetupAnswer("curiosity and questions")).toEqual({ priorities: ["learning"] });

@@ -4,7 +4,15 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { NaniAvatar } from "@/components/NaniAvatar";
 import { fetchTtsSample } from "@/lib/client/api";
-import { browserListenDetailed, browserSpeak, canBrowserListen, isMicBlocked, stopBrowserListen } from "@/lib/client/speech";
+import { playClip, primeAudio, stopNani } from "@/lib/client/playback";
+import {
+  abortBrowserListen,
+  browserListenDetailed,
+  browserSpeak,
+  canBrowserListen,
+  isMicBlocked,
+  stopBrowserListen,
+} from "@/lib/client/speech";
 import { isStoryTime, parseSetupAnswer, suggestedLength, type ParsedSetup } from "@/lib/parent/parse";
 import { completeSettings, type ParentState, type SetupScreen } from "@/lib/parent/storage";
 import { langName, priorityName, SAMPLE_LINES, speechTag, t, type UiLang } from "@/lib/parent/strings";
@@ -404,20 +412,6 @@ async function hasVoice(tag: string): Promise<boolean> {
   return voices.some((v) => v.lang.replace("_", "-").toLowerCase().startsWith(base));
 }
 
-function playBlob(blob: Blob): Promise<boolean> {
-  return new Promise((resolve) => {
-    const url = URL.createObjectURL(blob);
-    const audio = new Audio(url);
-    const done = (ok: boolean) => {
-      URL.revokeObjectURL(url);
-      resolve(ok);
-    };
-    audio.onended = () => done(true);
-    audio.onerror = () => done(false);
-    audio.play().catch(() => done(false));
-  });
-}
-
 function Review({
   ui,
   settings,
@@ -438,11 +432,24 @@ function Review({
   const [test, setTest] = useState<Check>({ state: "idle" });
   const ready = completeSettings(settings) !== null;
 
+  useEffect(
+    () => () => {
+      // Leaving the quick check: drop a running mic test and the sample voice.
+      abortBrowserListen();
+      stopNani();
+    },
+    [],
+  );
+
+  // Must be called straight from the tap: everything before the first await
+  // runs inside the user gesture, which iOS needs to unlock audio and speech.
   const playSample = async (lang: StoryLang) => {
+    if (hear.state === "busy") return;
+    primeAudio();
     setHear({ state: "busy" });
     const other: StoryLang = lang === "en" ? "hi" : "en";
     const blob = await fetchTtsSample(lang);
-    if (blob && (await playBlob(blob))) {
+    if (blob && (await playClip(blob))) {
       setHear({ state: "ok", text: t(ui, "hearDone") });
       return;
     }

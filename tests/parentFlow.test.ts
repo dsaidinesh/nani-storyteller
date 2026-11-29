@@ -185,19 +185,52 @@ describe("learning: end-of-story quiz", () => {
     expect(recap.quiz).toEqual({ asked: 2, correct: 1 });
   });
 
-  it("re-asks in the session language; silence once re-asks, twice skips the question", async () => {
+  it("re-asks in the session language; a tap skips the question and tells the answer", async () => {
     const p = begin(settings({ mainLang: "hi", alsoFine: ["hi"], lengthMin: 5 }));
     const end = await tellStory(p, "clever-crow", "Aarav");
     expect(end.phase).toBe("quiz");
     expect(end.naniLine).toContain(quizQuestions(crow)[0].question.hi);
     const again = await turn(p, { text: "" });
     expect(again.naniLine).toBe(`Aarav, तुम मेरे साथ हो ना? ${quizQuestions(crow)[0].question.hi}`);
-    const skipped = await turn(p, { text: "" });
+    const skipped = await turn(p, { choiceId: "continue" });
     expect(skipped.naniLine).toBe(`कोई बात नहीं। जवाब था: पत्थर। एक और सवाल: ${quizQuestions(crow)[1].question.hi}`);
     const done = await turn(p, { text: "पानी" });
     expect(done.phase).toBe("done");
     expect(done.naniLine).toMatch(/^हाँ, बिल्कुल सही, Aarav!/);
     expect(session(p).quiz).toEqual({ asked: 2, correct: 1 });
+  });
+
+  it("silence twice on a question: the child is asleep; no more questions, no offer, good night", async () => {
+    const p = begin(settings({ priorities: ["learning", "calm"], lengthMin: 15 }));
+    await tellStory(p);
+    expect((await turn(p, { text: "" })).phase).toBe("quiz");
+    const bye = await turn(p, { text: "" });
+    expect(bye.phase).toBe("done");
+    expect(bye.naniLine).toBe(fillSlots(LINES.goodNightCalm.en, { childName: "Aarav" }));
+    expect(bye.naniLine).not.toContain(LINES.offer.en);
+    expect(session(p).quiz).toEqual({ asked: 1, correct: 0 });
+  });
+
+  it("every question met silence first: one silence at the offer says good night", async () => {
+    const p = begin(settings({ priorities: ["learning"], lengthMin: 15 }));
+    await tellStory(p);
+    await turn(p, { text: "" });
+    await turn(p, { text: "stones" });
+    await turn(p, { text: "" });
+    const offer = await turn(p, { text: "water" });
+    expect(offer.phase).toBe("offer");
+    const bye = await turn(p, { text: "" });
+    expect(bye.phase).toBe("done");
+  });
+
+  it("an awake quiz: a silence at the offer still re-asks once", async () => {
+    const p = begin(settings({ priorities: ["learning"], lengthMin: 15 }));
+    await tellStory(p);
+    await turn(p, { text: "" });
+    await turn(p, { text: "stones" });
+    expect((await turn(p, { text: "water" })).phase).toBe("offer");
+    expect((await turn(p, { text: "" })).phase).toBe("offer");
+    expect((await turn(p, { text: "" })).phase).toBe("done");
   });
 
   it("with Gemini: a warm validated reaction to each answer, the next question from the JSON", async () => {
@@ -339,7 +372,18 @@ describe("story length budget", () => {
     expect((await turn(quiet, { choiceId: "no" })).phase).toBe("done");
   });
 
-  it.each(["I'm not sleepy, one more please", "abhi neend nahi aayi", "I don't feel tired at all", "मुझे अभी नींद नहीं आई"])(
+  it.each([
+    "I'm not sleepy, one more please",
+    "abhi neend nahi aayi",
+    "I don't feel tired at all",
+    "मुझे अभी नींद नहीं आई",
+    // Asking for one more wins over "bas" / "no" in the same reply.
+    "bas ek aur",
+    "बस एक और",
+    "no, one more please",
+    "ek aur kahani",
+    "एक और कहानी",
+  ])(
     "'%s' at the offer does not end the night",
     async (said) => {
       const p = begin(settings({ priorities: ["values"], lengthMin: 15 }));

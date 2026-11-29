@@ -69,6 +69,10 @@ export const STRINGS = {
   ageChipLabel: { en: "{n} years", hi: "{n} साल" },
   confirmAge: { en: "Age {n}.", hi: "उम्र {n} साल।" },
   ageOutside: { en: "This is made for children aged 8 to 12.", hi: "यह 8 से 12 साल के बच्चों के लिए बना है।" },
+  notChildAge: {
+    en: "That doesn't look like a child's age. How old is your child? Tap one of these, or say it again.",
+    hi: "यह बच्चे की उम्र नहीं लगती। आपका बच्चा कितने साल का है? इनमें से एक चुनें, या फिर से बोलें।",
+  },
   goBack: { en: "Go back", hi: "वापस जाएँ" },
   continueAnyway: { en: "Continue anyway", hi: "फिर भी आगे बढ़ें" },
 

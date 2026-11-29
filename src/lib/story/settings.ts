@@ -9,7 +9,15 @@ const PRIORITIES: readonly Priority[] = ["calm", "values", "learning"];
 const AGE_BANDS: readonly AgeBand[] = ["8-9", "10-12"];
 const LENGTHS = [5, 10, 15] as const;
 
-const isOneOf = <T>(list: readonly T[], v: unknown): v is T => list.includes(v as T);
+/** Ages the app accepts (client and server share this): a whole number a child could be. */
+export const MIN_CHILD_AGE = 1;
+export const MAX_CHILD_AGE = 17;
+
+export function isChildAge(v: unknown): v is number {
+  return typeof v === "number" && Number.isInteger(v) && v >= MIN_CHILD_AGE && v <= MAX_CHILD_AGE;
+}
+
+const isOneOf =<T>(list: readonly T[], v: unknown): v is T => list.includes(v as T);
 
 /** A list of distinct items from `list`, `min`..`max` long, or null. */
 function distinct<T>(list: readonly T[], v: unknown, min: number, max: number): T[] | null {
@@ -29,7 +37,7 @@ export function parseSettings(x: unknown): ParentSettings | null {
   if (!isOneOf(STORY_LANGS, o.mainLang)) return null;
   const alsoFine = distinct(STORY_LANGS, o.alsoFine, 0, STORY_LANGS.length);
   if (!alsoFine) return null;
-  if (typeof o.age !== "number" || !Number.isInteger(o.age) || o.age < 1 || o.age > 17) return null;
+  if (!isChildAge(o.age)) return null;
   if (!isOneOf(AGE_BANDS, o.ageBand)) return null;
   const priorities = distinct(PRIORITIES, o.priorities, 1, 2);
   if (!priorities) return null;

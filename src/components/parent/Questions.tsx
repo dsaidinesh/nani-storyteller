@@ -2,7 +2,8 @@
 
 // Screens 1-4: one question each, answered by box, mic or chips, then confirmed.
 import { useState, type ReactNode } from "react";
-import { parseSetupAnswer, suggestedLength, type ParsedSetup, type ParseHint } from "@/lib/parent/parse";
+import { ageAnswer, ageDraft, parseSetupAnswer, suggestedLength, type ParsedSetup, type ParseHint } from "@/lib/parent/parse";
+import { isChildAge } from "@/lib/story/settings";
 import { langName, priorityDesc, priorityName, t, type UiLang } from "@/lib/parent/strings";
 import type { ParentSettings, Priority, StoryLang } from "@/lib/types";
 import { AnswerBox, type BoxNotice, type Mic } from "./AnswerBox";
@@ -96,11 +97,11 @@ function Confirm({
 }
 
 /** Shared ask/confirm state for one question. */
-function useAsk<T>(initial: T | undefined, prefilled: boolean) {
+function useAsk<T>(initial: T | undefined, prefilled: boolean, initialNotice: BoxNotice = null) {
   const [value, setValue] = useState<T | undefined>(initial);
   const [confirming, setConfirming] = useState(prefilled && initial !== undefined);
-  const [notice, setNotice] = useState<BoxNotice>(null);
-  const [highlight, setHighlight] = useState(false);
+  const [notice, setNotice] = useState<BoxNotice>(initialNotice);
+  const [highlight, setHighlight] = useState(initialNotice !== null);
   return {
     value,
     setValue,
@@ -242,17 +243,21 @@ function ChipGroup({ label, highlight, children }: { label: string; highlight?: 
 
 export function AgeScreen(p: QuestionProps) {
   const { ui } = p;
-  const ask = useAsk<number>(p.draft.age, p.prefilled);
+  // An earlier sentence ("she is 20") may have pre-filled an age no child has: never offer
+  // to save it (the server would drop every setting), ask for the child's age instead.
+  const { initial, notice } = ageDraft(p.draft.age);
+  const ask = useAsk<number>(initial, p.prefilled, notice);
   const parse = useAnswer("age", p.onParsed);
   const age = ask.value;
   const outside = age !== undefined && (age < 8 || age > 12);
 
   const onAnswer = (text: string) => {
     const r = parse(text);
-    if (r.age !== undefined) ask.understood(r.age);
-    else ask.miss();
+    const a = ageAnswer(r.age);
+    if (a.ok) ask.understood(a.age);
+    else ask.miss(a.notice);
   };
-  const yes = () => age !== undefined && p.onConfirm({ age, ageBand: age <= 9 ? "8-9" : "10-12" });
+  const yes = () => isChildAge(age) && p.onConfirm({ age, ageBand: age <= 9 ? "8-9" : "10-12" });
 
   return (
     <Frame ui={ui} step={2} onBack={p.onBack} title={t(ui, "q2")} helper={t(ui, "q2Helper")}>

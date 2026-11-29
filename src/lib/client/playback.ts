@@ -101,7 +101,11 @@ export function stopNani(): void {
   stopBrowserSpeak();
 }
 
-function playUrl(url: string, text: string): Promise<boolean> {
+type PlayCaps = { startMs?: number; maxMs?: number };
+
+function playUrl(url: string, text: string, caps: PlayCaps = {}): Promise<boolean> {
+  const startMs = caps.startMs ?? 8000;
+  const maxMs = caps.maxMs ?? 60000;
   return new Promise((resolve) => {
     const el = element();
     reset(el);
@@ -131,11 +135,11 @@ function playUrl(url: string, text: string): Promise<boolean> {
     el.onerror = () => done(el.currentTime > 0);
     el.onended = () => done(true);
     // If nothing starts within 8s, give up on the stream and use the browser voice.
-    timer = setTimeout(() => done(el.currentTime > 0), 8000);
+    timer = setTimeout(() => done(el.currentTime > 0), startMs);
     el.onplaying = () => {
       clearTimeout(timer);
       // Hard cap so a stalled stream can never lock the talk button.
-      timer = setTimeout(() => done(true), 60000);
+      timer = setTimeout(() => done(true), maxMs);
       // Tick the audio clock out to the lyrics view, only while someone listens.
       if (progressListeners.size > 0 && ticker === undefined) {
         ticker = setInterval(() => {
@@ -146,6 +150,25 @@ function playUrl(url: string, text: string): Promise<boolean> {
     el.src = url;
     el.play().catch(() => done(false));
   });
+}
+
+/**
+ * Plays a fetched clip (the parent's narrator sample) on the shared element.
+ * Call primeAudio() synchronously in the tap first: on iOS only an element
+ * started inside the gesture may play after the awaits that fetch the clip.
+ * Resolves true when it played, false when it never started or failed. A
+ * clip whose end event never fires is settled by the caps, so the caller's
+ * button can't stay busy forever.
+ */
+export async function playClip(blob: Blob, caps: PlayCaps = { startMs: 8000, maxMs: 20000 }): Promise<boolean> {
+  token++;
+  if (active) active.settle(false);
+  const url = URL.createObjectURL(blob);
+  try {
+    return await playUrl(url, "", caps);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
 }
 
 /** Resolves true when the line finished, false when stopNani() cut it short. */
