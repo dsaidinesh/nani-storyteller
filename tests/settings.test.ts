@@ -70,6 +70,7 @@ describe("parseSettings", () => {
       { ...valid, age: 9.5 },
       { ...valid, age: 0 },
       { ...valid, age: 40 },
+      { ...valid, age: 18 },
       { ...valid, ageBand: "3-5" },
       { ...valid, priorities: [] },
       { ...valid, priorities: ["calm", "values", "learning"] },

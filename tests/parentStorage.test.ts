@@ -10,6 +10,8 @@ import {
   type ParentState,
 } from "@/lib/parent/storage";
 import { startSession } from "@/lib/client/api";
+import { ageAnswer, ageDraft, parseSetupAnswer } from "@/lib/parent/parse";
+import { parseSettings } from "@/lib/story/settings";
 import { STRINGS, t } from "@/lib/parent/strings";
 import type { ParentSettings } from "@/lib/types";
 
@@ -55,6 +57,33 @@ describe("parent storage", () => {
     expect(loadParentState()).toEqual({ v: 1, uiLang: "en", settings: {}, setupComplete: false, lastScreen: 0 });
     window.localStorage.setItem(STORAGE_KEY, "not json");
     expect(loadParentState()).toBeNull();
+  });
+
+  it("cleanSettings keeps an age only within the server's 1-17, so the server never drops the settings", () => {
+    for (const age of [1, 9, 17]) {
+      expect(cleanSettings({ age }).age).toBe(age);
+      expect(parseSettings({ ...FULL, age })).not.toBeNull();
+    }
+    for (const age of [0, 18, 20, 29, 9.5]) {
+      expect(cleanSettings({ age }).age).toBeUndefined();
+      expect(parseSettings({ ...FULL, age })).toBeNull();
+    }
+  });
+
+  it("the age screen never offers an age no child has for saving", () => {
+    // "she is 20": parsed, but the screen asks for the child's age instead of confirming it.
+    const parsed = parseSetupAnswer("she is 20", "age").age;
+    expect(parsed).toBe(20);
+    expect(ageAnswer(parsed)).toEqual({ ok: false, notice: "notChildAge" });
+    expect(ageAnswer(9)).toEqual({ ok: true, age: 9 });
+    expect(ageAnswer(17)).toEqual({ ok: true, age: 17 });
+    expect(ageAnswer(undefined)).toEqual({ ok: false, notice: "notUnderstood" });
+    // Pre-filled by an earlier sentence: shown as a request, not as "Age 20. Yes?".
+    expect(ageDraft(20)).toEqual({ initial: undefined, notice: "notChildAge" });
+    expect(ageDraft(9)).toEqual({ initial: 9, notice: null });
+    expect(ageDraft(undefined)).toEqual({ initial: undefined, notice: null });
+    expect(t("en", "notChildAge")).toMatch(/child/);
+    expect(t("hi", "notChildAge")).toMatch(/बच्चे/);
   });
 
   it("cleanSettings keeps at most two priorities", () => {

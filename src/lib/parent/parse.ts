@@ -2,6 +2,7 @@
 // One sentence may answer several questions ("Hindi mostly, English also fine,
 // he's nine, ten minutes"); every field it can find is returned, and each
 // screen still asks the parent to confirm its own field.
+import { isChildAge } from "@/lib/story/settings";
 import type { ParentSettings, Priority, StoryLang } from "@/lib/types";
 
 export type ParsedSetup = Partial<ParentSettings> & {
@@ -258,6 +259,21 @@ export function parseSetupAnswer(text: string, hint?: ParseHint): ParsedSetup {
 
 export function ageBandFor(age: number): ParentSettings["ageBand"] {
   return ageBand(age);
+}
+
+/**
+ * The age screen's reading of a parsed age: a child's age (1-17, the server's bound) to
+ * confirm, or what to tell the parent. An age no child has is never offered for saving.
+ */
+export function ageAnswer(age: number | undefined): { ok: true; age: number } | { ok: false; notice: "notChildAge" | "notUnderstood" } {
+  if (age === undefined) return { ok: false, notice: "notUnderstood" };
+  return isChildAge(age) ? { ok: true, age } : { ok: false, notice: "notChildAge" };
+}
+
+/** The age screen's starting value: a saved or pre-filled age, unless no child has it. */
+export function ageDraft(age: number | undefined): { initial: number | undefined; notice: "notChildAge" | null } {
+  if (age === undefined || isChildAge(age)) return { initial: age, notice: null };
+  return { initial: undefined, notice: "notChildAge" };
 }
 
 /** Suggested story length for an age (8-9 → 10 min, 10-12 → 15 min). */

@@ -9,7 +9,7 @@ import type { MicOutcome, useParentMic } from "./useParentMic";
 
 export type Mic = ReturnType<typeof useParentMic>;
 
-export type BoxNotice = "notUnderstood" | "silence" | "whichMain" | "error" | "lang" | null;
+export type BoxNotice = "notUnderstood" | "silence" | "whichMain" | "error" | "lang" | "notChildAge" | null;
 
 export function AnswerBox({
   ui,
