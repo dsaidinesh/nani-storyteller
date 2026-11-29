@@ -337,6 +337,22 @@ describe("story length budget", () => {
     expect((await turn(quiet, { choiceId: "no" })).phase).toBe("done");
   });
 
+  it.each(["I'm not sleepy, one more please", "abhi neend nahi aayi", "I don't feel tired at all", "मुझे अभी नींद नहीं आई"])(
+    "'%s' at the offer does not end the night",
+    async (said) => {
+      const p = begin(settings({ priorities: ["values"], lengthMin: 15 }));
+      await tellStory(p);
+      const r = await turn(p, { text: said });
+      expect(r.phase).toBe("pickStory");
+    },
+  );
+
+  it.each(["no, I am sleepy", "I'm tired now", "nahi nani, bas", "मुझे नींद आ रही है"])("'%s' at the offer says good night", async (said) => {
+    const p = begin(settings({ priorities: ["values"], lengthMin: 15 }));
+    await tellStory(p);
+    expect((await turn(p, { text: said })).phase).toBe("done");
+  });
+
   it("a tap on 'no' ends; 'yes' goes back to the story list", async () => {
     const p = begin(settings({ priorities: ["values"], lengthMin: 15 }));
     await tellStory(p);

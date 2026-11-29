@@ -166,6 +166,17 @@ const GO_ON = /(?<![\p{L}\p{M}])(?:go on|carry on|continue|next|tell me more|no 
 /** "One more story?" answers. A story named in the reply wins over both. */
 const SAY_NO =
   /(?<![\p{L}\p{M}])(?:no|nope|nah|nahi|nahin|nai|bas|enough|sleepy|tired|good night|नहीं|नही|बस|नींद)(?![\p{L}\p{M}])/iu;
+/**
+ * "I'm not sleepy", "I don't feel tired", "abhi neend nahi aayi": a negated sleepy word means
+ * the child wants more, so it is checked before the no-words (which include "sleepy", "nahi").
+ */
+const NEG = String.raw`(?:not|[a-z]*n't|nahi|nahin|nai|नहीं|नही)`;
+const SLEEPY = String.raw`(?:sleepy|sleep|tired|neend|nind|नींद|थका|थकी)`;
+const GAP2 = String.raw`(?:\s+\S+){0,2}?\s+`;
+const NOT_SLEEPY = new RegExp(
+  String.raw`(?<![\p{L}\p{M}])(?:${NEG}${GAP2}${SLEEPY}|${SLEEPY}${GAP2}${NEG})(?![\p{L}\p{M}])`,
+  "iu",
+);
 const SAY_YES =
   /(?<![\p{L}\p{M}])(?:yes|yeah|yep|ok|okay|sure|please|one more|another|haan|haa|han|hanji|ji|chalo|हाँ|हां|जी|ठीक|चलो)(?![\p{L}\p{M}])/iu;
 
@@ -553,8 +564,9 @@ async function offerTurn(
   const picked = (tapped ? left.find((t) => t.id === tapped) : undefined) ?? (transcript ? matchStory(transcript, left) : undefined);
   if (picked) return startStory(s, picked, transcript, sources);
   const goodNightNow = () => finish({ ...s, phase: "done", pauseSilences: 0 }, transcript, goodNightLine(s, story), sources);
-  if (tapped === "no" || (!tapped && SAY_NO.test(transcript))) return goodNightNow();
-  if (left.length && (tapped === "yes" || (!tapped && SAY_YES.test(transcript)))) {
+  const notSleepy = !tapped && NOT_SLEEPY.test(transcript);
+  if (tapped === "no" || (!tapped && !notSleepy && SAY_NO.test(transcript))) return goodNightNow();
+  if (left.length && (tapped === "yes" || notSleepy || (!tapped && SAY_YES.test(transcript)))) {
     const next: Session = { ...s, phase: "pickStory", pauseSilences: 0 };
     return finish(next, transcript, say(LINES.offerPick, s.lang, { stories: storyNames(next) }), sources);
   }
