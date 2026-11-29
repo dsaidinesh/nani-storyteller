@@ -4,7 +4,7 @@
  * null = nothing to judge by (empty, or a single Latin word like "yes" or a name):
  * the caller keeps the previous language.
  */
-import type { Lang } from "@/lib/types";
+import type { Lang, StoryLang } from "@/lib/types";
 
 /**
  * Common romanized Hindi words. Words that are also everyday English
@@ -115,4 +115,25 @@ export function nextLang(current: Lang, text: string | null | undefined): Lang {
   if (target === "hi") return hi >= MIN_SWITCH_WORDS ? "hi" : current;
   // Into Hinglish: both languages must really be there.
   return hi >= 2 && en >= 2 ? "mix" : current;
+}
+
+/** True when Nani may speak `lang` with only `allowed` languages ("mix" needs both). */
+export function langAllowed(lang: Lang, allowed: readonly StoryLang[]): boolean {
+  return lang === "mix" ? allowed.includes("en") && allowed.includes("hi") : allowed.includes(lang);
+}
+
+/**
+ * nextLang limited to the languages the parent allowed (undefined = all, as today).
+ * Never switches into a disallowed language. A Hinglish reply when only one of en / hi is
+ * allowed goes to the language the reply leans to if that one is allowed, else Nani stays.
+ */
+export function nextAllowedLang(current: Lang, text: string | null | undefined, allowed?: readonly StoryLang[]): Lang {
+  const next = nextLang(current, text);
+  if (!allowed || langAllowed(next, allowed)) return next;
+  if (next === "mix") {
+    const { hi, en } = scoreLang(text);
+    const lean: StoryLang | null = hi > en ? "hi" : en > hi ? "en" : null;
+    if (lean && langAllowed(lean, allowed)) return lean;
+  }
+  return langAllowed(current, allowed) ? current : (allowed[0] ?? current);
 }

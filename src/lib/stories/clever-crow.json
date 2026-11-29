@@ -8,6 +8,13 @@
     "en": "When we think calmly and keep trying, we can solve even a big problem.",
     "hi": "जब हम शांत होकर सोचते हैं और कोशिश करते रहते हैं, तो बड़ी से बड़ी मुश्किल भी हल हो जाती है।"
   },
+  "moralRank": 5,
+  "quiz": [
+    {
+      "question": { "en": "What was the crow looking for?", "hi": "बताओ तो, कौआ क्या ढूँढ रहा था?" },
+      "expect": ["water", "paani", "pani", "jal", "पानी", "जल"]
+    }
+  ],
   "segments": [
     {
       "id": "s1",

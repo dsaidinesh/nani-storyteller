@@ -19,11 +19,12 @@ const EXT: Record<string, string> = {
   "audio/aac": "aac",
 };
 
-function voice() {
-  const pace = Number(process.env.NANI_TTS_PACE || 0.85);
+/** `pace` (signed into the TTS URL, e.g. Calm sleep) wins over the NANI_TTS_PACE default. */
+export function voice(pace?: number) {
+  const fallback = Number(process.env.NANI_TTS_PACE || 0.85);
   return {
     speaker: process.env.NANI_TTS_VOICE || "ritu",
-    pace: Number.isFinite(pace) ? pace : 0.85,
+    pace: pace !== undefined && Number.isFinite(pace) ? pace : Number.isFinite(fallback) ? fallback : 0.85,
     model: "bulbul:v3",
   };
 }
@@ -92,7 +93,11 @@ export async function transcribe(audio: Blob, mimeType: string): Promise<string 
  * TextToSpeechStreamRequest: note `language_code`, not `target_language_code`).
  * The 8 s timeout covers the wait for the first byte only.
  */
-export async function ttsStream(text: string, lang: Lang = "hi"): Promise<ReadableStream<Uint8Array> | null> {
+export async function ttsStream(
+  text: string,
+  lang: Lang = "hi",
+  pace?: number,
+): Promise<ReadableStream<Uint8Array> | null> {
   const key = process.env.SARVAM_API_KEY;
   if (!key) return null;
   const ctrl = new AbortController();
@@ -105,7 +110,7 @@ export async function ttsStream(text: string, lang: Lang = "hi"): Promise<Readab
         text: fitTtsText(text),
         language_code: ttsLanguage(lang),
         output_audio_codec: "mp3",
-        ...voice(),
+        ...voice(pace),
       }),
       signal: ctrl.signal,
     });
@@ -123,7 +128,7 @@ export async function ttsStream(text: string, lang: Lang = "hi"): Promise<Readab
 }
 
 /** Non-streaming fallback: POST /text-to-speech, returns the decoded WAV bytes. */
-export async function ttsWav(text: string, lang: Lang = "hi"): Promise<Uint8Array | null> {
+export async function ttsWav(text: string, lang: Lang = "hi", pace?: number): Promise<Uint8Array | null> {
   const key = process.env.SARVAM_API_KEY;
   if (!key) return null;
   const ctrl = new AbortController();
@@ -132,7 +137,7 @@ export async function ttsWav(text: string, lang: Lang = "hi"): Promise<Uint8Arra
     const res = await fetch(`${BASE}/text-to-speech`, {
       method: "POST",
       headers: { "api-subscription-key": key, "content-type": "application/json" },
-      body: JSON.stringify({ text: fitTtsText(text), target_language_code: ttsLanguage(lang), ...voice() }),
+      body: JSON.stringify({ text: fitTtsText(text), target_language_code: ttsLanguage(lang), ...voice(pace) }),
       signal: ctrl.signal,
     });
     if (!res.ok) {

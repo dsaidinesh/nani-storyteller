@@ -7,6 +7,8 @@ import {
   listStories,
   matchStory,
   MAX_CHUNK_CHARS,
+  byMoral,
+  quizQuestions,
   validateStory,
 } from "@/lib/stories";
 import template from "@/lib/stories/TEMPLATE.json";
@@ -150,5 +152,58 @@ describe("validateStory", () => {
   it("throws on non-objects", () => {
     expect(() => validateStory(null)).toThrow();
     expect(() => validateStory("x")).toThrow();
+  });
+});
+
+describe("parent setup story fields", () => {
+  it("every story has a distinct moralRank and 2 quiz questions (recall pause first)", () => {
+    const ranks = listStories().map((s) => s.moralRank);
+    expect(new Set(ranks).size).toBe(IDS.length);
+    for (const s of listStories()) {
+      const qs = quizQuestions(s);
+      expect(qs).toHaveLength(2);
+      const recall = s.segments.find((g) => g.pause?.kind === "recall")!.pause!;
+      expect(qs[0].question).toEqual(recall.question);
+      for (const q of qs) {
+        expect(q.expect.some((w) => DEVANAGARI.test(w))).toBe(true);
+        expect(q.expect.some((w) => !DEVANAGARI.test(w))).toBe(true);
+      }
+    }
+    expect(validateStory(template).quiz).toHaveLength(1);
+  });
+
+  it("moral-first order puts rank 1 first and keeps unranked stories last", () => {
+    expect(listStories({ moralFirst: true }).map((s) => s.id)).toEqual([
+      "monkey-crocodile",
+      "sweets-thief",
+      "elephant-river",
+      "lost-kite",
+      "clever-crow",
+    ]);
+    const unranked = { ...clone(), id: "x", moralRank: undefined };
+    expect(byMoral([unranked, getStory("lost-kite")!]).map((s) => s.id)).toEqual(["lost-kite", "x"]);
+  });
+
+  it("closings: night (default), calm, or the moral only", () => {
+    const s = getStory("clever-crow")!;
+    expect(goodNight(s, "en", "Aarav")).toBe(goodNight(s, "en", "Aarav", "night"));
+    expect(goodNight(s, "en", "Aarav", "calm")).toMatch(/sleep softly\.$/);
+    expect(goodNight(s, "hi", "Aarav", "moral")).toBe(`और इस कहानी की सीख यह है: ${s.moral.hi}`);
+  });
+
+  it("rejects a bad moralRank or quiz", () => {
+    expect(() => validateStory({ ...clone(), moralRank: 0 })).toThrow(/moralRank/);
+    expect(() => validateStory({ ...clone(), moralRank: 1.5 })).toThrow(/moralRank/);
+    expect(() => validateStory({ ...clone(), quiz: [] })).toThrow(/quiz/);
+    const q = { question: { en: "Who?", hi: "कौन?" }, expect: ["x"] };
+    expect(() => validateStory({ ...clone(), quiz: [{ ...q, expect: [] }] })).toThrow(/expect/);
+    expect(() => validateStory({ ...clone(), quiz: [{ ...q, question: { en: "Who", hi: "कौन?" } }] })).toThrow(/ask/);
+    expect(() => validateStory({ ...clone(), quiz: [q] })).not.toThrow();
+  });
+
+  it("voice-pick can be limited to the stories still to tell", () => {
+    const left = listStories().filter((s) => s.id !== "clever-crow");
+    expect(matchStory("the crow story")?.id).toBe("clever-crow");
+    expect(matchStory("the crow story", left)).toBeUndefined();
   });
 });

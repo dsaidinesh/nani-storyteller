@@ -8,6 +8,13 @@
     "en": "Sharing is kind. And when we make a mistake, we say sorry and ask first next time.",
     "hi": "बाँटना अच्छी बात है। और जब हमसे गलती हो जाए, तो सॉरी कहते हैं और अगली बार पहले पूछते हैं।"
   },
+  "moralRank": 2,
+  "quiz": [
+    {
+      "question": { "en": "Who was the sweets thief?", "hi": "बताओ तो, मिठाई चोर कौन था?" },
+      "expect": ["bittu", "bitu", "brother", "bhai", "बिट्टू", "बिटू", "भाई"]
+    }
+  ],
   "segments": [
     {
       "id": "s1",

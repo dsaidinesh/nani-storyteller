@@ -1,15 +1,18 @@
-import type { Session } from "@/lib/types";
+import type { ParentSettings, Session } from "@/lib/types";
 
 // Sessions are not stored on the server: they travel as sealed tokens.
 export { sealSession, openSession, SESSION_TTL_MS } from "@/lib/story/sessionToken";
 
-/** A new session: Nani asks the child's name, in English. */
-export function createSession(): Session {
+/**
+ * A new session: Nani asks the child's name, in English, or in the parent's main
+ * language when settings were given (they are sealed into the session with it).
+ */
+export function createSession(settings?: ParentSettings | null): Session {
   return {
     id: crypto.randomUUID(),
     phase: "name",
     segmentIndex: 0,
-    lang: "en",
+    lang: settings?.mainLang ?? "en",
     pauseSilences: 0,
     answered: 0,
     pausesAsked: 0,
@@ -21,5 +24,6 @@ export function createSession(): Session {
     spokenMs: 0,
     flags: [],
     createdAt: Date.now(),
+    ...(settings ? { settings, told: [], elapsedMs: 0 } : {}),
   };
 }

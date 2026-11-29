@@ -8,6 +8,13 @@
     "en": "When we work together, even hard things become easy.",
     "hi": "जब हम मिल-जुलकर काम करते हैं, तो मुश्किल काम भी आसान हो जाता है।"
   },
+  "moralRank": 4,
+  "quiz": [
+    {
+      "question": { "en": "What was the name of Riya's little brother?", "hi": "बताओ तो, रिया के छोटे भाई का नाम क्या था?" },
+      "expect": ["arjun", "arjoon", "अर्जुन"]
+    }
+  ],
   "segments": [
     {
       "id": "s1",

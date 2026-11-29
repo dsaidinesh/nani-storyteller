@@ -3,7 +3,7 @@
  * Every story is validated when this module loads, so a broken JSON file fails
  * the tests and the build instead of a child's story.
  */
-import type { Lang, Localized, Pause, PauseKind, Segment, Story } from "@/lib/types";
+import type { Lang, Localized, Pause, PauseKind, QuizQuestion, Segment, Story } from "@/lib/types";
 import { fillSlots } from "@/lib/story/text";
 import elephantRiver from "./elephant-river.json";
 import cleverCrow from "./clever-crow.json";
@@ -22,9 +22,26 @@ const DEVANAGARI = /[ऀ-ॿ]/;
 /** The key into a Localized text for a turn's language ("mix" speaks the Hindi text). */
 export const textKey = (lang: Lang): keyof Localized => (lang === "en" ? "en" : "hi");
 
-const GOOD_NIGHT: Localized = {
-  en: "And the lesson of our story is this: {moral} Good night, {childName}. Sweet dreams!",
-  hi: "और इस कहानी की सीख यह है: {moral} शुभ रात्रि, {childName}। मीठे सपने देखना!",
+/**
+ * How the final chunk closes. night = moral + good night (today's default);
+ * calm = moral + a softer, sleepier good night (Calm sleep); moral = the moral only,
+ * because Nani goes on talking (quiz, or the offer of another story).
+ */
+export type Closing = "night" | "calm" | "moral";
+
+const CLOSINGS: Record<Closing, Localized> = {
+  night: {
+    en: "And the lesson of our story is this: {moral} Good night, {childName}. Sweet dreams!",
+    hi: "और इस कहानी की सीख यह है: {moral} शुभ रात्रि, {childName}। मीठे सपने देखना!",
+  },
+  calm: {
+    en: "And the lesson of our story is this: {moral} Now close your eyes, {childName}, and breathe slowly. Good night, sleep softly.",
+    hi: "और इस कहानी की सीख यह है: {moral} अब आँखें बंद करो, {childName}, और धीरे-धीरे साँस लो। शुभ रात्रि, आराम से सो जाओ।",
+  },
+  moral: {
+    en: "And the lesson of our story is this: {moral}",
+    hi: "और इस कहानी की सीख यह है: {moral}",
+  },
 };
 
 export type Chunk = {
@@ -46,16 +63,31 @@ export function chunkAt(story: Story, start: number): Chunk | undefined {
   return { start, end, segments: story.segments.slice(start, end + 1), pause: story.segments[end].pause, final };
 }
 
-/** The closing words after the final chunk: the moral and a soft good-night. */
-export function goodNight(story: Story, key: keyof Localized, childName = ""): string {
-  return fillSlots(GOOD_NIGHT[key], { moral: story.moral[key], childName });
+/** The closing words after the final chunk: the moral and a soft good-night (or another `closing`). */
+export function goodNight(story: Story, key: keyof Localized, childName = "", closing: Closing = "night"): string {
+  return fillSlots(CLOSINGS[closing][key], { moral: story.moral[key], childName });
 }
 
-/** The stored words of a chunk as Nani says them: its text, then its question (or the moral and good-night). */
-export function chunkText(story: Story, chunk: Chunk, key: keyof Localized, childName = ""): string {
+/** The stored words of a chunk as Nani says them: its text, then its question (or the closing). */
+export function chunkText(
+  story: Story,
+  chunk: Chunk,
+  key: keyof Localized,
+  childName = "",
+  closing: Closing = "night",
+): string {
   const body = chunk.segments.map((s) => s.text[key]).join(" ");
-  const close = chunk.pause ? chunk.pause.question[key] : goodNight(story, key, childName);
+  const close = chunk.pause ? chunk.pause.question[key] : goodNight(story, key, childName, closing);
   return `${body} ${close}`;
+}
+
+/** The end-of-story quiz: the story's recall pauses first, then its extra `quiz` questions; at most 2. */
+export const QUIZ_QUESTIONS = 2;
+export function quizQuestions(story: Story): QuizQuestion[] {
+  const recalls = story.segments.flatMap((s) =>
+    s.pause?.kind === "recall" ? [{ question: s.pause.question, expect: s.pause.expect ?? [] }] : [],
+  );
+  return [...recalls, ...(story.quiz ?? [])].slice(0, QUIZ_QUESTIONS);
 }
 
 function fail(id: string, why: string): never {
@@ -107,11 +139,24 @@ export function validateStory(raw: unknown): Story {
     }
   });
   if (!s.segments.some((seg) => seg.pause)) fail(id, "needs at least one pause");
+  if (s.moralRank !== undefined && (!Number.isInteger(s.moralRank) || s.moralRank < 1)) {
+    fail(id, "moralRank must be a whole number from 1 (strongest moral)");
+  }
+  if (s.quiz !== undefined) {
+    if (!Array.isArray(s.quiz) || !s.quiz.length) fail(id, "quiz must be a non-empty list");
+    s.quiz.forEach((q, i) => {
+      checkLocalized(id, `quiz ${i}.question`, q?.question);
+      if (!q.question.en.includes("?") || !q.question.hi.includes("?")) fail(id, `quiz ${i}.question must ask`);
+      if (!strings(q.expect) || !q.expect.length) fail(id, `quiz ${i} needs expect`);
+    });
+  }
   for (let i = 0; i < s.segments.length; ) {
     const c = chunkAt(s, i)!;
     for (const key of ["en", "hi"] as const) {
-      const n = chunkText(s, c, key, LONGEST_NAME).length;
-      if (n > MAX_CHUNK_CHARS) fail(id, `chunk at ${s.segments[i].id} (${key}) is ${n} chars, over ${MAX_CHUNK_CHARS}`);
+      for (const closing of Object.keys(CLOSINGS) as Closing[]) {
+        const n = chunkText(s, c, key, LONGEST_NAME, closing).length;
+        if (n > MAX_CHUNK_CHARS) fail(id, `chunk at ${s.segments[i].id} (${key}) is ${n} chars, over ${MAX_CHUNK_CHARS}`);
+      }
     }
     i = c.end + 1;
   }
@@ -120,18 +165,25 @@ export function validateStory(raw: unknown): Story {
 
 const STORIES: Story[] = [elephantRiver, cleverCrow, monkeyCrocodile, lostKite, sweetsThief].map(validateStory);
 
-export function listStories(): Story[] {
-  return STORIES;
+/** Stories with the strongest moral first (Values setting); unranked stories keep their place, last. */
+export function byMoral(stories: Story[]): Story[] {
+  const rank = (t: Story) => t.moralRank ?? Number.MAX_SAFE_INTEGER;
+  return stories.map((t, i) => ({ t, i })).sort((a, b) => rank(a.t) - rank(b.t) || a.i - b.i).map(({ t }) => t);
+}
+
+/** All stories (default order), or moral-first with `moralFirst`. */
+export function listStories(opts: { moralFirst?: boolean } = {}): Story[] {
+  return opts.moralFirst ? byMoral(STORIES) : STORIES;
 }
 
 export function getStory(id: string): Story | undefined {
   return STORIES.find((t) => t.id === id);
 }
 
-/** Voice-pick: the first story with a keyword in the transcript (whole word for Latin keywords). */
-export function matchStory(transcript: string): Story | undefined {
+/** Voice-pick: the first story (of `among`, default all) with a keyword in the transcript (whole word for Latin keywords). */
+export function matchStory(transcript: string, among: Story[] = STORIES): Story | undefined {
   const text = transcript.toLowerCase();
-  return STORIES.find((t) =>
+  return among.find((t) =>
     t.keywords.some((k) => {
       const kw = k.toLowerCase();
       if (!/^[a-z0-9 ]+$/.test(kw)) return text.includes(kw);

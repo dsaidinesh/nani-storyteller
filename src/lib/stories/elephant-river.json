@@ -8,6 +8,13 @@
     "en": "Being brave means helping a friend, even when we feel scared.",
     "hi": "बहादुर वही है जो डर लगने पर भी अपने दोस्त की मदद करे।"
   },
+  "moralRank": 3,
+  "quiz": [
+    {
+      "question": { "en": "What was the little rabbit's name?", "hi": "बताओ तो, छोटे खरगोश का नाम क्या था?" },
+      "expect": ["chiku", "cheeku", "chikoo", "चीकू", "चिकू"]
+    }
+  ],
   "segments": [
     {
       "id": "s1",

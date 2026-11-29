@@ -8,6 +8,13 @@
     "en": "One short sentence: what the story teaches.",
     "hi": "एक छोटा वाक्य: कहानी की सीख।"
   },
+  "moralRank": 3,
+  "quiz": [
+    {
+      "question": { "en": "What was the hero's name?", "hi": "बताओ तो, हीरो का नाम क्या था?" },
+      "expect": ["hero", "हीरो"]
+    }
+  ],
   "segments": [
     {
       "id": "s1",

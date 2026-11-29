@@ -5,12 +5,14 @@
  * Token = base64url( 0x02 | iv(12) | tag(16) | AES-256-GCM(deflateRaw(JSON(session))) )
  * The client can neither read nor change it; any failure opens as "not found".
  * Version 2 is the narrator session (story/segment/lang); version 1 tokens no longer open.
- * Fields added later (talksAtPause, childQuestions) are optional, so older v2 tokens still open.
+ * Fields added later (talksAtPause, childQuestions; settings, told, elapsedMs, quiz, quizIndex) are
+ * optional, so older v2 tokens still open.
  */
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import { deflateRawSync, inflateRawSync } from "node:zlib";
 import type { Session } from "@/lib/types";
 import { subkey } from "@/lib/story/secret";
+import { parseSettings } from "@/lib/story/settings";
 
 export const TOKEN_VERSION = 2;
 const VERSION = TOKEN_VERSION;
@@ -60,11 +62,16 @@ export function sealSession(s: Session): string {
   return Buffer.concat([Buffer.from([VERSION]), iv, cipher.getAuthTag(), body]).toString("base64url");
 }
 
-const PHASES = new Set<string>(["name", "pickStory", "story", "done", "disclosure-ended"]);
+const PHASES = new Set<string>(["name", "pickStory", "story", "quiz", "offer", "done", "disclosure-ended"]);
 const LANGS = new Set<string>(["en", "hi", "mix"]);
 const num = (v: unknown) => typeof v === "number" && Number.isFinite(v);
 const str = (v: unknown) => typeof v === "string";
 const optNum = (v: unknown) => v === undefined || num(v);
+function optQuiz(v: unknown): boolean {
+  if (v === undefined) return true;
+  const q = v as { asked?: unknown; correct?: unknown } | null;
+  return !!q && typeof q === "object" && num(q.asked) && num(q.correct);
+}
 
 function isSession(v: unknown): v is Session {
   const s = v as Session;
@@ -82,6 +89,11 @@ function isSession(v: unknown): v is Session {
     num(s.spokenMs) &&
     optNum(s.talksAtPause) &&
     optNum(s.childQuestions) &&
+    optNum(s.elapsedMs) &&
+    optNum(s.quizIndex) &&
+    optQuiz(s.quiz) &&
+    (s.settings === undefined || parseSettings(s.settings) !== null) &&
+    (s.told === undefined || (Array.isArray(s.told) && s.told.every(str))) &&
     (s.storyId === undefined || str(s.storyId)) &&
     Array.isArray(s.answers) &&
     s.answers.every(str) &&
