@@ -6,7 +6,8 @@ import { subkey } from "@/lib/story/secret";
 /**
  * /api/tts only voices lines the engine signed, so it can't be used as an open
  * text-to-speech proxy. Stateless: the signature and its expiry travel in the URL.
- * The language is signed too, so a line can't be replayed in another voice.
+ * The language is signed too, so a line can't be replayed in another voice, and so
+ * is the pace when the session has one (Calm sleep), so it can't be changed either.
  */
 export const TTS_URL_TTL_MS = 60 * 60 * 1000;
 
@@ -16,22 +17,41 @@ export function isLang(v: unknown): v is Lang {
   return typeof v === "string" && LANGS.has(v);
 }
 
-/** Signature over `${exp}.${lang}.${text}`; exp is a Unix time in milliseconds. */
-export function signLine(text: string, lang: Lang, exp: number): string {
-  return createHmac("sha256", subkey("tts")).update(`${exp}.${lang}.${text}`, "utf8").digest("base64url");
+/** Slowest and fastest pace a URL may carry (Sarvam Bulbul accepts a wider range). */
+export const MIN_PACE = 0.5;
+export const MAX_PACE = 1.5;
+
+/** The pace in a URL parameter ("0.75"), or null if it is not a plain, in-range number. */
+export function parsePace(v: string | null | undefined): number | null {
+  if (!v || !/^\d(?:\.\d{1,2})?$/.test(v)) return null;
+  const n = Number(v);
+  return n >= MIN_PACE && n <= MAX_PACE ? n : null;
 }
 
+/**
+ * Signature over `${exp}.${lang}.${text}`, or `${exp}.${lang}.p${pace}.${text}` with a pace;
+ * exp is a Unix time in milliseconds. URLs without a pace keep the original form.
+ */
+export function signLine(text: string, lang: Lang, exp: number, pace?: number): string {
+  const head = pace === undefined ? `${exp}.${lang}` : `${exp}.${lang}.p${pace}`;
+  return createHmac("sha256", subkey("tts")).update(`${head}.${text}`, "utf8").digest("base64url");
+}
+
+/** `pace` is the raw URL parameter: absent (null/undefined) means the line was signed without one. */
 export function verifyLine(
   text: string,
   lang: string | null | undefined,
   sig: string | null | undefined,
   exp: string | null | undefined,
+  pace?: string | null,
 ): boolean {
   if (!text || !isLang(lang) || !sig || !exp || !/^\d{1,16}$/.test(exp)) return false;
+  const paceNum = pace === undefined || pace === null ? undefined : parsePace(pace);
+  if (paceNum === null) return false;
   const expMs = Number(exp);
   if (!Number.isSafeInteger(expMs) || expMs < Date.now()) return false;
   // Compare the canonical strings, so no alternate encoding of the same bytes passes.
-  const want = Buffer.from(signLine(text, lang, expMs), "utf8");
+  const want = Buffer.from(signLine(text, lang, expMs, paceNum), "utf8");
   const got = Buffer.from(sig, "utf8");
   return got.length === want.length && timingSafeEqual(got, want);
 }
@@ -57,8 +77,9 @@ export function unpackLine(z: string | null | undefined): string | null {
   }
 }
 
-/** The URL the client fetches Nani's voice from; valid for TTS_URL_TTL_MS. */
-export function ttsPath(text: string, lang: Lang, now = Date.now()): string {
+/** The URL the client fetches Nani's voice from; valid for TTS_URL_TTL_MS. A `pace` is signed in when given. */
+export function ttsPath(text: string, lang: Lang, now = Date.now(), pace?: number): string {
   const exp = now + TTS_URL_TTL_MS;
-  return `/api/tts?z=${packLine(text)}&lang=${lang}&exp=${exp}&sig=${signLine(text, lang, exp)}`;
+  const p = pace === undefined ? "" : `&pace=${pace}`;
+  return `/api/tts?z=${packLine(text)}&lang=${lang}${p}&exp=${exp}&sig=${signLine(text, lang, exp, pace)}`;
 }
