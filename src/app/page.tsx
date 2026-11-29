@@ -1,19 +1,26 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@astryxdesign/core/Button";
 import { Text } from "@astryxdesign/core/Text";
 import { VStack } from "@astryxdesign/core/VStack";
+import { Theme } from "@astryxdesign/core/theme";
+import { butterTheme } from "@astryxdesign/theme-butter/built";
 import { Captions } from "@/components/Captions";
 import { ChoiceRow } from "@/components/ChoiceRow";
+import { HoldToExit } from "@/components/HoldToExit";
 import { RecapCard, RESTART_LABEL } from "@/components/RecapCard";
 import { StatusPill } from "@/components/StatusPill";
 import { TalkButton } from "@/components/TalkButton";
 import { StoryCards } from "@/components/StoryCards";
 import { NaniAvatar, type NaniMood } from "@/components/NaniAvatar";
+import { ParentFlow } from "@/components/parent/ParentFlow";
 import { exposeDevRestart, installDevMock } from "@/lib/client/devMock";
 import { stopNani } from "@/lib/client/playback";
+import { abortBrowserListen } from "@/lib/client/speech";
 import { useNani } from "@/lib/client/useNani";
+import { clearParentState, loadParentState, saveParentState, type ParentState } from "@/lib/parent/storage";
+import { t } from "@/lib/parent/strings";
 
 if (process.env.NODE_ENV !== "production") installDevMock();
 
@@ -28,6 +35,8 @@ const NOTICE = {
 // The server takes "Friend" as the name ("What a lovely name, Friend! …"). Never send empty text.
 const NAME_CARD = { id: "name-friend", icon: "😊", label: "Friend" };
 
+const FRESH: ParentState = { v: 1, uiLang: "en", settings: {}, setupComplete: false, lastScreen: 0 };
+
 function Nani({ size, mood = "idle" }: { size: number; mood?: NaniMood }) {
   return <NaniAvatar size={size} mood={mood} />;
 }
@@ -40,7 +49,65 @@ function Wordmark({ large = false }: { large?: boolean }) {
   );
 }
 
+/**
+ * One page, two worlds: the parent's light setup / home screens, and after "Start"
+ * the child's dark night screen. Which one shows is client state (device storage
+ * decides the first screen), so it is chosen after mount.
+ */
 export default function Page() {
+  const [parent, setParent] = useState<ParentState | null>(null);
+  const [mode, setMode] = useState<"parent" | "child">("parent");
+
+  useEffect(() => {
+    // localStorage only exists in the browser: read it once after mount.
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- device storage is only readable after mount
+    setParent(loadParentState() ?? FRESH);
+    // DEV: `?mock=1&child=1` opens the night screen straight away.
+    if (process.env.NODE_ENV !== "production" && new URLSearchParams(window.location.search).get("child")) setMode("child");
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.dataset.night = mode === "child" ? "1" : "0";
+  }, [mode]);
+
+  if (!parent) return <main className="parent min-h-dvh" aria-busy="true" />;
+
+  if (mode === "child") {
+    return (
+      <Theme theme={butterTheme} mode="dark">
+        <div className="night min-h-dvh">
+          <ChildScreen
+            exitLabel={t(parent.uiLang, "holdLabel")}
+            onExit={() => {
+              stopNani();
+              abortBrowserListen();
+              setParent(loadParentState() ?? FRESH);
+              setMode("parent");
+            }}
+          />
+        </div>
+      </Theme>
+    );
+  }
+
+  return (
+    <ParentFlow
+      state={parent}
+      onSave={(s) => {
+        setParent(s);
+        saveParentState(s);
+      }}
+      onReset={() => {
+        clearParentState();
+        setParent({ ...FRESH, uiLang: parent.uiLang });
+      }}
+      onStartChild={() => setMode("child")}
+    />
+  );
+}
+
+/** The child's night screen (the story UI). */
+function ChildScreen({ onExit, exitLabel }: { onExit: () => void; exitLabel: string }) {
   const { state, status, start, talk, choose, sayByTap, ringRef, canAnswer } = useNani();
   const { screen, turn, voice, notice } = state;
   const mood: NaniMood =
@@ -50,9 +117,17 @@ export default function Page() {
     if (process.env.NODE_ENV !== "production") exposeDevRestart(start, stopNani);
   }, [start]);
 
+  // Press and hold 3 s: back to parent home.
+  const exit = (
+    <div className="fixed left-2 top-2 z-10">
+      <HoldToExit label={exitLabel} onExit={onExit} />
+    </div>
+  );
+
   if (screen === "welcome") {
     return (
-      <main className="min-h-dvh bg-body text-primary">
+      <main className="min-h-dvh text-primary">
+        {exit}
         <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col items-center justify-center gap-8 px-6 py-10">
           <VStack gap={2} align="center">
             <Nani size={208} />
@@ -84,12 +159,13 @@ export default function Page() {
   const emphasize = tapOnly;
 
   return (
-    <main className="min-h-dvh bg-body text-primary">
+    <main className="min-h-dvh text-primary">
+      {exit}
       {/* The talk screen is exactly one viewport: the lyrics give up height so the talk button stays in view. */}
       <div
         className={`mx-auto flex w-full max-w-md flex-col px-4 pb-8 pt-3 ${screen === "talk" ? "h-dvh" : "min-h-dvh"}`}
       >
-        <header className="flex items-center justify-between">
+        <header className="flex items-center justify-between pl-14">
           <Wordmark />
           <StatusPill status={status} sources={turn?.sources} />
         </header>
