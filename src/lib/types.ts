@@ -135,3 +135,18 @@ export type ServiceStatus = {
   llm: "live" | "key not set";
   tts: "live" | "key not set";
 };
+
+// ---- Parent setup (saved on the device only; sent with POST /api/session as { settings })
+export type StoryLang = "en" | "hi";
+export type Priority = "calm" | "values" | "learning";
+export type AgeBand = "8-9" | "10-12";
+
+export type ParentSettings = {
+  mainLang: StoryLang;
+  /** Other languages the child may answer in; Nani may mirror into these (and "mix" only if both en and hi are allowed). */
+  alsoFine: StoryLang[];
+  age: number; // exact age the parent gave (may be outside 8-12 after "Continue anyway")
+  ageBand: AgeBand;
+  priorities: Priority[]; // 1-2 items; defaults to ["calm"]
+  lengthMin: 5 | 10 | 15;
+};
