@@ -17,7 +17,11 @@ import { createSession, openSession, sealSession } from "@/lib/story/session";
 import { buildNarratorPrompt, buildQuizPrompt } from "@/lib/story/prompt";
 import { checkNarration } from "@/lib/story/narration";
 import { getStory, quizQuestions } from "@/lib/stories";
-import { voice } from "@/lib/services/sarvam";
+import { fitTtsText, MAX_TTS_CHARS, voice } from "@/lib/services/sarvam";
+import { chunkAt, chunkText, goodNight, listStories } from "@/lib/stories";
+import { MAX_REACTION_CHARS, maxTellingChars } from "@/lib/story/narration";
+import { LINES } from "@/lib/story/engine";
+import { fillSlots } from "@/lib/story/text";
 import { parsePace, signedString, signLine, ttsPath, verifyLine } from "@/lib/story/voiced";
 import type { ParentSettings } from "@/lib/types";
 
@@ -191,6 +195,32 @@ describe("Sarvam voice pace", () => {
     expect(without.searchParams.has("pace")).toBe(false);
     expect(verifyLine("नमस्ते", "hi", without.searchParams.get("sig"), exp)).toBe(true);
     expect(verifyLine("नमस्ते", "hi", without.searchParams.get("sig"), exp, "0.75")).toBe(false);
+  });
+});
+
+describe("final line length with an added moral", () => {
+  it("the longest possible final line still fits one TTS request, so the moral is never cut", () => {
+    const name = "x".repeat(20);
+    for (const story of listStories()) {
+      const last = chunkAt(story, story.segments.length - 1)!;
+      const start = chunkAt(story, last.start)!;
+      for (const key of ["en", "hi"] as const) {
+        const stored = chunkText(story, start, key, name, "moral");
+        // Gemini at its caps, then the added moral, then the longest follow-up (quiz or offer).
+        const added = Math.max(
+          goodNight(story, key, "", "moral").length,
+          fillSlots(LINES.rememberMoral[key], { moral: story.moral[key] }).length,
+        );
+        const follow = Math.max(
+          ...quizQuestions(story).map((q) => fillSlots(LINES.quizIntro[key], { childName: name }).length + 1 + q.question[key].length),
+          LINES.offer[key].length,
+        );
+        const worst = MAX_REACTION_CHARS + 1 + maxTellingChars(stored.length) + 1 + added + 1 + follow;
+        expect(worst).toBeLessThan(MAX_TTS_CHARS);
+        const line = `${"r".repeat(MAX_REACTION_CHARS)} ${"t".repeat(maxTellingChars(stored.length))}. ${story.moral[key]}`;
+        expect(fitTtsText(line)).toBe(line);
+      }
+    }
   });
 });
 
