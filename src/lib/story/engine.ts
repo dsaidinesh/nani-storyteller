@@ -169,12 +169,14 @@ const SAY_NO =
 /**
  * "I'm not sleepy", "I don't feel tired", "abhi neend nahi aayi": a negated sleepy word means
  * the child wants more, so it is checked before the no-words (which include "sleepy", "nahi").
+ * Within one clause only: the up-to-2 words between carry no punctuation. The Hindi order
+ * ("neend nahi", "नींद नहीं") must be adjacent, so "I'm tired nahi nani" is not a negation.
  */
 const NEG = String.raw`(?:not|[a-z]*n't|nahi|nahin|nai|नहीं|नही)`;
 const SLEEPY = String.raw`(?:sleepy|sleep|tired|neend|nind|नींद|थका|थकी)`;
-const GAP2 = String.raw`(?:\s+\S+){0,2}?\s+`;
+const GAP2 = String.raw`(?:\s+[^\s,.;:!?।]+){0,2}?\s+`;
 const NOT_SLEEPY = new RegExp(
-  String.raw`(?<![\p{L}\p{M}])(?:${NEG}${GAP2}${SLEEPY}|${SLEEPY}${GAP2}${NEG})(?![\p{L}\p{M}])`,
+  String.raw`(?<![\p{L}\p{M}])(?:${NEG}${GAP2}${SLEEPY}|(?:neend|nind|नींद)\s+(?:nahi|nahin|nai|नहीं|नही))(?![\p{L}\p{M}])`,
   "iu",
 );
 const SAY_YES =
@@ -441,7 +443,7 @@ function afterStory(s: Session, story: Story | undefined, lead: string, transcri
 const join = (...parts: string[]) => parts.filter(Boolean).join(" ");
 
 /** Case, punctuation and whitespace-insensitive form, for "did the telling say the moral?". */
-export const normalized = (t: string) =>
+const normalized = (t: string) =>
   t.normalize("NFC").toLowerCase().replace(/[\p{P}\p{S}]+/gu, " ").replace(/\s+/g, " ").trim();
 
 /**

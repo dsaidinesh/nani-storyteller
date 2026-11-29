@@ -347,7 +347,16 @@ describe("story length budget", () => {
     },
   );
 
-  it.each(["no, I am sleepy", "I'm tired now", "nahi nani, bas", "मुझे नींद आ रही है"])("'%s' at the offer says good night", async (said) => {
+  it.each([
+    "no, I am sleepy",
+    "I'm tired now",
+    "nahi nani, bas",
+    "मुझे नींद आ रही है",
+    // A negation in another clause, or after the sleepy word, is not "not sleepy".
+    "no, I am not awake, sleepy now",
+    "I don't want, I'm tired",
+    "I'm tired nahi nani",
+  ])("'%s' at the offer says good night", async (said) => {
     const p = begin(settings({ priorities: ["values"], lengthMin: 15 }));
     await tellStory(p);
     expect((await turn(p, { text: said })).phase).toBe("done");
