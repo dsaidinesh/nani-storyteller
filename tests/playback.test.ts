@@ -166,3 +166,57 @@ describe("Nani progress", () => {
     expect(seen.length).toBe(n);
   });
 });
+
+describe("playClip (parent's narrator sample)", () => {
+  beforeEach(() => {
+    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:sample");
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it("primeAudio then playClip uses the one primed element", async () => {
+    const { primeAudio, playClip } = await load();
+    primeAudio();
+    expect(FakeAudio.instances).toHaveLength(1);
+    const p = playClip(new Blob(["x"]));
+    await flush();
+    const el = FakeAudio.instances[0];
+    expect(FakeAudio.instances).toHaveLength(1);
+    expect(el.src).toBe("blob:sample");
+    el.startPlaying();
+    el.finish();
+    await expect(p).resolves.toBe(true);
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:sample");
+  });
+
+  it("a clip that never starts fails after the start timeout", async () => {
+    const { playClip } = await load();
+    const p = playClip(new Blob(["x"]));
+    await flush();
+    vi.advanceTimersByTime(8000);
+    await expect(p).resolves.toBe(false);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("a clip whose end never fires settles as played at the cap", async () => {
+    const { playClip } = await load();
+    let out: boolean | null = null;
+    void playClip(new Blob(["x"])).then((v) => (out = v));
+    await flush();
+    FakeAudio.instances[0].startPlaying();
+    vi.advanceTimersByTime(19_999);
+    await flush();
+    expect(out).toBeNull();
+    vi.advanceTimersByTime(1);
+    await flush();
+    expect(out).toBe(true);
+    expect(FakeAudio.instances[0].src).toBe("");
+  });
+
+  it("a blocked play() (no gesture) fails at once", async () => {
+    const { primeAudio, playClip } = await load();
+    primeAudio();
+    FakeAudio.instances[0].play = () => Promise.reject(new Error("NotAllowedError"));
+    await expect(playClip(new Blob(["x"]))).resolves.toBe(false);
+  });
+});
