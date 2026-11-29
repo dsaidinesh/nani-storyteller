@@ -229,7 +229,7 @@ const PRIORITY_WORDS: Record<Priority, Set<string>> = {
   ),
   learning: set(
     "learning", "learn", "learns", "curiosity", "curious", "questions", "question", "quiz", "knowledge", "padhai", "padhaai", "padhna", "seekhna", "sikhna", "seekhne", "sikhne", "gyan", "gyaan", "sawal",
-    "sawaal", "jigyasa", "सीखना", "सीखने", "पढ़ाई", "पढाई", "पढ़ना", "जिज्ञासा", "सवाल", "ज्ञान",
+    "sawaal", "jigyasa", "सीखना", "सीखने", "पढ़ाई", "पढाई", "पढ़ना", "पढना", "जिज्ञासा", "सवाल", "ज्ञान",
   ),
 };
 
