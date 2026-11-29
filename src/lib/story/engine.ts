@@ -184,6 +184,12 @@ const NOT_SLEEPY = new RegExp(
   String.raw`(?<![\p{L}\p{M}])(?:${NEG}${GAP2}${SLEEPY}|(?:neend|nind|नींद)\s+(?:nahi|nahin|nai|नहीं|नही))(?![\p{L}\p{M}])`,
   "iu",
 );
+/**
+ * "One more", "another", "(bas) ek aur", "एक और कहानी": the child asks for another story.
+ * Checked before the no-words, so "bas ek aur" or "no, one more please" is not good night.
+ */
+const ONE_MORE =
+  /(?<![\p{L}\p{M}])(?:one more|another|ek aur|aur ek|एक और|और एक)(?![\p{L}\p{M}])/iu;
 const SAY_YES =
   /(?<![\p{L}\p{M}])(?:yes|yeah|yep|ok|okay|sure|please|one more|another|haan|haa|han|hanji|ji|chalo|हाँ|हां|जी|ठीक|चलो)(?![\p{L}\p{M}])/iu;
 
@@ -387,6 +393,7 @@ async function startStory(s: Session, story: Story, transcript: string, sources:
     pauseSilences: 0,
     talksAtPause: 0,
     quizIndex: undefined,
+    quizQuiet: undefined,
     ...(s.settings ? { told: [...(s.told ?? []), story.id] } : {}),
   };
   const scripted = say(LINES.picked, s.lang, { title: story.title[textKey(s.lang)], childName: s.childName });
@@ -496,7 +503,7 @@ function tellNext(
   const q = quizQuestions(story)[0];
   const quiz = { asked: (s.quiz?.asked ?? 0) + 1, correct: s.quiz?.correct ?? 0 };
   const ask = join(say(LINES.quizIntro, s.lang, { childName: s.childName }), q.question[key]);
-  return finish({ ...next, phase: "quiz", quizIndex: 0, quiz }, transcript, join(line, ask), sources);
+  return finish({ ...next, phase: "quiz", quizIndex: 0, quizQuiet: 0, quiz }, transcript, join(line, ask), sources);
 }
 
 /** The answer word Nani says after a missed quiz question: the first keyword in the session's script. */
@@ -509,7 +516,8 @@ function answerWord(q: QuizQuestion, key: keyof Localized): string {
 /**
  * End-of-story quiz (Learning): the child answers a recall question; Nani reacts (Gemini's
  * one validated sentence, else a scripted line) and asks the next one, then good night or the offer.
- * Silence once re-asks; silence twice or a "Tell me more" tap skips the question (asked, not right).
+ * Silence once re-asks; a "Tell me more" tap skips the question (asked, not right). Silence
+ * twice means the child has fallen asleep: the rest of the quiz and the offer are skipped.
  */
 async function quizTurn(
   s: Session,
@@ -536,7 +544,10 @@ async function quizTurn(
       const line = `${say(LINES.stillThere, s.lang, { childName: s.childName })} ${q.question[key]}`;
       return finish({ ...s, pauseSilences: silences }, "", line, sources);
     }
-    reaction = say(LINES.quizSkip, s.lang, slots);
+    // Silent twice: the child has most likely fallen asleep. No more questions and no
+    // offer; Nani just says good night.
+    const asleep: Session = { ...s, phase: "done", quizIndex: undefined, pauseSilences: 0 };
+    return finish(asleep, "", goodNightLine(s, story), sources);
   } else {
     hit = matchesKeyword(transcript, q.expect);
     const reply = await naniReply(buildQuizPrompt(s, story, q, transcript, hit));
@@ -547,13 +558,14 @@ async function quizTurn(
 
   const asked = s.quiz?.asked ?? 1;
   const correct = (s.quiz?.correct ?? 0) + (hit ? 1 : 0);
+  const quizQuiet = (s.quizQuiet ?? 0) + (s.pauseSilences > 0 ? 1 : 0);
   const nextIndex = (s.quizIndex ?? 0) + 1;
   const nextQ = quizQuestions(story)[nextIndex];
   if (nextQ) {
-    const next: Session = { ...s, quizIndex: nextIndex, pauseSilences: 0, quiz: { asked: asked + 1, correct } };
+    const next: Session = { ...s, quizIndex: nextIndex, quizQuiet, pauseSilences: 0, quiz: { asked: asked + 1, correct } };
     return finish(next, transcript, join(reaction, say(LINES.quizNext, s.lang), nextQ.question[key]), sources);
   }
-  return afterStory({ ...s, quiz: { asked, correct } }, story, reaction, transcript, sources);
+  return afterStory({ ...s, quizQuiet, quiz: { asked, correct } }, story, reaction, transcript, sources);
 }
 
 /**
@@ -571,14 +583,16 @@ async function offerTurn(
   const picked = (tapped ? left.find((t) => t.id === tapped) : undefined) ?? (transcript ? matchStory(transcript, left) : undefined);
   if (picked) return startStory(s, picked, transcript, sources);
   const goodNightNow = () => finish({ ...s, phase: "done", pauseSilences: 0 }, transcript, goodNightLine(s, story), sources);
-  const notSleepy = !tapped && NOT_SLEEPY.test(transcript);
-  if (tapped === "no" || (!tapped && !notSleepy && SAY_NO.test(transcript))) return goodNightNow();
-  if (left.length && (tapped === "yes" || notSleepy || (!tapped && SAY_YES.test(transcript)))) {
+  const wantsMore = !tapped && (NOT_SLEEPY.test(transcript) || ONE_MORE.test(transcript));
+  if (tapped === "no" || (!tapped && !wantsMore && SAY_NO.test(transcript))) return goodNightNow();
+  if (left.length && (tapped === "yes" || wantsMore || (!tapped && SAY_YES.test(transcript)))) {
     const next: Session = { ...s, phase: "pickStory", pauseSilences: 0 };
     return finish(next, transcript, say(LINES.offerPick, s.lang, { stories: storyNames(next) }), sources);
   }
   const silences = s.pauseSilences + 1;
-  if (silences >= 2) return goodNightNow();
+  // Every quiz question met silence first: the child is drifting off, one silence is enough.
+  const drowsy = !!story && s.quizQuiet !== undefined && s.quizQuiet >= quizQuestions(story).length;
+  if (silences >= 2 || (!transcript && !tapped && drowsy)) return goodNightNow();
   const line = transcript ? say(LINES.offer, s.lang) : `${say(LINES.stillThere, s.lang, { childName: s.childName })} ${say(LINES.offer, s.lang)}`;
   return finish({ ...s, pauseSilences: silences }, transcript, line, sources);
 }

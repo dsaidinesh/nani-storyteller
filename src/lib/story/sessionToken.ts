@@ -91,6 +91,7 @@ function isSession(v: unknown): v is Session {
     optNum(s.childQuestions) &&
     optNum(s.elapsedMs) &&
     optNum(s.quizIndex) &&
+    optNum(s.quizQuiet) &&
     optQuiz(s.quiz) &&
     (s.settings === undefined || parseSettings(s.settings) !== null) &&
     (s.told === undefined || (Array.isArray(s.told) && s.told.every(str))) &&
