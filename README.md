@@ -52,7 +52,8 @@ The client sends the parent's settings once, as `POST /api/session` with body `{
 - **Age band:** one line in every Gemini prompt: 8-9 very simple words and short sentences; 10-12 a little richer vocabulary, still short. For ages 8-12 the band follows the age; the given band is kept only outside that range.
 - **Calm sleep:** Sarvam pace 0.75 (signed into the TTS URL like the language, so it can't be changed), at most 1 conversation turn per pause, a softer good night.
 - **Learning and curiosity:** 2 conversation turns per pause and an end-of-story quiz: 2 short recall questions (the story's recall pause, then its `quiz` question), each answer matched by `expect`, a warm one-sentence reaction (Gemini, validated; scripted otherwise), then good night. The recap gets `quiz: { asked, correct }`.
-- **Values:** stories are listed by `moralRank`, and the end states the moral clearly (when a Gemini retelling does not contain the moral's words, ignoring case and punctuation, Nani adds the stored moral sentence; the last good night repeats it when Nani talked on).- **Story length (5/10/15 min):** a bedtime budget. Elapsed time is estimated from Nani's lines (about 14 characters a second in English, 11 in Hindi, slower at the calm pace) plus 12 seconds per child turn. When a story ends with more than 2 minutes of the budget left, Nani asks "Shall I tell you one more story?": yes goes back to the story list without the stories already told, a story's name starts it, no or silence twice ends with good night ("I'm not sleepy" / "abhi neend nahi aayi" count as yes). The recap then lists every story (`storyTitles`; `storyTitle` joins them with "and", `moral` is the last story's).
+- **Values:** stories are listed by `moralRank`, and the end states the moral clearly (when a Gemini retelling does not contain the moral's words, ignoring case and punctuation, Nani adds the stored moral sentence; the last good night repeats it when Nani talked on).
+- **Story length (5/10/15 min):** a bedtime budget. Elapsed time is estimated from Nani's lines (about 14 characters a second in English, 11 in Hindi, slower at the calm pace) plus 12 seconds per child turn. When a story ends with more than 2 minutes of the budget left, Nani asks "Shall I tell you one more story?": yes goes back to the story list without the stories already told, a story's name starts it, no or silence twice ends with good night ("I'm not sleepy" / "abhi neend nahi aayi" count as yes). The recap then lists every story (`storyTitles`; `storyTitle` joins them with "and", `moral` is the last story's).
 
 ## Quick start
 
@@ -119,7 +120,7 @@ Manual check: Chrome with a mic, a Sarvam key, and the volume up. Start a story,
 ## Tests
 
 ```bash
-npm test      # 443 tests (Vitest)
+npm test      # 447 tests (Vitest)
 npm run build # production build
 ```
 
