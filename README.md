@@ -45,6 +45,22 @@ The loader validates every story when it loads (shape, scripts, pause rules, and
 
 ## Parent setup
 
+### The screens
+
+The parent is the first user. On the first visit the app opens the parent's setup (light cream screens), not the story:
+
+1. **Welcome:** choose the setup language, **हिन्दी** or **English** (tap or say it). "Use recommended settings" skips to the age question only (story language = the chosen one, also fine English, Calm sleep, 10 minutes).
+2. **Four questions, one per screen** ("1 of 4", with Back): story language and "also fine" languages, the child's age (8-12), what matters most (Calm sleep, Values from our stories, Learning and curiosity; up to two), and story time (5, 10 or 15 minutes; the age suggests one). Each answers by typing, any dictation app, the built-in mic button, or the chips. One sentence can answer several: "Hindi mostly, English also fine, she is nine, ten minutes" pre-fills the age and length screens too, but every screen still shows "We understood: ..." and waits for its own "Yes, that's right" (or "Change"). Nothing is saved before a Yes.
+3. **Quick check:** a summary with an Edit link per answer, "Hear the narrator" (a short sample in the main language), "Test the microphone", the privacy note, and **Start**. Start shows "Hand the device to your child" and opens the child's dark night screen.
+
+**Stored on the device only** (localStorage key `nani.parent.v1`): main and also-fine languages, the exact age and its band, the priorities, the story length, whether setup is complete and the last screen reached (so a parent who leaves midway resumes there). No names, accounts, audio or photos. The server never stores settings: they travel with each new session and live in its sealed token.
+
+**Getting back:** on the child's night screen, press and hold the moon in the top-left corner for 3 seconds. That stops Nani and opens **parent home**: the four saved settings with Edit buttons, a "हिन्दी में देखें / View in English" toggle, **Start bedtime**, and **Delete all saved settings** (with a confirmation), which wipes the device storage and returns to the Welcome screen. Later visits open parent home directly.
+
+**On the night screen:** the story starts in the main language (captions, Sarvam voice, and the browser voice fallback in hi-IN for Hindi). With Learning on, the end-of-story quiz shows a "Tell me the answer" card for children without a mic (it skips the question, and Nani says the answer). When there is time left, "Shall I tell you one more story?" shows "One more story" and "Good night" cards; "One more story" opens the story list without the stories already told. The recap after the last good night adds the quiz score ("Quiz: 3 of 4 right") and, when several stories were told, lists them in order. "Start a new story" begins a new session with the same settings.
+
+### What the settings change
+
 The client sends the parent's settings once, as `POST /api/session` with body `{ "settings": ParentSettings }` (`src/lib/types.ts`). The server validates them strictly (`parseSettings` in `src/lib/story/settings.ts`; invalid or missing settings are ignored) and seals them into the session token. Without settings, everything behaves exactly as described above. With them:
 
 - **Main language:** Nani starts in it (English or Hindi), name question included.
@@ -120,7 +136,7 @@ Manual check: Chrome with a mic, a Sarvam key, and the volume up. Start a story,
 ## Tests
 
 ```bash
-npm test      # 447 tests (Vitest)
+npm test      # 503 tests (Vitest)
 npm run build # production build
 ```
 
