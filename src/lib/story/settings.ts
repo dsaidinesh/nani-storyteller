@@ -34,7 +34,16 @@ export function parseSettings(x: unknown): ParentSettings | null {
   const priorities = distinct(PRIORITIES, o.priorities, 1, 2);
   if (!priorities) return null;
   if (!isOneOf(LENGTHS, o.lengthMin)) return null;
-  return { mainLang: o.mainLang, alsoFine, age: o.age, ageBand: o.ageBand, priorities, lengthMin: o.lengthMin };
+  // Within 8-12 the band follows the age (a mismatched band is ignored); outside it the given band stands.
+  const ageBand = bandFor(o.age) ?? o.ageBand;
+  return { mainLang: o.mainLang, alsoFine, age: o.age, ageBand, priorities, lengthMin: o.lengthMin };
+}
+
+/** The age band for an age in 8-12, else null. */
+export function bandFor(age: number): AgeBand | null {
+  if (age >= 8 && age <= 9) return "8-9";
+  if (age >= 10 && age <= 12) return "10-12";
+  return null;
 }
 
 /** Languages Nani may speak: the main one plus the also-fine ones. */

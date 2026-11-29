@@ -40,6 +40,15 @@ describe("parseSettings", () => {
     expect(parseSettings({ ...valid, age: 6 })?.age).toBe(6);
   });
 
+  it("derives the age band from an age in 8-12; keeps the given band outside it", () => {
+    expect(parseSettings({ ...valid, age: 11, ageBand: "8-9" })?.ageBand).toBe("10-12");
+    expect(parseSettings({ ...valid, age: 8, ageBand: "10-12" })?.ageBand).toBe("8-9");
+    expect(parseSettings({ ...valid, age: 12, ageBand: "8-9" })?.ageBand).toBe("10-12");
+    expect(parseSettings({ ...valid, age: 6, ageBand: "8-9" })?.ageBand).toBe("8-9");
+    expect(parseSettings({ ...valid, age: 14, ageBand: "10-12" })?.ageBand).toBe("10-12");
+    expect(parseSettings({ ...valid, age: 14, ageBand: "8-9" })?.ageBand).toBe("8-9");
+  });
+
   it("rejects anything off-contract", () => {
     const bad: unknown[] = [
       null,
