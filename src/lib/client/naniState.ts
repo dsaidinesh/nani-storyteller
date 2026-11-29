@@ -75,6 +75,26 @@ export function isEndPhase(phase: Phase | undefined): boolean {
   return phase === "done" || phase === "disclosure-ended";
 }
 
+/**
+ * The tap answers to show for this turn: the open pause's pictures (story), "Tell me more"
+ * to skip a quiz question (quiz), or "One more story" / "Good night" (offer). Nothing on the
+ * name step, the story list or after the end; the server only sends choices where they apply.
+ */
+export function tapChoices(turn: TurnResult | null): TurnResult["choices"] {
+  if (!turn || isEndPhase(turn.phase)) return [];
+  return turn.phase === "story" || turn.phase === "quiz" || turn.phase === "offer" ? (turn.choices ?? []) : [];
+}
+
+/**
+ * Story cards to show: only on the story list (pickStory). At "one more story?" (offer) the
+ * server also lists the untold stories (a child may name one), but the screen shows just
+ * "One more story" / "Good night": with the cards too, Nani's question had no room at 390×800.
+ * "One more story" leads to the list, which leaves out the stories already told.
+ */
+export function tapStories(turn: TurnResult | null): NonNullable<TurnResult["stories"]> {
+  return turn?.phase === "pickStory" ? (turn.stories ?? []) : [];
+}
+
 function inNamePhase(state: NaniState): boolean {
   return state.turn?.phase === "name";
 }
@@ -228,4 +248,9 @@ export function formatSpokenTime(seconds: number): string {
   const s = Math.max(0, Math.round(seconds));
   if (s < 60) return `${s} sec`;
   return `~${Math.round(s / 60)} min`;
+}
+
+/** "3 of 4 right": the recap's line for the end-of-story quiz (Learning setting). */
+export function quizLine(quiz: { asked: number; correct: number }): string {
+  return `${quiz.correct} of ${quiz.asked} right`;
 }

@@ -169,6 +169,8 @@ describe("learning: end-of-story quiz", () => {
     expect(end.naniLine).not.toContain("Good night");
     expect(end.naniLine).toMatch(new RegExp(`quiz before sleep, Aarav! ${q1.question.en.replace("?", "\\?")}$`));
     expect(end.choices.map((c) => c.id)).toEqual(["continue"]);
+    // The quiz's tap says what it does: skip, and Nani tells the answer.
+    expect(end.choices[0].label).toBe("Tell me the answer");
 
     const r1 = await turn(p, { text: "he dropped stones" });
     expect(r1.phase).toBe("quiz");
