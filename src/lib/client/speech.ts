@@ -143,13 +143,20 @@ function pickVoice(lang: string): SpeechSynthesisVoice | undefined {
 export type SpeakOptions = {
   /** Character index into `text` of the word the voice is starting (utterance onboundary). */
   onBoundary?: (charIndex: number) => void;
+  /** Don't fall back to the browser's default voice: with no voice for `lang`, speak nothing and resolve false. */
+  requireVoice?: boolean;
 };
 
-/** Speaks text; resolves when done (or after a length-based safety timeout). */
-export function browserSpeak(text: string, lang = "hi-IN", opts: SpeakOptions = {}): Promise<void> {
-  if (typeof window === "undefined" || !("speechSynthesis" in window) || !text.trim()) {
-    return Promise.resolve();
-  }
+/**
+ * Speaks text; resolves when done (or after a length-based safety timeout).
+ * Resolves true when the line was spoken (or there was nothing to say), false when
+ * there is no speech synthesis, no voice (with `requireVoice`), or the utterance failed.
+ */
+export function browserSpeak(text: string, lang = "hi-IN", opts: SpeakOptions = {}): Promise<boolean> {
+  if (!text.trim()) return Promise.resolve(true);
+  if (typeof window === "undefined" || !("speechSynthesis" in window)) return Promise.resolve(false);
+  const voice = pickVoice(lang);
+  if (opts.requireVoice && !voice) return Promise.resolve(false);
   const synth = window.speechSynthesis;
   synth.cancel();
 
@@ -157,20 +164,24 @@ export function browserSpeak(text: string, lang = "hi-IN", opts: SpeakOptions = 
     const u = new SpeechSynthesisUtterance(text);
     u.lang = lang;
     u.rate = 0.9;
-    const voice = pickVoice(lang);
     if (voice) u.voice = voice;
 
     let done = false;
+    let started = false;
     // Chrome sometimes never fires onend; don't leave the talk button locked.
-    const timer = window.setTimeout(() => finish(), 4000 + text.length * 120);
-    function finish() {
+    // A timeout counts as spoken only if the voice actually started.
+    const timer = window.setTimeout(() => finish(started), 4000 + text.length * 120);
+    function finish(ok: boolean) {
       if (done) return;
       done = true;
       window.clearTimeout(timer);
-      resolve();
+      resolve(ok);
     }
-    u.onend = finish;
-    u.onerror = finish;
+    u.onstart = () => {
+      started = true;
+    };
+    u.onend = () => finish(true);
+    u.onerror = () => finish(false);
     const onBoundary = opts.onBoundary;
     if (onBoundary) {
       u.onboundary = (e) => {

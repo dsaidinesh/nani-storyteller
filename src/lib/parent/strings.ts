@@ -106,6 +106,7 @@ export const STRINGS = {
   hearPlaying: { en: "Playing the sample…", hi: "आवाज़ चल रही है…" },
   hearDone: { en: "Sample played. If you heard nothing, turn up the volume.", hi: "आवाज़ चल गई। अगर कुछ नहीं सुना, तो आवाज़ बढ़ाएँ।" },
   hearNoVoice: { en: "There is no {lang} voice on this device, so the sample can't play.", hi: "इस डिवाइस पर {lang} आवाज़ नहीं है, इसलिए नमूना नहीं चल सकता।" },
+  hearFailed: { en: "The {lang} sample didn't play on this device.", hi: "{lang} का नमूना इस डिवाइस पर नहीं चला।" },
   hearOther: { en: "Hear it in {lang}", hi: "{lang} में सुनें" },
   testMic: { en: "Test the microphone", hi: "माइक्रोफ़ोन जाँचें" },
   testMicSay: { en: "Say \"Story time\".", hi: "बोलिए \"स्टोरी टाइम\"।" },

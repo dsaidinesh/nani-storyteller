@@ -450,8 +450,12 @@ function Review({
       setHear({ state: "fail", text: t(ui, "hearNoVoice", { lang: langName(ui, lang) }), other });
       return;
     }
-    await browserSpeak(SAMPLE_LINES[lang], speechTag(lang));
-    setHear({ state: "ok", text: t(ui, "hearDone") });
+    const spoken = await browserSpeak(SAMPLE_LINES[lang], speechTag(lang), { requireVoice: true });
+    setHear(
+      spoken
+        ? { state: "ok", text: t(ui, "hearDone") }
+        : { state: "fail", text: t(ui, "hearFailed", { lang: langName(ui, lang) }), other },
+    );
   };
 
   const testMic = async () => {
