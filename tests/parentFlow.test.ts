@@ -223,18 +223,39 @@ describe("values", () => {
     expect((await turn(q, { text: "Aarav" })).stories!.map((t) => t.id)).toEqual(listStories().map((t) => t.id));
   });
 
-  it("a final retelling that lost the moral's words is replaced by the stored telling", async () => {
-    const p = begin(settings({ priorities: ["values"], lengthMin: 5 }));
+  /** Values session at the crow's last pause; the final telling comes from `reply`. */
+  async function finalWith(reply: Tell, priorities: ParentSettings["priorities"] = ["values"]): Promise<TurnResult> {
+    const p = begin(settings({ priorities, lengthMin: 5 }));
     await turn(p, { text: "Aarav" });
-    let r = await turn(p, { choiceId: "clever-crow" });
-    while (session(p).segmentIndex < crow.segments.length - 1) r = await turn(p, { choiceId: "continue" });
-    const lost: Tell = { mode: "tell", intent: "answer", reaction: "Here we go.", understood: true, telling: "The crow flew home happy. Good night!", source: "gemini" };
-    mockReply.mockResolvedValueOnce(lost);
-    r = await turn(p, { text: "he drank the water" });
+    await turn(p, { choiceId: "clever-crow" });
+    while (session(p).segmentIndex < crow.segments.length - 1) await turn(p, { choiceId: "continue" });
+    mockReply.mockResolvedValueOnce(reply);
+    return turn(p, { text: "he drank the water" });
+  }
+  const tell = (telling: string): Tell => ({ mode: "tell", intent: "answer", reaction: "Here we go.", understood: true, telling, source: "gemini" });
+
+  it("a final retelling without the moral keeps Gemini's words and adds the stored moral", async () => {
+    const r = await finalWith(tell("The crow flew home happy. Good night, sleep well!"));
     expect(r.phase).toBe("done");
-    expect(r.naniLine).toMatch(/^Here we go\. /);
-    expect(r.naniLine).toContain(crow.moral.en);
-    expect(r.naniLine).not.toContain("The crow flew home happy");
+    expect(r.sources.llm).toBe("gemini");
+    expect(r.naniLine).toBe(`Here we go. The crow flew home happy. Good night, sleep well! Remember tonight's lesson: ${crow.moral.en}`);
+  });
+
+  it("a final retelling with the moral (any case, punctuation or spacing) is kept as it is", async () => {
+    const said = "The crow flew home happy. And remember, when we think calmly, and keep trying we can solve EVEN a big problem! Good night.";
+    const r = await finalWith(tell(said));
+    expect(r.naniLine).toBe(`Here we go. ${said}`);
+  });
+
+  it("before a quiz, a missing moral is added as the story's lesson sentence", async () => {
+    const r = await finalWith(tell("The crow flew home happy."), ["values", "learning"]);
+    expect(r.phase).toBe("quiz");
+    expect(r.naniLine).toContain(`The crow flew home happy. And the lesson of our story is this: ${crow.moral.en} Now a tiny quiz`);
+  });
+
+  it("without values a Gemini final telling is never changed", async () => {
+    const r = await finalWith(tell("The crow flew home happy. Good night!"), ["calm"]);
+    expect(r.naniLine).toBe("Here we go. The crow flew home happy. Good night!");
   });
 
   it("the last good night says the moral again when Nani talked on after the story", async () => {

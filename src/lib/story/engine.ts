@@ -32,6 +32,7 @@ import {
   chunkAt,
   chunkText,
   getStory,
+  goodNight,
   listStories,
   matchStory,
   quizQuestions,
@@ -428,6 +429,10 @@ function afterStory(s: Session, story: Story | undefined, lead: string, transcri
 
 const join = (...parts: string[]) => parts.filter(Boolean).join(" ");
 
+/** Case, punctuation and whitespace-insensitive form, for "did the telling say the moral?". */
+export const normalized = (t: string) =>
+  t.normalize("NFC").toLowerCase().replace(/[\p{P}\p{S}]+/gu, " ").replace(/\s+/g, " ").trim();
+
 /**
  * Tells the chunk at s.segmentIndex: Gemini's reaction + retelling when it
  * validated, else `scripted` + the stored text. `answered` (0/1) is added to
@@ -448,12 +453,16 @@ function tellNext(
   }
   const key = textKey(s.lang);
   const ending = chunk.final ? endingFor(s, story) : undefined;
-  // Values: the moral must be said clearly; a final retelling that lost its words is replaced by the stored text.
-  const tell = reply && !(ending && s.settings && valuesOn(s) && !reply.telling.includes(story.moral[key])) ? reply : null;
-  const line = tell
-    ? `${tell.reaction} ${tell.telling}`.trim()
-    : `${reply ? reply.reaction : scripted} ${chunkText(story, chunk, key, s.childName ?? "", ending?.closing)}`;
-  sources.llm = tell ? tell.source : "scripted";
+  let line = reply
+    ? `${reply.reaction} ${reply.telling}`.trim()
+    : `${scripted} ${chunkText(story, chunk, key, s.childName ?? "", ending?.closing)}`;
+  // Values: the moral must be said clearly. Gemini's final retelling is kept; if it does not
+  // contain the moral's words, Nani adds the stored moral sentence.
+  if (reply && ending && valuesOn(s) && !normalized(reply.telling).includes(normalized(story.moral[key]))) {
+    const moral = story.moral[key];
+    line = join(line, ending.after === "end" ? say(LINES.rememberMoral, s.lang, { moral }) : goodNight(story, key, "", "moral"));
+  }
+  sources.llm = reply ? reply.source : "scripted";
   const next: Session = {
     ...s,
     answered: s.answered + answered,
