@@ -132,6 +132,11 @@ export const LINES = {
 
 /** The always-there tap option during a story: it moves on without an answer. */
 export const CONTINUE_CHOICE: Choice = { id: CONTINUE_CHOICE_ID, icon: "📖", label: "Tell me more" };
+/**
+ * The quiz's tap: skips the question (same id as "Tell me more", so it counts as asked, not
+ * right) and Nani says the answer ("That's all right. The answer was: ...").
+ */
+export const QUIZ_SKIP_CHOICE: Choice = { id: CONTINUE_CHOICE_ID, icon: "🤔", label: "Tell me the answer" };
 /** Tap answers to "Shall I tell you one more story?". */
 export const OFFER_CHOICES: Choice[] = [
   { id: "yes", icon: "📖", label: "One more story" },
@@ -235,7 +240,7 @@ function result(s: Session, transcript: string, naniLine: string, sources: Sourc
   const open = s.phase === "story" ? openPause(s, story) : undefined;
   const extra: Partial<TurnResult> =
     s.phase === "quiz"
-      ? { segmentId: `quiz-${s.quizIndex ?? 0}`, choices: [CONTINUE_CHOICE] }
+      ? { segmentId: `quiz-${s.quizIndex ?? 0}`, choices: [QUIZ_SKIP_CHOICE] }
       : s.phase === "offer"
         ? { segmentId: "offer", choices: OFFER_CHOICES, stories: storyList(s) }
         : {};

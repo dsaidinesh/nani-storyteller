@@ -10,7 +10,7 @@ import { MetadataList, MetadataListItem } from "@astryxdesign/core/MetadataList"
 import { Text } from "@astryxdesign/core/Text";
 import { Token } from "@astryxdesign/core/Token";
 import { VStack } from "@astryxdesign/core/VStack";
-import { formatSpokenTime } from "@/lib/client/naniState";
+import { formatSpokenTime, quizLine } from "@/lib/client/naniState";
 import type { Recap } from "@/lib/types";
 
 export const RESTART_LABEL = "Start a new story";
@@ -43,6 +43,9 @@ export function RecapCard({ recap, onRestart }: { recap: Recap; onRestart: () =>
   // A plural the child said ("stones") is green for its story word ("stone").
   const isHit = (w: string) => [w, w.replace(/s$/, ""), w.replace(/es$/, "")].some((x) => hits.has(x.toLowerCase()));
   const flagged = recap.flags.filter((f) => f.kind === "disclosure");
+  // Several stories told: the heading counts them and lists them in order.
+  const titles = recap.storyTitles?.length ? recap.storyTitles : [recap.storyTitle];
+  const several = titles.length > 1;
 
   return (
     <VStack gap={5} width="100%">
@@ -51,20 +54,38 @@ export function RecapCard({ recap, onRestart }: { recap: Recap; onRestart: () =>
       <Card padding={6} elevation="low">
         <VStack gap={1} align="center">
           <span aria-hidden="true" className="text-5xl leading-none">
-            {recap.storyIcon ?? "📖"}
+            {several ? "📚" : (recap.storyIcon ?? "📖")}
           </span>
           <Heading level={1} justify="center" textWrap="balance" className="mt-3">
-            {recap.storyTitle}
+            {several ? `${titles.length} stories tonight` : recap.storyTitle}
           </Heading>
           {recap.childName ? (
             <Text color="secondary" size="lg" justify="center">
               Told to {recap.childName} by Nani
             </Text>
           ) : null}
+          {several ? (
+            <ol aria-label="Stories told tonight" className="mt-3 flex flex-col items-center gap-1">
+              {titles.map((t, i) => (
+                <li key={i}>
+                  <Text size="lg" weight="semibold" justify="center">
+                    {i + 1}. {t}
+                  </Text>
+                </li>
+              ))}
+            </ol>
+          ) : null}
           {recap.moral ? (
-            <Text as="p" size="lg" justify="center" textWrap="pretty" className="mt-3">
-              {recap.moral}
-            </Text>
+            <VStack gap={1} align="center" className="mt-3">
+              {several ? (
+                <Text type="supporting" color="secondary" justify="center">
+                  The last story&apos;s lesson
+                </Text>
+              ) : null}
+              <Text as="p" size="lg" justify="center" textWrap="pretty">
+                {recap.moral}
+              </Text>
+            </VStack>
           ) : null}
         </VStack>
       </Card>
@@ -80,6 +101,11 @@ export function RecapCard({ recap, onRestart }: { recap: Recap; onRestart: () =>
                   : `${recap.questionsAnswered} of ${recap.questionsAsked}`}
               </Text>
             </MetadataListItem>
+            {recap.quiz && recap.quiz.asked > 0 ? (
+              <MetadataListItem label="Quiz">
+                <Text>{quizLine(recap.quiz)}</Text>
+              </MetadataListItem>
+            ) : null}
             <MetadataListItem label={`Questions ${name} asked Nani`}>
               <Text>{recap.childQuestions}</Text>
             </MetadataListItem>

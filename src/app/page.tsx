@@ -18,6 +18,7 @@ import { ParentFlow } from "@/components/parent/ParentFlow";
 import { exposeDevRestart, installDevMock } from "@/lib/client/devMock";
 import { stopNani } from "@/lib/client/playback";
 import { abortBrowserListen } from "@/lib/client/speech";
+import { tapChoices, tapStories } from "@/lib/client/naniState";
 import { useNani } from "@/lib/client/useNani";
 import { clearParentState, loadParentState, saveParentState, type ParentState } from "@/lib/parent/storage";
 import { t } from "@/lib/parent/strings";
@@ -152,8 +153,8 @@ function ChildScreen({ onExit, exitLabel }: { onExit: () => void; exitLabel: str
     );
   }
 
-  const stories = turn?.phase === "pickStory" ? (turn.stories ?? []) : [];
-  const choices = turn?.phase === "story" ? turn.choices : [];
+  const stories = tapStories(turn);
+  const choices = tapChoices(turn);
   const tapOnly = state.inputMode === "tap";
   const showNameCard = turn?.phase === "name" && (tapOnly || state.nameHelp);
   const emphasize = tapOnly;
@@ -199,6 +200,9 @@ function ChildScreen({ onExit, exitLabel }: { onExit: () => void; exitLabel: str
             </div>
 
             <div className="flex flex-col items-center gap-3 pt-4">
+              {choices.length > 0 ? (
+                <ChoiceRow choices={choices} isDisabled={!canAnswer} isEmphasized={emphasize} onPick={choose} />
+              ) : null}
               {stories.length > 0 ? (
                 <StoryCards
                   stories={stories}
@@ -214,9 +218,6 @@ function ChildScreen({ onExit, exitLabel }: { onExit: () => void; exitLabel: str
                   isEmphasized
                   onPick={(c) => sayByTap(c.label, `${c.icon} ${c.label}`)}
                 />
-              ) : null}
-              {choices.length > 0 ? (
-                <ChoiceRow choices={choices} isDisabled={!canAnswer} isEmphasized={emphasize} onPick={choose} />
               ) : null}
               {notice ? (
                 <Text size="lg" weight="medium" justify="center" color={emphasize ? "primary" : "secondary"}>

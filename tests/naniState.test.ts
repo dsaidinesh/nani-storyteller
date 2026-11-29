@@ -5,6 +5,9 @@ import {
   initialNaniState,
   naniReducer,
   onSilence,
+  quizLine,
+  tapChoices,
+  tapStories,
   summarizeStatus,
   type NaniState,
 } from "@/lib/client/naniState";
@@ -336,5 +339,71 @@ describe("formatSpokenTime", () => {
     expect(formatSpokenTime(45)).toBe("45 sec");
     expect(formatSpokenTime(128)).toBe("~2 min");
     expect(formatSpokenTime(-3)).toBe("0 sec");
+  });
+});
+
+describe("quiz and offer (parent settings)", () => {
+  const skip = { id: "continue", icon: "🤔", label: "Tell me the answer" };
+  const yesNo = [
+    { id: "yes", icon: "📖", label: "One more story" },
+    { id: "no", icon: "🌙", label: "Good night" },
+  ];
+  const left = [{ id: "lost-kite", icon: "🪁", title: "The Lost Kite" }];
+
+  it("shows the quiz's tap choice, the offer's yes/no only, and the untold stories on the list after yes", () => {
+    expect(tapChoices(turn({ phase: "quiz", segmentId: "quiz-0", choices: [skip] }))).toEqual([skip]);
+    const offer = turn({ phase: "offer", segmentId: "offer", choices: yesNo, stories: left });
+    expect(tapChoices(offer)).toEqual(yesNo);
+    expect(tapStories(offer)).toEqual([]); // no room for Nani's question with the cards too
+    expect(tapStories(turn({ phase: "pickStory", stories: left }))).toEqual(left);
+  });
+
+  it("shows nothing to tap on the name step, a quiz turn's stories, or after the end", () => {
+    expect(tapChoices(null)).toEqual([]);
+    expect(tapStories(null)).toEqual([]);
+    expect(tapChoices(turn({ phase: "name", choices: [skip] }))).toEqual([]);
+    expect(tapChoices(turn({ phase: "pickStory", choices: [skip] }))).toEqual([]);
+    expect(tapStories(turn({ phase: "quiz", stories: left }))).toEqual([]);
+    expect(tapChoices(turn({ phase: "done", choices: yesNo }))).toEqual([]);
+    expect(tapStories(turn({ phase: "done", stories: left }))).toEqual([]);
+  });
+
+  it("lets the child answer and hands-free keeps listening in quiz and offer; done ends it", () => {
+    for (const phase of ["quiz", "offer"] as const) {
+      const s = run(
+        { type: "inputMode", mode: "vad" },
+        { type: "start" },
+        { type: "turn", turn: turn({ phase, segmentId: phase, choices: [skip] }) },
+        { type: "spoken" },
+      );
+      expect(canAnswer(s)).toBe(true);
+      expect(onSilence(s)).toBe("send");
+    }
+    const done = run({ type: "start" }, { type: "turn", turn: turn({ phase: "done" }) }, { type: "spoken" });
+    expect(canAnswer(done)).toBe(false);
+  });
+
+  it("starts the silence count over for each quiz question and at the offer", () => {
+    const q0 = run(
+      { type: "inputMode", mode: "vad" },
+      { type: "start" },
+      { type: "turn", turn: turn({ phase: "quiz", segmentId: "quiz-0" }) },
+      { type: "spoken" },
+      { type: "silence" },
+      { type: "turn", turn: turn({ phase: "quiz", segmentId: "quiz-0" }) },
+      { type: "spoken" },
+      { type: "silence" },
+    );
+    expect(q0.silences).toBe(2);
+    const q1 = run2(q0, { type: "turn", turn: turn({ phase: "quiz", segmentId: "quiz-1" }) }, { type: "spoken" });
+    expect(q1.silences).toBe(0);
+    expect(onSilence(q1)).toBe("send");
+    const offer = run2(q1, { type: "silence" }, { type: "turn", turn: turn({ phase: "offer", segmentId: "offer" }) });
+    expect(offer.silences).toBe(0);
+  });
+
+  it("says the quiz result the parent way", () => {
+    expect(quizLine({ asked: 4, correct: 3 })).toBe("3 of 4 right");
+    expect(quizLine({ asked: 2, correct: 0 })).toBe("0 of 2 right");
   });
 });
