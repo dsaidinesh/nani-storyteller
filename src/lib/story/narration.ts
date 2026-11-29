@@ -25,6 +25,8 @@ export type NarrationCheck = {
   names?: string[];
   /** Nani may answer a question / chat without moving the story (fewer than 2 talks at this pause). */
   talkAllowed?: boolean;
+  /** End-of-story quiz: only a one-sentence `reaction` is wanted (no telling). */
+  reactionOnly?: boolean;
 };
 
 export type NarrationProblem = "shape" | "empty" | "unsafe" | "script" | "too-long" | "too-short" | "reaction";
@@ -77,6 +79,19 @@ export function checkNarration(
   if (!o || typeof o !== "object" || typeof o.intent !== "string") return { problems: ["shape"] };
   // An unknown intent is read as an answer: the story goes on.
   const intent: Intent = (INTENTS as readonly string[]).includes(o.intent) ? (o.intent as Intent) : "answer";
+  if (c.reactionOnly) {
+    // Quiz: the reaction gets the same checks as a reaction before a telling; the engine asks what comes next.
+    if (typeof o.reaction !== "string") return { problems: ["shape"] };
+    const reaction = squash(o.reaction);
+    const problems: NarrationProblem[] = [];
+    if (!reaction) return { problems: ["empty"] };
+    // No question of its own: Nani's next question (or good night) follows it.
+    if (reaction.length > MAX_REACTION_CHARS || reaction.includes("?")) problems.push("reaction");
+    if (classifyChild(reaction) === "disclosure") problems.push("unsafe");
+    if (!scriptFits(reaction, c.lang, c.names)) problems.push("script");
+    if (problems.length) return { problems };
+    return { ok: { mode: "tell", intent, reaction, understood: true, telling: "" } };
+  }
   if (c.talkAllowed && (intent === "question" || intent === "chat")) {
     return { ok: { mode: "talk", intent, talk: checkTalk(o.talk, c) } };
   }

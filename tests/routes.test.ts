@@ -364,3 +364,48 @@ describe("GET /api/status", () => {
     expect(await res.json()).toEqual({ stt: "key not set", llm: "live", tts: "key not set" });
   });
 });
+
+describe("parent settings via POST /api/session", () => {
+  const settings = { mainLang: "hi", alsoFine: ["hi"], age: 9, ageBand: "8-9", priorities: ["calm"], lengthMin: 5 };
+  const start = (body?: string, headers: Record<string, string> = { "content-type": "application/json" }) =>
+    sessionPOST(new Request(`${base}/api/session`, { method: "POST", headers, body }));
+
+  it("valid settings start in the main language with a calm, signed pace", async () => {
+    process.env.SARVAM_API_KEY = "k";
+    const res = await start(JSON.stringify({ settings }));
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.lang).toBe("hi");
+    expect(body.naniLine).not.toBe(NAME_QUESTION);
+    const url = new URL(body.ttsUrl, base);
+    expect(url.searchParams.get("pace")).toBe("0.75");
+    vi.mocked(ttsStream).mockResolvedValueOnce(new Blob(["mp3"]).stream());
+    expect((await ttsGET(new Request(url))).status).toBe(200);
+    expect(vi.mocked(ttsStream)).toHaveBeenCalledWith(body.naniLine, "hi", 0.75);
+    // Tampering with the pace (or dropping it) breaks the signature.
+    for (const pace of ["1.5", "0.85", ""]) {
+      const bad = new URL(url);
+      bad.searchParams.set("pace", pace);
+      expect((await ttsGET(new Request(bad))).status).toBe(404);
+    }
+    const dropped = new URL(url);
+    dropped.searchParams.delete("pace");
+    expect((await ttsGET(new Request(dropped))).status).toBe(404);
+  });
+
+  it("empty body, bad JSON, or invalid settings: started exactly as without settings", async () => {
+    for (const body of [undefined, "", "{", "null", "[]", JSON.stringify({}), JSON.stringify({ settings: { ...settings, lengthMin: 7 } })]) {
+      const res = await start(body);
+      expect(res.status).toBe(200);
+      const json = await res.json();
+      expect(json.naniLine).toBe(NAME_QUESTION);
+      expect(json.lang).toBe("en");
+    }
+  });
+
+  it("an oversized body is refused", async () => {
+    const big = JSON.stringify({ settings, pad: "x".repeat(10_000) });
+    expect((await start(big)).status).toBe(413);
+    expect((await start("{}", { "content-length": "999999" })).status).toBe(413);
+  });
+});
