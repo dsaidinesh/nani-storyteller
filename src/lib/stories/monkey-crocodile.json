@@ -8,6 +8,13 @@
     "en": "When you are in trouble, stay calm and think. And a true friend never tricks a friend.",
     "hi": "मुश्किल में घबराओ मत, शांत रहकर सोचो। और सच्चा दोस्त कभी दोस्त को धोखा नहीं देता।"
   },
+  "moralRank": 1,
+  "quiz": [
+    {
+      "question": { "en": "What fruit did the monkey share with the crocodile?", "hi": "बताओ तो, बंदर ने मगरमच्छ को कौन से फल दिए थे?" },
+      "expect": ["jamun", "जामुन"]
+    }
+  ],
   "segments": [
     {
       "id": "s1",

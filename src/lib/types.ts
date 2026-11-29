@@ -33,11 +33,25 @@ export type Story = {
   keywords: string[]; // for voice-picking the story
   targetWords: string[]; // exactly 5
   moral: Localized;
+  /** Values setting: stories are listed by this rank, 1 = the strongest, clearest moral (unranked last). */
+  moralRank?: number;
   segments: Segment[];
+  /**
+   * Extra end-of-story quiz questions (Learning setting). The quiz asks the story's recall
+   * pauses first, then these, 2 questions in all.
+   */
+  quiz?: QuizQuestion[];
 };
 
+/** A recall question for the end-of-story quiz: `expect` as on a recall pause. */
+export type QuizQuestion = { question: Localized; expect: string[] };
+
 // ---- Session (never stored server-side: sealed into an encrypted token the client holds)
-export type Phase = "name" | "pickStory" | "story" | "done" | "disclosure-ended";
+/**
+ * quiz = end-of-story recall questions (Learning setting); offer = "Shall I tell you one more story?"
+ * (time budget left). Both only happen with parent settings.
+ */
+export type Phase = "name" | "pickStory" | "story" | "quiz" | "offer" | "done" | "disclosure-ended";
 
 export type Session = {
   id: string;
@@ -67,6 +81,20 @@ export type Session = {
   spokenMs: number;
   flags: { kind: "disclosure"; words: string }[];
   createdAt: number;
+  // ---- Optional (added with parent setup; older v2 tokens still open)
+  /** Validated parent settings from POST /api/session; absent = today's behaviour. */
+  settings?: ParentSettings;
+  /** Story ids started this session, in order (the current one included). */
+  told?: string[];
+  /**
+   * Estimated bedtime time so far, for the story-length budget: Nani's lines (characters /
+   * speaking rate) plus a fixed gap per child turn (listening, thinking, speaking).
+   */
+  elapsedMs?: number;
+  /** End-of-story quiz totals across all stories. */
+  quiz?: { asked: number; correct: number };
+  /** The open quiz question (phase "quiz"): an index into the current story's quiz questions. */
+  quizIndex?: number;
 };
 
 // ---- LLM
@@ -113,7 +141,10 @@ export type TurnResult = {
 
 export type Recap = {
   childName?: string;
-  storyTitle: string; // English
+  /** English; with several stories told, their titles joined ("A and B"). */
+  storyTitle: string;
+  /** Every story told this session, in order (English titles). */
+  storyTitles?: string[];
   storyIcon?: string;
   /** Pauses answered with on-topic speech, out of the pauses asked. */
   questionsAnswered: number;
@@ -125,7 +156,9 @@ export type Recap = {
   englishWords: string[];
   targetWords: string[];
   targetHits: string[];
-  moral?: string; // English
+  moral?: string; // English; the last story's moral
+  /** End-of-story quiz (Learning setting): questions asked and answered right. */
+  quiz?: { asked: number; correct: number };
   spokenSeconds: number;
   flags: { kind: "disclosure"; words: string }[];
 };
