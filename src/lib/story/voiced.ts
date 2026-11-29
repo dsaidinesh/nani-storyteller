@@ -29,12 +29,17 @@ export function parsePace(v: string | null | undefined): number | null {
 }
 
 /**
- * Signature over `${exp}.${lang}.${text}`, or `${exp}.${lang}.p${pace}.${text}` with a pace;
- * exp is a Unix time in milliseconds. URLs without a pace keep the original form.
+ * The signed string. Without a pace it is the original `${exp}.${lang}.${text}` (old URLs keep
+ * verifying); with a pace it is a JSON array `["paced",exp,lang,pace,text]`. The two forms can't
+ * collide: the old one always starts with a digit (exp), the paced one with "[", and the JSON
+ * array fixes every field's bounds. exp is a Unix time in milliseconds.
  */
+export function signedString(text: string, lang: Lang, exp: number, pace?: number): string {
+  return pace === undefined ? `${exp}.${lang}.${text}` : JSON.stringify(["paced", exp, lang, pace, text]);
+}
+
 export function signLine(text: string, lang: Lang, exp: number, pace?: number): string {
-  const head = pace === undefined ? `${exp}.${lang}` : `${exp}.${lang}.p${pace}`;
-  return createHmac("sha256", subkey("tts")).update(`${head}.${text}`, "utf8").digest("base64url");
+  return createHmac("sha256", subkey("tts")).update(signedString(text, lang, exp, pace), "utf8").digest("base64url");
 }
 
 /** `pace` is the raw URL parameter: absent (null/undefined) means the line was signed without one. */

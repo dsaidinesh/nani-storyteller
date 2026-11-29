@@ -18,7 +18,7 @@ import { buildNarratorPrompt, buildQuizPrompt } from "@/lib/story/prompt";
 import { checkNarration } from "@/lib/story/narration";
 import { getStory, quizQuestions } from "@/lib/stories";
 import { voice } from "@/lib/services/sarvam";
-import { parsePace, ttsPath, verifyLine } from "@/lib/story/voiced";
+import { parsePace, signedString, signLine, ttsPath, verifyLine } from "@/lib/story/voiced";
 import type { ParentSettings } from "@/lib/types";
 
 const valid: ParentSettings = {
@@ -157,6 +157,17 @@ describe("Sarvam voice pace", () => {
     expect(parsePace("0.75")).toBe(0.75);
     expect(parsePace("1")).toBe(1);
     for (const bad of [null, "", "0.1", "3", "1e0", "0.755", " 0.75", "-1"]) expect(parsePace(bad)).toBeNull();
+  });
+
+  it("paced and unpaced signatures cannot collide", () => {
+    const exp = Date.now() + 60_000;
+    // Under a naive "exp.lang.p<pace>.text" form, unpaced "p0.75.X" would equal paced "X".
+    expect(signedString("p0.75.X", "en", exp)).not.toBe(signedString("X", "en", exp, 0.75));
+    expect(signedString("X", "en", exp)).toBe(`${exp}.en.X`); // old URLs keep their form
+    const pacedSig = signLine("X", "en", exp, 0.75);
+    expect(verifyLine("p0.75.X", "en", pacedSig, String(exp))).toBe(false);
+    expect(verifyLine("X", "en", signLine("p0.75.X", "en", exp), String(exp), "0.75")).toBe(false);
+    expect(verifyLine("X", "en", pacedSig, String(exp), "0.75")).toBe(true);
   });
 
   it("a ttsPath with a pace verifies only with that pace; one without keeps the old form", () => {
