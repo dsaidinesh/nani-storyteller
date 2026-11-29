@@ -408,4 +408,26 @@ describe("parent settings via POST /api/session", () => {
     expect((await start(big)).status).toBe(413);
     expect((await start("{}", { "content-length": "999999" })).status).toBe(413);
   });
+
+  it("a streamed body over the cap with no Content-Length gets 413 and the stream is cancelled", async () => {
+    let pulled = 0;
+    let cancelled = false;
+    const chunk = new TextEncoder().encode("x".repeat(1024));
+    const body = new ReadableStream<Uint8Array>({
+      pull(c) {
+        pulled++;
+        if (pulled > 1000) c.close(); // never reached: the reader stops at the cap
+        else c.enqueue(chunk);
+      },
+      cancel() {
+        cancelled = true;
+      },
+    });
+    const req = new Request(`${base}/api/session`, { method: "POST", body, duplex: "half" } as RequestInit);
+    expect(req.headers.get("content-length")).toBeNull();
+    const res = await sessionPOST(req);
+    expect(res.status).toBe(413);
+    expect(cancelled).toBe(true);
+    expect(pulled).toBeLessThan(20);
+  });
 });
