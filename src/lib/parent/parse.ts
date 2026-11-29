@@ -122,10 +122,13 @@ const NUMBER_WORDS: Record<string, number> = {
 };
 
 const MINUTE_WORDS = set("minute", "minutes", "min", "mins", "minat", "minit", "minut", "minto", "mint", "मिनट", "मिनिट");
-const AGE_WORDS = set(
-  "saal", "sal", "saala", "saalki", "years", "year", "yrs", "yr", "old", "age", "aged", "umar", "umr", "baras", "turning",
+/** Age words that follow the number: "nine years", "nau saal". */
+const AGE_AFTER = set("saal", "sal", "saala", "saalki", "years", "year", "yrs", "yr", "old", "baras", "साल", "वर्ष", "बरस");
+/** Age cues before the number: "she is nine", "umar nau". */
+const AGE_BEFORE = set(
+  "is", "age", "aged", "umar", "umr", "turning", "turned",
   "he", "she", "son", "daughter", "kid", "child", "boy", "girl", "beta", "beti", "ladka", "ladki", "bachcha", "bacchi",
-  "साल", "वर्ष", "बरस", "उम्र", "बेटा", "बेटी", "लड़का", "लड़की", "लडका", "लडकी",
+  "उम्र", "बेटा", "बेटी", "लडका", "लडकी",
 );
 
 function numberOf(tok: string): number | null {
@@ -133,6 +136,24 @@ function numberOf(tok: string): number | null {
   const m = /^(\d{1,2})(?:yrs?|y|min|mins|m)$/.exec(tok);
   if (m) return Number(m[1]);
   return NUMBER_WORDS[tok] ?? null;
+}
+
+/** A word from `words` within 2 tokens after i, with no other number in between. */
+function boundAfter(c: string[], i: number, words: Set<string>): boolean {
+  for (let j = i + 1; j <= i + 2 && j < c.length; j++) {
+    if (words.has(c[j])) return true;
+    if (numberOf(c[j]) !== null) return false;
+  }
+  return false;
+}
+
+/** A word from `words` within 3 tokens before i, with no other number in between. */
+function boundBefore(c: string[], i: number, words: Set<string>): boolean {
+  for (let j = i - 1; j >= Math.max(0, i - 3); j--) {
+    if (numberOf(c[j]) !== null) return false;
+    if (words.has(c[j])) return true;
+  }
+  return false;
 }
 
 function snapLength(n: number): 5 | 10 | 15 {
@@ -156,13 +177,17 @@ function parseNumbers(cls: string[][], hint?: ParseHint): Pick<ParsedSetup, "age
     c.forEach((tok, i) => {
       const n = numberOf(tok);
       if (n === null) return;
-      const unit = /min/.test(tok) && /^\d/.test(tok);
-      const after = c.slice(i + 1, i + 3);
-      const near = c.slice(Math.max(0, i - 3), i + 3);
-      const isLength = unit || after.some((t) => MINUTE_WORDS.has(t));
-      const isAge = !isLength && ((/y/.test(tok) && /^\d/.test(tok)) || near.some((t) => AGE_WORDS.has(t)));
-      if (isLength) length ??= snapLength(n);
-      else if (isAge) age ??= n;
+      // Dictated speech has no commas ("he's nine ten minutes"), so a cue only
+      // binds to the nearest number: never across another number.
+      const digits = /^\d/.test(tok);
+      const unitAge = digits && /y/.test(tok);
+      const unitMin = digits && /m/.test(tok);
+      const ageAfter = AGE_AFTER.has(c[i + 1] ?? "");
+      const minuteAfter = boundAfter(c, i, MINUTE_WORDS);
+      const ageBefore = boundBefore(c, i, AGE_BEFORE);
+      if (unitAge || ageAfter) age ??= n;
+      else if (unitMin || minuteAfter) length ??= snapLength(n);
+      else if (ageBefore) age ??= n;
       else if (hint === "length" && (n === 5 || n === 10 || n === 15)) length ??= n;
       else if (hint === "age") age ??= n;
       else if (n === 5 || n === 15) length ??= n;

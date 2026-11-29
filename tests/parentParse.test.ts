@@ -125,6 +125,42 @@ describe("parseSetupAnswer: several answers at once", () => {
       lengthMin: 10,
     });
   });
+  // The built-in mic returns speech with no punctuation.
+  it("unpunctuated: Hindi mostly English also fine he's nine ten minutes", () => {
+    expect(parseSetupAnswer("Hindi mostly English also fine he's nine ten minutes")).toEqual({
+      mainLang: "hi",
+      alsoFine: ["en"],
+      age: 9,
+      ageBand: "8-9",
+      lengthMin: 10,
+    });
+  });
+  it("unpunctuated: she is eight five minutes", () => {
+    expect(parseSetupAnswer("she is eight five minutes")).toEqual({ age: 8, ageBand: "8-9", lengthMin: 5 });
+  });
+  it("unpunctuated: nau saal das minute", () => {
+    expect(parseSetupAnswer("nau saal das minute")).toEqual({ age: 9, ageBand: "8-9", lengthMin: 10 });
+  });
+  it("unpunctuated Hindi: languages, age and length", () => {
+    expect(parseSetupAnswer("hindi zyada english bhi chalega beti gyarah saal ki hai pandrah minute")).toEqual({
+      mainLang: "hi",
+      alsoFine: ["en"],
+      age: 11,
+      ageBand: "10-12",
+      lengthMin: 15,
+    });
+    expect(parseSetupAnswer("हिंदी ज़्यादा अंग्रेज़ी भी चलेगी नौ साल दस मिनट")).toEqual({
+      mainLang: "hi",
+      alsoFine: ["en"],
+      age: 9,
+      ageBand: "8-9",
+      lengthMin: 10,
+    });
+  });
+  it("a minute word binds only to the number right before it", () => {
+    expect(parseSetupAnswer("he is ten fifteen minutes")).toEqual({ age: 10, ageBand: "10-12", lengthMin: 15 });
+    expect(parseSetupAnswer("twelve years old ten minutes")).toEqual({ age: 12, ageBand: "10-12", lengthMin: 10 });
+  });
   it("romanised Hindi sentence with age, priority and length", () => {
     expect(parseSetupAnswer("Hindi mein, das saal ki hai, neend aur sanskar, pandrah minute")).toEqual({
       mainLang: "hi",
