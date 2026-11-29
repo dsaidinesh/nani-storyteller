@@ -78,17 +78,35 @@ describe("GET /api/tts-sample", () => {
     expect([...new Uint8Array(await res.arrayBuffer())]).toEqual([9, 9]);
   });
 
-  it("502 when Sarvam fails both ways, and the failure is not cached", async () => {
-    vi.stubEnv("SARVAM_API_KEY", "k");
-    vi.mocked(ttsStream).mockRejectedValue(new Error("down"));
-    vi.mocked(ttsWav).mockRejectedValue(new Error("down"));
-    const GET = await route();
-    const res = await GET(req("?lang=en"));
-    expect(res.status).toBe(502);
-    await new Promise((r) => setTimeout(r, 0));
-    vi.mocked(ttsStream).mockImplementation(async () => stream([4]));
-    const again = await GET(req("?lang=en"));
-    expect(again.status).toBe(200);
-    expect(ttsStream).toHaveBeenCalledTimes(2);
+  it("502 when Sarvam fails both ways; the failure is kept ~60 s per language, then retried", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.stubEnv("SARVAM_API_KEY", "k");
+      vi.mocked(ttsStream).mockRejectedValue(new Error("429"));
+      vi.mocked(ttsWav).mockRejectedValue(new Error("429"));
+      const GET = await route();
+      expect((await GET(req("?lang=en"))).status).toBe(502);
+      expect(ttsStream).toHaveBeenCalledTimes(1);
+
+      // Within the minute: no new call to Sarvam, still 502.
+      vi.mocked(ttsStream).mockImplementation(async () => stream([4]));
+      vi.advanceTimersByTime(59_000);
+      expect((await GET(req("?lang=en"))).status).toBe(502);
+      expect(ttsStream).toHaveBeenCalledTimes(1);
+      // The other language has its own entry.
+      expect((await GET(req("?lang=hi"))).status).toBe(200);
+      expect(ttsStream).toHaveBeenCalledTimes(2);
+
+      // After it: tried again, and the success is kept.
+      vi.advanceTimersByTime(1_000);
+      const again = await GET(req("?lang=en"));
+      expect(again.status).toBe(200);
+      expect(ttsStream).toHaveBeenCalledTimes(3);
+      vi.advanceTimersByTime(10 * 60_000);
+      expect((await GET(req("?lang=en"))).status).toBe(200);
+      expect(ttsStream).toHaveBeenCalledTimes(3);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
