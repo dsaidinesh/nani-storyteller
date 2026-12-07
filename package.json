@@ -2,6 +2,7 @@
   "name": "kids-voice",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "next dev",
     "prebuild": "node scripts/copy-vad-assets.mjs",
@@ -10,17 +11,29 @@
     "lint": "eslint",
     "test": "vitest run",
     "postinstall": "node scripts/copy-vad-assets.mjs",
-    "sarvam:hello": "node --env-file-if-exists=.env scripts/sarvam-hello.mts"
+    "sarvam:hello": "node --env-file-if-exists=.env scripts/sarvam-hello.mts",
+    "agent:dev": "tsx agent/main.ts dev",
+    "agent:start": "tsx agent/main.ts start",
+    "agent:download": "tsx agent/main.ts download-files",
+    "eval": "vitest run --config vitest.eval.config.ts"
   },
   "dependencies": {
     "@astryxdesign/core": "^0.7.17",
     "@astryxdesign/theme-butter": "^0.7.17",
+    "@livekit/agents": "^1.11.1",
+    "@livekit/agents-plugin-openai": "^1.11.1",
+    "@livekit/agents-plugin-sarvam": "^1.11.1",
+    "@livekit/agents-plugin-silero": "^1.11.1",
+    "@livekit/components-react": "^2.9.26",
     "@ricky0123/vad-web": "^0.0.31",
     "@stylexjs/stylex": "^0.19.2",
+    "livekit-client": "^2.26.2",
+    "livekit-server-sdk": "^2.20.1",
     "next": "16.4.6",
     "react": "19.3.0",
     "react-dom": "19.3.0",
-    "sarvamai": "^1.1.23"
+    "sarvamai": "^1.1.23",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
@@ -30,6 +43,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "tailwindcss": "4.3.3",
+    "tsx": "^4.23.15",
     "typescript": "^5",
     "vitest": "^5.1.2"
   }

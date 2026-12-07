@@ -1,0 +1,119 @@
+/** Nani's tools: thin wrappers over StoryState that also tell the page what to show. */
+import { llm } from "@livekit/agents";
+import { z } from "zod";
+import type { EndReason, UiMsg } from "@/lib/live/protocol";
+import type { StoryState } from "./state";
+
+const SKILL = z.enum(["recall", "prediction", "feelings", "reasoning", "new-words"]);
+
+/** Why a state call failed, said so Nani can recover. */
+const HINT: Record<string, string> = {
+  not_offered: "That story can't be told: use an id from list_stories (call it again if needed).",
+  story_in_progress: "A story is already being told: carry on with next_part.",
+  no_story: "No story has started yet: call start_story first.",
+  story_finished: "The story is over: say its moral, then offer another story or say good night.",
+};
+
+function guard<T>(f: () => T): T {
+  try {
+    return f();
+  } catch (e) {
+    const code = e instanceof Error ? e.message : "";
+    throw new llm.ToolError(HINT[code] ?? "That didn't work; carry on with the story.");
+  }
+}
+
+export function makeTools(state: StoryState, ui: (m: UiMsg) => void, end: (reason: EndReason) => Promise<void>) {
+  let ended = false;
+  const timeNote = () =>
+    state.pastHardStop() ? { timeUp: true, say: "Time is up: say a short good night and call end_session." } : {};
+
+  return {
+    set_child_name: llm.tool({
+      description: "Remember the child's name once they tell you.",
+      parameters: z.object({ name: z.string().describe("The child's first name, as they said it") }),
+      execute: async ({ name }) => {
+        state.setChildName(name);
+        return { ok: true };
+      },
+    }),
+
+    list_stories: llm.tool({
+      description:
+        "Get stories you may tell this child (and show them as cards). Pass the child's request if they asked for a kind of story.",
+      parameters: z.object({
+        request: z.string().optional().describe("What the child asked for, e.g. 'a funny one' or 'a lion story'"),
+      }),
+      execute: async ({ request }) => {
+        const cards = state.offer(request ?? undefined);
+        ui({ type: "stories", cards });
+        return { stories: cards.map(({ id, title, summary }) => ({ id, title, summary })), ...timeNote() };
+      },
+    }),
+
+    start_story: llm.tool({
+      description: "Start telling a story the child picked. Returns its first part.",
+      parameters: z.object({ id: z.string().describe("The story id from list_stories") }),
+      execute: async ({ id }) => {
+        const part = guard(() => state.start(id));
+        ui({ type: "stories", cards: [] });
+        return { ...part, ...timeNote() };
+      },
+    }),
+
+    next_part: llm.tool({
+      description: "Get the next part of the story (call when the child is ready to go on).",
+      execute: async () => {
+        const out = guard(() => state.next());
+        ui({ type: "choices", options: [] });
+        return { ...out, ...timeNote() };
+      },
+    }),
+
+    show_choices: llm.tool({
+      description: "Show 2-3 tappable answers for the question you are asking now.",
+      parameters: z.object({
+        options: z
+          .array(z.object({ emoji: z.string(), label: z.string().describe("One or two words") }))
+          .min(2)
+          .max(3),
+      }),
+      execute: async ({ options }) => {
+        ui({ type: "choices", options: options.map((o) => ({ emoji: o.emoji.slice(0, 8), label: o.label.slice(0, 40) })) });
+        return { ok: true };
+      },
+    }),
+
+    note_answer: llm.tool({
+      description: "Record how the child answered the question you asked (for the parent's progress view).",
+      parameters: z.object({
+        skill: SKILL,
+        level: z.enum(["easy", "medium", "hard"]),
+        question: z.string(),
+        answer: z.string(),
+        result: z.enum(["got-it", "with-hint", "not-yet"]),
+        expected: z.string().optional().describe("Only for the story's quiz question: its answer"),
+      }),
+      execute: async (r) => {
+        const tally = state.note({ ...r, expected: r.expected ?? undefined });
+        ui({ type: "record", record: state.records.at(-1)! });
+        ui({ type: "choices", options: [] });
+        return { tally, ...timeNote() };
+      },
+    }),
+
+    end_session: llm.tool({
+      description: "End the session after you have said good night.",
+      parameters: z.object({ reason: z.enum(["goodnight", "timeout", "silence"]) }),
+      execute: async ({ reason }) => {
+        if (!ended) {
+          ended = true;
+          await end(reason);
+        }
+        return { ok: true };
+      },
+    }),
+  };
+}
+
+export type NaniTools = ReturnType<typeof makeTools>;

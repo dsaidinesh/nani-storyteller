@@ -1,0 +1,103 @@
+import { describe, it, expect, vi } from "vitest";
+import { llm } from "@livekit/agents";
+import { loadLibrary } from "@/lib/library";
+import { StoryState } from "../agent/state";
+import { makeTools } from "../agent/tools";
+import { sessionConfig } from "../agent/config";
+import type { UiMsg } from "@/lib/live/protocol";
+import type { ParentSettings } from "@/lib/types";
+
+const lib = loadLibrary();
+const settings = (over: Partial<ParentSettings> = {}): ParentSettings => ({
+  mainLang: "en",
+  alsoFine: [],
+  age: 8,
+  ageBand: "8-9",
+  priorities: ["values"],
+  lengthMin: 10,
+  ...over,
+});
+
+function setup(over: Partial<ParentSettings> = {}) {
+  const state = new StoryState(lib, settings(over));
+  const ui: UiMsg[] = [];
+  const end = vi.fn().mockResolvedValue(undefined);
+  const tools = makeTools(state, (m) => ui.push(m), end);
+  // A tool's execute as the agent calls it (the run context is unused by Nani's tools).
+  const call = (name: keyof typeof tools, args: Record<string, unknown> = {}) =>
+    (tools[name] as unknown as { execute: (a: unknown, o: unknown) => Promise<unknown> }).execute(args, {
+      ctx: {},
+      toolCallId: "t",
+      abortSignal: new AbortController().signal,
+    });
+  return { state, ui, end, call };
+}
+
+describe("sessionConfig", () => {
+  it("Telugu: te-IN codemix STT, Telugu voice, VAD endpointing (no turn detector)", () => {
+    const c = sessionConfig(settings({ mainLang: "te" }));
+    expect(c.stt).toMatchObject({ languageCode: "te-IN", mode: "codemix" });
+    expect(c.tts).toMatchObject({ targetLanguageCode: "te-IN", model: "bulbul:v3" });
+    expect(c.turnDetector).toBe(false);
+    expect(c.endpointing.minDelay).toBeGreaterThanOrEqual(700);
+  });
+
+  it("Hindi: codemix and the turn detector; English: transcribe", () => {
+    const hi = sessionConfig(settings({ mainLang: "hi" }));
+    expect(hi.stt).toMatchObject({ languageCode: "hi-IN", mode: "codemix" });
+    expect(hi.turnDetector).toBe(true);
+    expect(sessionConfig(settings()).stt).toMatchObject({ languageCode: "en-IN", mode: "transcribe" });
+  });
+
+  it("Calm slows Nani down", () => {
+    expect(sessionConfig(settings({ priorities: ["calm"] })).tts.pace).toBe(0.75);
+    expect(sessionConfig(settings()).tts.pace).toBe(0.85);
+  });
+});
+
+describe("makeTools", () => {
+  it("list_stories shows the cards once and returns them", async () => {
+    const { ui, call } = setup();
+    const out = (await call("list_stories", { request: "a funny one" })) as { stories: unknown[] };
+    expect(out.stories.length).toBeGreaterThan(0);
+    expect(ui.filter((m) => m.type === "stories")).toHaveLength(1);
+  });
+
+  it("start_story on an ineligible story is a tool error Nani can recover from", async () => {
+    const { call } = setup({ age: 5 });
+    await expect(call("start_story", { id: "loyal_mongoose" })).rejects.toBeInstanceOf(llm.ToolError);
+  });
+
+  it("start_story clears the cards; next_part walks to the end", async () => {
+    const { ui, call } = setup();
+    await call("start_story", { id: "thirsty_crow" });
+    expect(ui.at(-1)).toEqual({ type: "stories", cards: [] });
+    let r = (await call("next_part")) as { done?: boolean };
+    while (!r.done) r = (await call("next_part")) as { done?: boolean };
+    await expect(call("next_part")).rejects.toBeInstanceOf(llm.ToolError);
+  });
+
+  it("note_answer records and tells the page", async () => {
+    const { state, ui, call } = setup();
+    await call("start_story", { id: "thirsty_crow" });
+    await call("note_answer", { skill: "recall", level: "easy", question: "q", answer: "a", result: "got-it" });
+    expect(state.records).toHaveLength(1);
+    expect(ui.some((m) => m.type === "record")).toBe(true);
+  });
+
+  it("show_choices sends chips; set_child_name keeps the name", async () => {
+    const { state, ui, call } = setup();
+    await call("show_choices", { options: [{ emoji: "💧", label: "Water" }, { emoji: "🫙", label: "Nothing" }] });
+    expect(ui.at(-1)).toMatchObject({ type: "choices", options: [{ label: "Water" }, { label: "Nothing" }] });
+    await call("set_child_name", { name: "Aarav" });
+    expect(state.childName).toBe("Aarav");
+  });
+
+  it("end_session ends once, even if called twice", async () => {
+    const { end, call } = setup();
+    await call("end_session", { reason: "goodnight" });
+    await call("end_session", { reason: "goodnight" });
+    expect(end).toHaveBeenCalledTimes(1);
+    expect(end).toHaveBeenCalledWith("goodnight");
+  });
+});

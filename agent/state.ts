@@ -7,7 +7,8 @@ import type { ParentSettings, ProgressRecord, SafetyFlag, Skill, SkillTally, Sto
 
 export type { ProgressRecord, SafetyFlag, Skill, SkillTally } from "@/lib/types";
 
-export type StoryCard = { id: string; title: string; emoji: string; summary: string; minutes: number };
+export type { StoryCard } from "@/lib/live/protocol";
+import type { StoryCard } from "@/lib/live/protocol";
 
 export type PartOut = {
   storyId: string;
