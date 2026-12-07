@@ -14,9 +14,14 @@ import { StoryCards } from "@/components/StoryCards";
 import { NaniAvatar, type NaniMood } from "@/components/NaniAvatar";
 import { ParentFlow } from "@/components/parent/ParentFlow";
 import { useNaniLive } from "@/lib/client/useNaniLive";
-import { clearParentState, loadParentState, saveParentState, type ParentState } from "@/lib/parent/storage";
+import {
+  clearParentState,
+  completeSettings,
+  loadParentState,
+  saveParentState,
+  type ParentState,
+} from "@/lib/parent/storage";
 import { t } from "@/lib/parent/strings";
-import { parseSettings } from "@/lib/story/settings";
 import type { ParentSettings } from "@/lib/types";
 
 /** Shown when Nani can't be reached (no LiveKit, network, or the line dropped). */
@@ -71,7 +76,7 @@ export default function Page() {
       <Theme theme={butterTheme} mode="dark">
         <div className="night min-h-dvh">
           <ChildScreen
-            settings={parseSettings(parent.settings)}
+            settings={parent.setupComplete ? completeSettings(parent.settings) : null}
             exitLabel={t(parent.uiLang, "holdLabel")}
             onExit={() => {
               setParent(loadParentState() ?? FRESH);

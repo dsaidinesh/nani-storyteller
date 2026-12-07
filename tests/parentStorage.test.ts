@@ -9,7 +9,6 @@ import {
   STORAGE_KEY,
   type ParentState,
 } from "@/lib/parent/storage";
-import { startSession } from "@/lib/client/api";
 import { ageAnswer, ageDraft, parseSetupAnswer } from "@/lib/parent/parse";
 import { parseSettings } from "@/lib/story/settings";
 import { STRINGS, t } from "@/lib/parent/strings";
@@ -95,19 +94,11 @@ describe("parent storage", () => {
     expect(completeSettings({ ...FULL, lengthMin: undefined })).toBeNull();
   });
 
-  it("sends settings with the session only once setup is complete", async () => {
-    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ ok: true }), { status: 200 }));
-    vi.stubGlobal("fetch", fetchMock);
-
+  it("a live session gets the settings only once setup is complete", () => {
     saveParentState({ v: 1, uiLang: "en", settings: FULL, setupComplete: false, lastScreen: 5 });
     expect(savedSettingsForSession()).toBeNull();
-    await startSession();
-    expect(fetchMock.mock.calls[0]).toEqual(["/api/session", { method: "POST" }]);
-
     saveParentState({ v: 1, uiLang: "en", settings: FULL, setupComplete: true, lastScreen: 5 });
-    await startSession();
-    const [, init] = fetchMock.mock.calls[1] as unknown as [string, RequestInit];
-    expect(JSON.parse(String(init.body))).toEqual({ settings: FULL });
+    expect(savedSettingsForSession()).toEqual(FULL);
   });
 });
 

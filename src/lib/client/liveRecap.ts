@@ -92,3 +92,15 @@ export function skillStatus(s: SkillSummary): string {
   const how = s.strong ? "Strong" : s.needsHelp ? "Needs a little help" : "Growing";
   return `${s.asked} ${s.asked === 1 ? "question" : "questions"} · ${how}`;
 }
+
+/** "45 sec", "~2 min" — rounded the way a parent would say it. */
+export function formatSpokenTime(seconds: number): string {
+  const s = Math.max(0, Math.round(seconds));
+  if (s < 60) return `${s} sec`;
+  return `~${Math.round(s / 60)} min`;
+}
+
+/** "3 of 4 right": the recap's line for the end-of-story quiz (Learning setting). */
+export function quizLine(quiz: { asked: number; correct: number }): string {
+  return `${quiz.correct} of ${quiz.asked} right`;
+}

@@ -8,11 +8,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Room, RoomEvent, Track, type RemoteParticipant, type RemoteTrack } from "livekit-client";
 import { applyUiMsg, clearLiveRecap, loadLiveRecap, saveLiveRecap } from "@/lib/client/liveRecap";
-import type { Voice } from "@/lib/client/naniState";
 import { parseMsg, TAP_TOPIC, UI_TOPIC, type Choice, type StoryCard, type TapMsg } from "@/lib/live/protocol";
 import type { ParentSettings, Recap } from "@/lib/types";
 
 export type LiveScreen = "welcome" | "talk" | "recap" | "resting";
+/** What Nani is doing, for her face and the hint line. */
+export type Voice = "idle" | "listening" | "thinking" | "speaking";
 
 /** LiveKit's own topic and attribute names for agent transcriptions and state. */
 const TRANSCRIPTION_TOPIC = "lk.transcription";

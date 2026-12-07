@@ -1,8 +1,8 @@
 /**
- * Parent settings (sent once with POST /api/session, sealed into the session token)
- * and what they change in the story. No settings = today's behaviour exactly.
+ * Parent settings: validated here, sent with the LiveKit token request (POST /api/livekit-token) and
+ * read by the agent from its job metadata.
  */
-import type { AgeBand, Lang, ParentSettings, Priority, Session, StoryLang } from "@/lib/types";
+import type { AgeBand, ParentSettings, Priority, StoryLang } from "@/lib/types";
 
 const STORY_LANGS: readonly StoryLang[] = ["en", "hi", "te"];
 const PRIORITIES: readonly Priority[] = ["calm", "values", "learning"];
@@ -27,7 +27,7 @@ function distinct<T>(list: readonly T[], v: unknown, min: number, max: number): 
 }
 
 /**
- * The settings in `x` if every field is valid, else null (the caller then behaves as today).
+ * The settings in `x` if every field is valid, else null.
  * Unknown extra keys are dropped; the age may be outside 8-12 ("Continue anyway") but must be a
  * whole number a child could be.
  */
@@ -54,64 +54,7 @@ export function bandFor(age: number): AgeBand | null {
   return null;
 }
 
-/** Languages Nani may speak: the main one plus the also-fine ones. */
-export function allowedLangs(settings: ParentSettings): StoryLang[] {
-  return STORY_LANGS.filter((l) => l === settings.mainLang || settings.alsoFine.includes(l));
-}
-
-const has = (s: Session, p: Priority) => !!s.settings?.priorities.includes(p);
-
-/** Sarvam pace for Calm sleep; otherwise the NANI_TTS_PACE default applies. */
-export const CALM_TTS_PACE = 0.75;
-/** The default Sarvam pace (NANI_TTS_PACE unset). */
-export const DEFAULT_TTS_PACE = 0.85;
-
-/** The pace to sign into this session's TTS URLs, or undefined for the server default. */
-export function ttsPace(s: Session): number | undefined {
-  return has(s, "calm") ? CALM_TTS_PACE : undefined;
-}
-
-/** Conversation turns allowed at one pause: 1 for Calm sleep, else 2 (today's default). */
-export function maxTalks(s: Session): number {
-  return has(s, "calm") ? 1 : 2;
-}
-
-/** Learning and curiosity: an end-of-story quiz. */
-export const quizOn = (s: Session) => has(s, "learning");
-/** Values: stories with the strongest moral first, and the moral said clearly at the end. */
-export const valuesOn = (s: Session) => has(s, "values");
-/** Calm sleep: a softer closing. */
-export const calmOn = (s: Session) => has(s, "calm");
-
-/** Characters per second Nani speaks at the default pace (estimate for the time budget). */
-const CHARS_PER_SECOND: Record<StoryLang, number> = { en: 14, hi: 11, te: 11 };
-
-/** Estimated milliseconds Nani takes to say `line` in `lang` at `pace`. */
-export function speakMs(line: string, lang: Lang, pace = DEFAULT_TTS_PACE): number {
-  const rate = CHARS_PER_SECOND[lang === "en" ? "en" : "hi"];
-  return Math.round((line.length / rate) * 1000 * (DEFAULT_TTS_PACE / pace));
-}
-
-/**
- * Time a child turn adds to the estimate: listening for the answer, thinking, speaking and the
- * round trip (or the child's recorded speech, if longer).
- */
-export const TURN_GAP_MS = 12_000;
-
-export function turnMs(durationMs = 0): number {
-  return Math.max(TURN_GAP_MS, durationMs);
-}
-
-/** Nani offers another story only when at least this much of the budget is left. */
-export const OFFER_MARGIN_MS = 2 * 60 * 1000;
-
-/** True when the session's story-length budget (plus `extraMs` still to come) leaves room for one more story. */
-export function budgetLeft(s: Session, extraMs = 0): boolean {
-  if (!s.settings) return false;
-  return (s.elapsedMs ?? 0) + extraMs < s.settings.lengthMin * 60 * 1000 - OFFER_MARGIN_MS;
-}
-
-/** One line in every Gemini prompt on how simply to speak. */
+/** One line in Nani's instructions on how simply to speak. */
 export const AGE_RULE: Record<AgeBand, string> = {
   "8-9": "The child is 8 or 9: use very simple words and short sentences.",
   "10-12": "The child is 10 to 12: you may use a little richer vocabulary, but keep sentences short.",

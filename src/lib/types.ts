@@ -1,148 +1,14 @@
 // Shared contracts for the Nani app. Every module codes against these.
 
-/** The language Nani speaks this turn; mirrors the child. "mix" = Hinglish. */
+/** A voice language for the parent's narrator sample. "mix" = Hinglish (spoken with the Hindi voice). */
 export type Lang = "en" | "hi" | "mix";
 
-/** Text kept in both languages. "mix" turns use the Hindi text. */
+/** Text kept in English and Hindi (safety lines). */
 export type Localized = { en: string; hi: string };
 
-// ---- Stories (hand-written JSON in src/lib/stories/*.json, see TEMPLATE.json)
-export type PauseKind = "predict" | "recall" | "feeling" | "open";
-
-export type PauseChoice = { id: string; icon: string; label: Localized };
-
-export type Pause = {
-  kind: PauseKind;
-  question: Localized;
-  /** recall only: keywords (English, romanized Hindi, Devanagari) of a right answer. */
-  expect?: string[];
-  /** Optional tap answers for children without a mic. */
-  choices?: PauseChoice[];
-};
-
-export type Segment = {
-  id: string;
-  text: Localized; // 2-4 short sentences
-  pause?: Pause; // a pause ends a spoken chunk
-};
-
-export type Story = {
-  id: string;
-  title: Localized;
-  icon: string;
-  keywords: string[]; // for voice-picking the story
-  targetWords: string[]; // exactly 5
-  moral: Localized;
-  /** Values setting: stories are listed by this rank, 1 = the strongest, clearest moral (unranked last). */
-  moralRank?: number;
-  segments: Segment[];
-  /**
-   * Extra end-of-story quiz questions (Learning setting). The quiz asks the story's recall
-   * pauses first, then these, 2 questions in all.
-   */
-  quiz?: QuizQuestion[];
-};
-
-/** A recall question for the end-of-story quiz: `expect` as on a recall pause. */
-export type QuizQuestion = { question: Localized; expect: string[] };
-
-// ---- Session (never stored server-side: sealed into an encrypted token the client holds)
-/**
- * quiz = end-of-story recall questions (Learning setting); offer = "Shall I tell you one more story?"
- * (time budget left). Both only happen with parent settings.
- */
-export type Phase = "name" | "pickStory" | "story" | "quiz" | "offer" | "done" | "disclosure-ended";
-
-export type Session = {
-  id: string;
-  phase: Phase;
-  storyId?: string;
-  /** The next segment to tell. While in "story", segments[segmentIndex - 1] holds the open pause. */
-  segmentIndex: number;
-  lang: Lang;
-  /** Silent turns at the current pause (1 = re-asked, 2 = story moved on). */
-  pauseSilences: number;
-  /** Pauses the child answered with on-topic speech (or a picture tap). */
-  answered: number;
-  /** Pauses Nani has asked so far. */
-  pausesAsked: number;
-  /**
-   * Conversation turns (Nani answered the child's own question or chat) at the open pause;
-   * back to 0 when the story moves on. Optional so v2 tokens sealed before it still open.
-   */
-  talksAtPause?: number;
-  /** Turns where the child asked Nani a question or shared something of their own (recap). Optional, as above. */
-  childQuestions?: number;
-  childName?: string;
-  /** A few of the child's own answers during the story, for the recap. */
-  answers: string[];
-  history: { who: "nani" | "child"; text: string }[];
-  childTranscripts: string[];
-  spokenMs: number;
-  flags: { kind: "disclosure"; words: string }[];
-  createdAt: number;
-  // ---- Optional (added with parent setup; older v2 tokens still open)
-  /** Validated parent settings from POST /api/session; absent = today's behaviour. */
-  settings?: ParentSettings;
-  /** Story ids started this session, in order (the current one included). */
-  told?: string[];
-  /**
-   * Estimated bedtime time so far, for the story-length budget: Nani's lines (characters /
-   * speaking rate) plus a fixed gap per child turn (listening, thinking, speaking).
-   */
-  elapsedMs?: number;
-  /** End-of-story quiz totals across all stories. */
-  quiz?: { asked: number; correct: number };
-  /** The open quiz question (phase "quiz"): an index into the current story's quiz questions. */
-  quizIndex?: number;
-  /**
-   * Quiz questions of the current story that met silence before an answer. When every
-   * question did, the child is drifting off: a silence at the offer says good night at once.
-   */
-  quizQuiet?: number;
-};
-
-// ---- LLM
-/**
- * What the child's turn at a pause was:
- * answer = replied to Nani's pause question; question = asked their own question;
- * chat = shared something of their own / off-topic; continue = "go on", "no question", "next".
- */
-export type Intent = "answer" | "question" | "chat" | "continue";
-
-/** Gemini's narrator reply, already validated for this turn. */
-export type NarrationBody =
-  /** Nani converses: the story does not move. `talk` is null when Gemini's line failed validation. */
-  | { mode: "talk"; intent: Intent; talk: string | null }
-  /** Nani reacts and tells the next chunk. */
-  | { mode: "tell"; intent: Intent; reaction: string; understood: boolean; telling: string };
-
-export type Narration = NarrationBody & { source: "gemini" | "gemini-fallback" };
-
-// ---- API contract (server -> client)
-/** A tap answer the client shows (labels are English: the UI is English only). */
+// ---- What the page shows
+/** A tap answer the page shows. */
 export type Choice = { id: string; icon: string; label: string };
-
-/** Choice id that always moves the story on (for children who can't use the mic). */
-export const CONTINUE_CHOICE_ID = "continue";
-
-export type TurnResult = {
-  sessionId: string; // for logging/compatibility; the token is what the server reads
-  /** Encrypted session state; send it with the next /api/turn and /api/recap, replace it on every reply. */
-  sessionToken: string;
-  transcript: string;
-  naniLine: string;
-  ttsUrl: string | null; // null => client uses browser speechSynthesis
-  phase: Phase;
-  /** The language of naniLine; the client picks browser voice/recognition by it. */
-  lang: Lang;
-  /** The segment whose pause is open (story phase only). */
-  segmentId?: string;
-  /** Pause tap answers plus a "continue" option, in the story phase. */
-  choices: Choice[];
-  stories?: { id: string; icon: string; title: string }[];
-  sources: { stt: string; llm: string };
-};
 
 export type Recap = {
   childName?: string;
@@ -151,7 +17,7 @@ export type Recap = {
   /** Every story told this session, in order (English titles). */
   storyTitles?: string[];
   storyIcon?: string;
-  /** Pauses answered with on-topic speech, out of the pauses asked. */
+  /** Questions the child answered (got it or with a hint), out of those Nani asked. */
   questionsAnswered: number;
   questionsAsked: number;
   /** Turns where the child asked Nani their own question or shared something of their own. */
@@ -179,9 +45,10 @@ export type ServiceStatus = {
   stt: "live" | "key not set";
   llm: "live" | "key not set";
   tts: "live" | "key not set";
+  livekit: "live" | "key not set";
 };
 
-// ---- Parent setup (saved on the device only; sent with POST /api/session as { settings })
+// ---- Parent setup (saved on the device only; sent with POST /api/livekit-token as { settings })
 export type StoryLang = "en" | "hi" | "te";
 export type Priority = "calm" | "values" | "learning";
 export type AgeBand = "8-9" | "10-12";

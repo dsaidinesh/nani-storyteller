@@ -1,0 +1,12 @@
+# LiveKit Cloud agent config. `lk agent create` (run from the repo root, with `lk cloud auth` done)
+# fills in the subdomain and agent id, builds agent/Dockerfile and deploys it.
+# The worker registers as agent name "nani" (src/lib/live/protocol.ts); the token route dispatches it.
+
+[project]
+  subdomain = "your-project"
+
+[agent]
+  id = ""
+
+[build]
+  dockerfile = "agent/Dockerfile"

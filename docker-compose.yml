@@ -6,3 +6,11 @@ services:
     env_file:
       - path: .env
         required: false
+  # The voice agent: connects out to LIVEKIT_URL (no ports needed).
+  nani-agent:
+    build:
+      context: .
+      dockerfile: agent/Dockerfile
+    env_file:
+      - path: .env
+        required: false

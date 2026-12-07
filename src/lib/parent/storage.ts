@@ -94,7 +94,7 @@ export function clearParentState(): void {
   }
 }
 
-/** Settings to send with POST /api/session: only once setup is complete. */
+/** Settings to start a live session with (POST /api/livekit-token): only once setup is complete. */
 export function savedSettingsForSession(): ParentSettings | null {
   const s = loadParentState();
   return s?.setupComplete ? completeSettings(s.settings) : null;

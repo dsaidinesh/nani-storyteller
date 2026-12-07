@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { applyUiMsg, loadLiveRecap, saveLiveRecap, skillLabel, skillStatus, LIVE_RECAP_KEY } from "@/lib/client/liveRecap";
+import { applyUiMsg, formatSpokenTime, quizLine, loadLiveRecap, saveLiveRecap, skillLabel, skillStatus, LIVE_RECAP_KEY } from "@/lib/client/liveRecap";
 import type { ProgressRecord, Recap } from "@/lib/types";
 
 const rec = (result: ProgressRecord["result"]): ProgressRecord => ({
@@ -79,5 +79,17 @@ describe("skill lines for parents", () => {
     expect(skillStatus({ skill: "recall", asked: 3, strong: true, needsHelp: false })).toBe("3 questions · Strong");
     expect(skillStatus({ skill: "feelings", asked: 1, strong: false, needsHelp: true })).toBe("1 question · Needs a little help");
     expect(skillStatus({ skill: "reasoning", asked: 2, strong: false, needsHelp: false })).toBe("2 questions · Growing");
+  });
+});
+
+describe("recap lines", () => {
+  it("formatSpokenTime rounds like a parent would say it", () => {
+    expect(formatSpokenTime(45)).toBe("45 sec");
+    expect(formatSpokenTime(128)).toBe("~2 min");
+    expect(formatSpokenTime(-3)).toBe("0 sec");
+  });
+  it("quizLine", () => {
+    expect(quizLine({ asked: 4, correct: 3 })).toBe("3 of 4 right");
+    expect(quizLine({ asked: 2, correct: 0 })).toBe("0 of 2 right");
   });
 });

@@ -1,7 +1,6 @@
 FROM node:22-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
-COPY scripts/copy-vad-assets.mjs ./scripts/
 RUN npm ci
 
 FROM node:22-alpine AS build

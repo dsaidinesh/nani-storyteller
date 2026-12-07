@@ -1,15 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { englishWordsUsed } from "@/lib/story/english";
 
-import { listStories } from "@/lib/stories";
-
-describe("every target word is countable", () => {
-  for (const t of listStories())
-    it(t.id, () => {
-      const { targetHits } = englishWordsUsed([t.targetWords.join(" ")], t.targetWords);
-      expect(targetHits.sort()).toEqual([...new Set(t.targetWords.map((w) => w.toLowerCase()))].sort());
-    });
-});
 
 describe("englishWordsUsed", () => {
   it("counts common english words", () => {

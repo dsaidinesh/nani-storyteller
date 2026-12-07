@@ -3,9 +3,8 @@
 import { ClickableCard } from "@astryxdesign/core/ClickableCard";
 import { Text } from "@astryxdesign/core/Text";
 import { VStack } from "@astryxdesign/core/VStack";
-import type { TurnResult } from "@/lib/types";
-
-export type StoryOption = NonNullable<TurnResult["stories"]>[number];
+/** One story card: its id, emoji and title. */
+export type StoryOption = { id: string; icon: string; title: string };
 
 /** Picture cards for choosing a story (English titles). Tapping one answers for the child. */
 export function StoryCards({
