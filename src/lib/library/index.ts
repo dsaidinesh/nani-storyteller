@@ -78,6 +78,13 @@ export function loadLibrary(dir: string = LIBRARY_DIR): LibStory[] {
   return stories;
 }
 
+let cached: LibStory[] | undefined;
+/** The library from LIBRARY_DIR, loaded once per process. */
+export function getLib(): LibStory[] {
+  cached ??= loadLibrary();
+  return cached;
+}
+
 /** Stories this child may hear: old enough for it, and bedtime-friendly unless `allStories`. */
 export function eligible(lib: LibStory[], o: { age: number; allStories?: boolean }): LibStory[] {
   return lib.filter((s) => s.age_min <= o.age && (o.allStories || s.bedtime));

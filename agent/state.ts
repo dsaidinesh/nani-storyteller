@@ -50,6 +50,8 @@ export class StoryState {
   readonly records: ProgressRecord[] = [];
   readonly flags: SafetyFlag[] = [];
   readonly told: string[] = [];
+  /** Everything the child said this session (final transcripts and taps), for the recap. */
+  readonly childLines: string[] = [];
   private readonly pool: LibStory[];
   private readonly startedAt: number;
   private story?: LibStory;
@@ -124,6 +126,11 @@ export class StoryState {
     return this.partOut();
   }
 
+  /** The stories started this session, in order. */
+  storiesTold(): LibStory[] {
+    return this.told.map((id) => this.pool.find((s) => s.id === id)!);
+  }
+
   /** The story being told, if any (finished or not). */
   get current(): LibStory | undefined {
     return this.story;
@@ -137,6 +144,11 @@ export class StoryState {
       at: this.now() - this.startedAt,
     });
     return this.tally();
+  }
+
+  childSaid(text: string): void {
+    const t = text.trim();
+    if (t) this.childLines.push(t);
   }
 
   flag(words: string): void {

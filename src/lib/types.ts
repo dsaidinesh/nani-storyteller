@@ -166,7 +166,14 @@ export type Recap = {
   quiz?: { asked: number; correct: number };
   spokenSeconds: number;
   flags: { kind: "disclosure"; words: string }[];
+  /** Live sessions: every question Nani asked and how the child did. */
+  progress?: ProgressRecord[];
+  /** Live sessions: one line per skill Nani asked about. */
+  skills?: SkillSummary[];
 };
+
+/** How the child did on one skill this session. */
+export type SkillSummary = { skill: Skill; asked: number; strong: boolean; needsHelp: boolean };
 
 export type ServiceStatus = {
   stt: "live" | "key not set";
