@@ -77,3 +77,16 @@ describe("phraseRisk", () => {
     expect(phraseRisk("ఏదో ఒక మాట")).toBe(false);
   });
 });
+
+describe("Telugu: natural first-person forms (re-review R1)", () => {
+  it.each([
+    "చనిపోవాలనుకుంటున్నాను", // I want to die (no explicit "I", as children say it)
+    "చచ్చిపోవాలనుకుంటున్నా",
+    "టీచర్ కొట్టుతుంది", // teacher hits (colloquial)
+  ])("flags %s", (s) => expect(phraseRisk(s)).toBe(true));
+
+  it.each([
+    "నాన్న కొట్టుకి వెళ్ళాడు", // dad went to the shop
+    "ఆ నక్క చావాలనుకుంది", // the jackal wanted to die (story talk, third person)
+  ])("does not flag %s", (s) => expect(phraseRisk(s)).toBe(false));
+});

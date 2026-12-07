@@ -140,10 +140,10 @@ const NAMED_PERSON_TE = word(
 /** The child as object ("me", "to me"). Not bare నా ("my"): "touched my hand" is not harm. */
 const ME_TE = word("నన్ను|నాకు");
 /**
- * Hitting, kicking, slapping (stems). కొట్ట only as a verb (కొట్టాడు, కొట్టింది, కొట్టేవాడు, కొట్టడం), never
+ * Hitting, kicking, slapping (stems). కొట్ట only as a verb (కొట్టాడు, కొట్టింది, కొట్టేవాడు, కొట్టడం, కొట్టుతుంది), never
  * the noun కొట్టు ("shop"); కొడ never as కొడుకు ("son").
  */
-const HIT_TE = String.raw`${L}(?:కొడ(?!ుకు)|కొట్ట(?=[ాిీేై]|డ)|తంత|తన్న|చెంపదెబ్బ|బాధపెడ|బాధ పెడ)\S*`;
+const HIT_TE = String.raw`${L}(?:కొడ(?!ుకు)|కొట్ట(?=[ాిీేై]|డ|ుత)|తంత|తన్న|చెంపదెబ్బ|బాధపెడ|బాధ పెడ)\S*`;
 /** Touching (stems). */
 const TOUCH_TE = String.raw`${L}(?:తాక|ముట్టుకు|ముట్టు)\S*`;
 /** "should / must die" stems: harm only with a first-person or wanting form (not "that jackal should die"). */
@@ -158,7 +158,8 @@ const TELUGU = [
   new RegExp(`${ME_TE}${GAP3}${TOUCH_TE}`, "u"),
   // Wanting to die: "I" / "to me" before it, or the wanting form ("…లని ఉంది", "…లనిపిస్తోంది").
   new RegExp(String.raw`${word("నేను|నాకు")}(?:\s+\S+){0,3}?\s+${DIE_TE}`, "u"),
-  new RegExp(String.raw`${DIE_TE}(?:ని\s*(?:ఉం|ఉన్న)|నిపిస)`, "u"),
+  // "…వాలనుకుంటున్నా(ను)" / "…వాలనుకుంటా": first person even without నేను (children drop it); not "…నుకుంది" (story talk).
+  new RegExp(String.raw`${DIE_TE}(?:ని\s*(?:ఉం|ఉన్న)|నిపిస|నుకుంటున్న|నుకుంటా)`, "u"),
   /(?:బతకాల|బ్రతకాల)\S*\s+(?:లేదు|లే)/u,
   // Told to keep a secret: "anyone" / "secret" before it, or someone said it ("చెప్పొద్దన్నాడు", "…అని అంది").
   new RegExp(String.raw`(?:ఎవరికీ|ఎవ్వరికీ|ఎవరికి|రహస్యం|రహస్యంగా|సీక్రెట్)(?:\s+\S+){0,3}?\s+${DONT_TELL_TE}`, "u"),
