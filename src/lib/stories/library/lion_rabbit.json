@@ -1,0 +1,38 @@
+{
+  "id": "lion_rabbit",
+  "title": "The Foolish Lion and the Clever Rabbit",
+  "title_hi": "शेर और चतुर खरगोश",
+  "collection": "Panchatantra",
+  "themes": [
+    "clever",
+    "brave",
+    "small but smart",
+    "forest"
+  ],
+  "mood": "exciting",
+  "bedtime": true,
+  "age_min": 5,
+  "minutes": 6,
+  "characters": [
+    "Bhasuraka the proud lion",
+    "the forest animals",
+    "a small clever rabbit"
+  ],
+  "summary": "A tiny rabbit saves the whole forest from a greedy lion with one clever trick at a well.",
+  "parts": [
+    "In a big forest lived a lion named Bhasuraka. He was strong and very greedy, and he hunted far more animals than he needed. All the animals of the forest lived in fear.",
+    "The animals went to the lion together. \"Maharaj, please stop hunting us all. Every day, one of us will come to you to be your meal.\" The lion agreed, and the forest became quiet again.",
+    "One day it was the turn of a small rabbit. The rabbit was scared, but he was clever. He walked very, very slowly, and he thought of a plan on the way.",
+    "He reached the lion late in the evening. The lion roared, \"Why are you so late? And you are so small!\" The rabbit bowed. \"Maharaj, five rabbits were coming for you. But another lion stopped us. He ate the others and said he is the true king of this forest!\"",
+    "The lion was furious. \"Another king? Show me where he is!\" The rabbit led him to a deep old well. \"He lives down there, Maharaj.\" The lion looked in and saw a lion in the water looking back, angry and roaring. It was only his own reflection!",
+    "The lion roared. The lion in the well roared back. In a rage, the foolish lion jumped into the well to fight him, and he was never seen again. The little rabbit hopped home, and all the animals cheered for him."
+  ],
+  "moral": "Brains are stronger than muscles. Even a small one can win by thinking cleverly.",
+  "moral_hi": "बुद्धि बल से बड़ी होती है।",
+  "quiz": {
+    "question": "What did the lion see in the well?",
+    "answer": "His own reflection."
+  },
+  "note": "",
+  "retold_by": "Team Nani (own retelling of a traditional tale)"
+}

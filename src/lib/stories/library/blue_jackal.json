@@ -1,0 +1,38 @@
+{
+  "id": "blue_jackal",
+  "title": "The Blue Jackal",
+  "title_hi": "नीला सियार",
+  "collection": "Panchatantra",
+  "themes": [
+    "being yourself",
+    "funny",
+    "honesty",
+    "forest"
+  ],
+  "mood": "funny",
+  "bedtime": true,
+  "age_min": 5,
+  "minutes": 6,
+  "characters": [
+    "Chandarava the jackal",
+    "the forest animals",
+    "a pack of jackals"
+  ],
+  "summary": "A jackal falls into a tub of blue dye and pretends to be a king, until he forgets himself one night.",
+  "parts": [
+    "A hungry jackal named Chandarava wandered into a town looking for food. The town dogs saw him and chased him, barking loudly. To escape, he ran into a dyer's house and jumped into a big tub of blue dye.",
+    "When he climbed out and ran back to the forest, he was bright blue from his nose to his tail! The forest animals had never seen such a creature. Even the lions and tigers were afraid of him.",
+    "The clever jackal had an idea. \"Do not be afraid,\" he said in a big voice. \"The god of the forest has sent me to be your king!\" The animals bowed down, and they brought him the best food every day.",
+    "King Chandarava sent away all the other jackals, so nobody would know his secret. He lived like a king, with lions and tigers as his servants.",
+    "One night, under the full moon, a pack of jackals far away began to howl, \"Hoo-oo-oo!\" The blue jackal felt so happy hearing his own people that he forgot everything. He lifted his head and howled too, \"Hoo-oo-oo!\"",
+    "Now all the animals knew. \"He is only a jackal painted blue!\" They were very angry at being fooled, and they rushed at him, and that was the end of the blue jackal's kingdom."
+  ],
+  "moral": "You can pretend for a while, but the truth always comes out. Be proud of who you really are.",
+  "moral_hi": "सच्चाई छिपती नहीं।",
+  "quiz": {
+    "question": "How did the animals find out the truth?",
+    "answer": "The blue jackal howled like a jackal."
+  },
+  "note": "",
+  "retold_by": "Team Nani (own retelling of a traditional tale)"
+}

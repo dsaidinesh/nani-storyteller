@@ -1,0 +1,38 @@
+{
+  "id": "tittibha_sea",
+  "title": "The Little Birds and the Sea",
+  "title_hi": "टिटहरी और समुद्र",
+  "collection": "Panchatantra",
+  "themes": [
+    "courage",
+    "never give up",
+    "small but strong",
+    "sea"
+  ],
+  "mood": "exciting",
+  "bedtime": true,
+  "age_min": 5,
+  "minutes": 5,
+  "characters": [
+    "a pair of tittibha birds",
+    "the proud sea",
+    "the birds of the world",
+    "Garuda, king of birds"
+  ],
+  "summary": "The proud sea takes a tiny bird's eggs, and the little bird refuses to give up until she gets them back.",
+  "parts": [
+    "A pair of small tittibha birds lived on the seashore. When it was time to lay eggs, the husband said, \"Let's find a safe place away from the waves.\" The wife said, \"Don't worry. The sea will not dare to harm us.\"",
+    "The proud sea heard this and laughed. \"Let me see how strong this little bird is!\" So when the eggs were laid, a big wave came up and swept them all away into the deep water.",
+    "The wife bird cried, but then she got angry. \"I will dry up the whole sea, drop by drop, until I get my eggs back!\" She began to scoop water with her tiny beak and throw it on the sand.",
+    "Other birds saw her and laughed. But slowly, they began to help her. More and more birds came. Finally, all the birds went to Garuda, the mighty king of birds, and asked for his help.",
+    "Garuda went to Lord Vishnu, who rides on him. Lord Vishnu said to the sea, \"Give back the little bird's eggs at once!\" The sea was frightened. A gentle wave came and placed every egg back on the shore, safe and whole."
+  ],
+  "moral": "Never give up, however small you are. With courage and friends, you can stand up to the mighty.",
+  "moral_hi": "हिम्मत मत हारो।",
+  "quiz": {
+    "question": "Who finally made the sea give back the eggs?",
+    "answer": "Lord Vishnu, after Garuda asked him."
+  },
+  "note": "",
+  "retold_by": "Team Nani (own retelling of a traditional tale)"
+}

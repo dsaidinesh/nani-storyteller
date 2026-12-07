@@ -1,0 +1,38 @@
+{
+  "id": "four_learned_fools",
+  "title": "The Four Learned Fools",
+  "title_hi": "चार मूर्ख विद्वान",
+  "collection": "Panchatantra",
+  "themes": [
+    "funny",
+    "common sense",
+    "books and real life"
+  ],
+  "mood": "funny",
+  "bedtime": true,
+  "age_min": 7,
+  "minutes": 6,
+  "characters": [
+    "four young scholars who have read every book",
+    "a donkey",
+    "a camel",
+    "a village family"
+  ],
+  "summary": "Four scholars follow the words of their books exactly, with very silly results.",
+  "parts": [
+    "Four young men studied for twelve whole years and learned every book by heart. But they had no common sense at all. One day they set off home together.",
+    "On the way, they reached a crossroads and could not decide which road to take. One of them remembered a line from a book: \"The right road is the one the crowd takes.\" Just then a crowd passed by, so they followed it. It was going to a cremation ground!",
+    "There they saw a donkey standing quietly. Another scholar remembered, \"A true friend is one who stands by you at the cremation ground.\" So they hugged the donkey and called him their dear friend.",
+    "Then a camel came running fast. \"Dharma moves fast!\" said the third scholar, remembering another line. \"So this camel must be dharma itself, our friend's brother!\" They tied the camel to the donkey. The donkey's owner came running and chased them away with a stick.",
+    "At last a kind family in a village invited them for dinner. One was served long thin noodles. \"A book says, 'Long threads bring trouble,'\" he said, and he refused to eat. Another got puffed puris. \"Things that swell too much do not last long,\" he said, and he refused too. The third got vadas with holes. \"Holes bring bad luck,\" he said, and he left them.",
+    "So the four learned scholars went home hungry, with their heads full of books and their stomachs empty. The villagers laughed and laughed."
+  ],
+  "moral": "Book learning is useful, but you also need common sense to use it.",
+  "moral_hi": "पढ़ाई के साथ समझदारी भी चाहिए।",
+  "quiz": {
+    "question": "Why did the scholars call the donkey their friend?",
+    "answer": "A book said a true friend stands by you at the cremation ground, and the donkey was standing there."
+  },
+  "note": "The old telling has a river scene that ends badly; this version keeps only the funny episodes.",
+  "retold_by": "Team Nani (own retelling of a traditional tale)"
+}

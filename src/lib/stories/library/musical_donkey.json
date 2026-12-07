@@ -1,0 +1,37 @@
+{
+  "id": "musical_donkey",
+  "title": "The Musical Donkey",
+  "title_hi": "गाने वाला गधा",
+  "collection": "Panchatantra",
+  "themes": [
+    "funny",
+    "friendship",
+    "listening to advice"
+  ],
+  "mood": "funny",
+  "bedtime": true,
+  "age_min": 5,
+  "minutes": 5,
+  "characters": [
+    "a donkey who loves to sing",
+    "his friend the jackal",
+    "a farmer"
+  ],
+  "summary": "A donkey insists on singing in the middle of a farmer's cucumber field, even though his jackal friend warns him.",
+  "parts": [
+    "A donkey worked all day carrying heavy loads. At night he was free, and he became friends with a jackal. Together they would sneak into a farmer's field and eat juicy cucumbers in the moonlight.",
+    "One bright full-moon night, the donkey ate until he was full and happy. \"Friend,\" he said, \"this night is so beautiful. I feel like singing!\"",
+    "The jackal said, \"Oh no, please don't! Your voice is very loud, and the farmer will wake up. We are thieves in his field!\" But the donkey said, \"You don't understand music. I have a wonderful voice.\"",
+    "\"Then wait,\" said the jackal, \"let me go outside the fence first, and then you can sing.\" The jackal ran off and hid. The donkey lifted his head and sang, \"Hee-haw! Hee-haw! Hee-haw!\"",
+    "The farmer woke up with a start and came running with a big stick. He chased the donkey round and round the field and gave him a good beating. The poor donkey limped home, sore and sorry.",
+    "Outside the fence, the jackal shook his head. \"My friend, I told you so. There is a right time and a wrong time for everything, even for singing.\""
+  ],
+  "moral": "Listen to good advice, and remember there is a right time and place for everything.",
+  "moral_hi": "हर काम का एक सही समय होता है।",
+  "quiz": {
+    "question": "Who woke up when the donkey sang?",
+    "answer": "The farmer."
+  },
+  "note": "",
+  "retold_by": "Team Nani (own retelling of a traditional tale)"
+}

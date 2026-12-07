@@ -1,0 +1,36 @@
+{
+  "id": "brahmins_dream",
+  "title": "The Brahmin's Dream",
+  "title_hi": "ब्राह्मण का सपना",
+  "collection": "Panchatantra",
+  "themes": [
+    "funny",
+    "daydreaming",
+    "castles in the air"
+  ],
+  "mood": "funny",
+  "bedtime": true,
+  "age_min": 5,
+  "minutes": 5,
+  "characters": [
+    "a poor Brahmin",
+    "his pot of flour"
+  ],
+  "summary": "A poor man daydreams about getting rich from a pot of flour, and his dream comes crashing down.",
+  "parts": [
+    "There was once a poor Brahmin who lived alone. People gave him flour as alms, and whatever he did not eat, he saved in a big clay pot. He hung the pot from a peg near his bed.",
+    "One night he lay on his bed, looked up at the full pot, and began to dream. \"If there is a famine, I can sell this flour for a hundred coins! With that I will buy two goats.\"",
+    "\"The goats will have baby goats, and I will sell them and buy cows. The cows will give milk, and I will sell the milk and buy horses. I will become very, very rich!\"",
+    "\"Then I will build a big house and get married. I will have a little son. And if my son is naughty and does not listen, I will take my stick and hit it like this!\"",
+    "And in his dream, he swung his stick in the air. It hit the pot of flour hanging above him. Crash! The pot broke into pieces, and the flour poured all over him.",
+    "The Brahmin sat up, covered in white flour from head to toe, with no goats, no cows, no horses, no house. All that was left was a broken pot."
+  ],
+  "moral": "Do not build castles in the air. Dreams come true only with real work, step by step.",
+  "moral_hi": "हवाई किले मत बनाओ।",
+  "quiz": {
+    "question": "What broke at the end of the story?",
+    "answer": "The pot of flour."
+  },
+  "note": "",
+  "retold_by": "Team Nani (own retelling of a traditional tale)"
+}

@@ -1,0 +1,38 @@
+{
+  "id": "crows_owls",
+  "title": "The War of the Crows and the Owls",
+  "title_hi": "कौवे और उल्लू",
+  "collection": "Panchatantra",
+  "themes": [
+    "wisdom",
+    "clever plan",
+    "kings",
+    "old and young"
+  ],
+  "mood": "exciting",
+  "bedtime": true,
+  "age_min": 8,
+  "minutes": 7,
+  "characters": [
+    "Meghavarna, king of the crows",
+    "Sthirajivi, his wise old minister",
+    "Arimardana, king of the owls"
+  ],
+  "summary": "The crows cannot beat the owls by fighting, so a wise old crow comes up with a daring plan.",
+  "parts": [
+    "In a great banyan tree lived the crows and their king, Meghavarna. Nearby, in a dark cave, lived the owls and their king, Arimardana. The two were old enemies. Every night, when crows cannot see, the owls attacked the crows.",
+    "The crow king called his ministers. \"What shall we do?\" Some said fight, some said run away. The wisest and oldest minister, Sthirajivi, said, \"We cannot win by fighting at night. We must win by cleverness. I have a plan.\"",
+    "The crows pretended to have a big fight. They pulled out some of Sthirajivi's feathers and left him lying under the tree, as if he had been thrown out. Then all the crows flew away.",
+    "That night the owls came. Sthirajivi cried, \"Please save me! My own king threw me out because I wanted peace with you. Let me live with you and serve you.\" Some owls said, \"Don't trust him!\" But the owl king said, \"He is old and hurt. Let him stay.\"",
+    "So the old crow lived at the door of the owls' cave. Every day he quietly gathered dry sticks and grass there, \"to make a nest.\" And he watched and learned all the owls' secrets.",
+    "One sunny day, when owls cannot see well and were all asleep inside, Sthirajivi flew back to the crows. Together they lit the sticks at the cave's mouth. Smoke and fire filled the cave, and the owl kingdom was destroyed. The crows lived in peace from that day on."
+  ],
+  "moral": "Cleverness and patience can win where strength cannot. And listen to wise elders.",
+  "moral_hi": "बुद्धिमानी से बड़ी से बड़ी मुश्किल हल होती है।",
+  "quiz": {
+    "question": "Why did the crows pull out the old crow's feathers?",
+    "answer": "So the owls would believe he had been thrown out."
+  },
+  "note": "The owls are defeated by fire at the end. Keep that part short.",
+  "retold_by": "Team Nani (own retelling of a traditional tale)"
+}

@@ -1,0 +1,36 @@
+{
+  "id": "warrior_potter",
+  "title": "The Warrior Potter",
+  "title_hi": "कुम्हार योद्धा",
+  "collection": "Panchatantra",
+  "themes": [
+    "honesty",
+    "truth",
+    "funny"
+  ],
+  "mood": "funny",
+  "bedtime": true,
+  "age_min": 6,
+  "minutes": 5,
+  "characters": [
+    "Yudhishthira the potter",
+    "a king",
+    "the king's soldiers"
+  ],
+  "summary": "A potter with a big scar on his forehead is mistaken for a brave warrior, until he tells the truth.",
+  "parts": [
+    "A potter named Yudhishthira once fell on the broken pieces of a pot in his workshop. He got a big cut on his forehead, which healed into a long scar.",
+    "Some years later, there was a famine, and the potter went to another kingdom to find work. The king saw his big scar and thought, \"This man must be a great warrior who has fought many battles!\"",
+    "The king gave him a high place in the army, fine clothes and good food. The potter was happy and did not say anything. The other soldiers were jealous.",
+    "One day a war was about to begin. The king asked him kindly, \"Brave warrior, in which great battle did you get that scar?\" The potter was honest. \"Maharaj, I am only a potter. I fell on a broken pot.\"",
+    "The king was surprised and embarrassed. \"You must leave my army at once, before the other soldiers find out.\" The potter begged to stay and fight, but the king said, \"You are good, but you are not a warrior. Go home and make your pots.\""
+  ],
+  "moral": "Tell the truth from the beginning. And don't judge people only by how they look.",
+  "moral_hi": "दिखावे से किसी को मत परखो, और सच बोलो।",
+  "quiz": {
+    "question": "How did the potter really get his scar?",
+    "answer": "He fell on the broken pieces of a pot."
+  },
+  "note": "",
+  "retold_by": "Team Nani (own retelling of a traditional tale)"
+}

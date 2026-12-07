@@ -1,0 +1,35 @@
+{
+  "id": "trickster_disciple",
+  "title": "The Trickster Disciple",
+  "title_hi": "धोखेबाज़ शिष्य",
+  "collection": "Panchatantra",
+  "themes": [
+    "trust",
+    "trickery",
+    "greed"
+  ],
+  "mood": "gentle",
+  "bedtime": true,
+  "age_min": 7,
+  "minutes": 5,
+  "characters": [
+    "Devasharma the sage",
+    "Ashadhabhuti the false disciple"
+  ],
+  "summary": "A rich sage never lets his bag of money out of his sight, until a sweet-talking disciple gains his trust.",
+  "parts": [
+    "A sage named Devasharma lived in a temple. People gave him many gifts, and he saved them as coins in a small bag. He kept the bag tucked under his arm all day and all night, and never let it out of his sight.",
+    "A thief named Ashadhabhuti saw the bag and wanted it. He dressed up as a humble young student and came to the sage. \"Guruji, please teach me. I will serve you with all my heart.\"",
+    "He was so polite and helpful that the sage began to trust him. He cooked, he cleaned, he carried things. Still, the sage never let go of his bag of money.",
+    "One day they went on a journey. At a river, the sage wanted to bathe. He said, \"Ashadhabhuti, hold this bag for me and keep it safe.\" The disciple bowed. \"Of course, Guruji.\"",
+    "When the sage came out of the water, his disciple was nowhere to be seen. He had run away with all the money. The sage sat by the river and sighed. \"Sweet words fooled me. I trusted too quickly.\""
+  ],
+  "moral": "Do not trust strangers just because of sweet words. Trust is earned slowly.",
+  "moral_hi": "मीठी बातों से भरोसा मत करो।",
+  "quiz": {
+    "question": "When did the disciple run away?",
+    "answer": "When the sage gave him the money bag to hold while bathing."
+  },
+  "note": "",
+  "retold_by": "Team Nani (own retelling of a traditional tale)"
+}

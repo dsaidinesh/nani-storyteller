@@ -1,0 +1,36 @@
+{
+  "id": "elephants_mice",
+  "title": "The Elephants and the Mice",
+  "title_hi": "हाथी और चूहे",
+  "collection": "Panchatantra",
+  "themes": [
+    "friendship",
+    "small but strong",
+    "helping others"
+  ],
+  "mood": "gentle",
+  "bedtime": true,
+  "age_min": 4,
+  "minutes": 5,
+  "characters": [
+    "the king of the elephants",
+    "the king of the mice",
+    "hunters"
+  ],
+  "summary": "Elephants spare the homes of tiny mice, and one day the mice repay the favour in a big way.",
+  "parts": [
+    "Long ago, in an old ruined village, lived thousands of mice. Nearby, in the forest, lived a herd of elephants. Every day the elephants walked through the village to reach the lake, and their big feet crushed many of the mice's homes.",
+    "The king of the mice went bravely to the king of the elephants. \"Great king, please take another path to the lake. Your feet are breaking our homes. One day, we little mice may be able to help you too.\"",
+    "The elephant king smiled. \"How can a tiny mouse help an elephant?\" But he was kind, and he agreed. From that day, the elephants took a different path, and the mice lived in peace.",
+    "Some time later, the king's hunters came to the forest. They set up strong rope nets and trapped the whole herd of elephants. The elephants pulled and pushed, but the ropes held them tight.",
+    "The elephant king remembered the mice and sent one free elephant to ask for help. The king of the mice came with all his mice. They chewed and chewed through the thick ropes, until every elephant was free."
+  ],
+  "moral": "Be kind to everyone, big or small. A friend in need is a friend indeed.",
+  "moral_hi": "छोटे को कभी छोटा मत समझो।",
+  "quiz": {
+    "question": "How did the mice free the elephants?",
+    "answer": "They chewed through the ropes of the nets."
+  },
+  "note": "",
+  "retold_by": "Team Nani (own retelling of a traditional tale)"
+}

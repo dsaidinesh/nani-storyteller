@@ -1,0 +1,37 @@
+{
+  "id": "hermit_mouse",
+  "title": "The Hermit and the Mouse",
+  "title_hi": "साधु और चूहा",
+  "collection": "Panchatantra",
+  "themes": [
+    "clever",
+    "mystery",
+    "there is always a reason"
+  ],
+  "mood": "gentle",
+  "bedtime": true,
+  "age_min": 6,
+  "minutes": 5,
+  "characters": [
+    "Tamrachuda the hermit",
+    "Hiranyaka the mouse",
+    "Brihatsphik, a visiting monk"
+  ],
+  "summary": "A mouse can jump higher than any mouse should, and a wise visitor solves the mystery.",
+  "parts": [
+    "A hermit named Tamrachuda lived in a small temple. Every day, he begged for food, ate some, and kept the rest in a bowl hung high on a peg. But every night a mouse named Hiranyaka jumped up and ate the food!",
+    "The hermit tried everything. He hung the bowl higher and higher. He banged a stick on the floor to scare the mouse. But the mouse could still jump all the way up to the bowl.",
+    "One day a monk named Brihatsphik came to visit. He was annoyed that the hermit kept banging his stick while they talked. The hermit explained about the mouse.",
+    "The visitor thought for a moment. \"A mouse cannot jump so high without a reason. There must be something that makes him feel strong and bold. Let us find his hole and dig.\"",
+    "They followed the mouse's tracks and dug up his hole. Inside they found a big pile of treasure! The mouse had been sleeping on it. They took the treasure away to use it for good.",
+    "After that, the mouse felt weak and worried. He tried to jump up to the bowl, but he could not reach it anymore. He knew his confidence had come from his treasure."
+  ],
+  "moral": "Behind every strange thing there is a reason. Look for it, and you will solve the mystery.",
+  "moral_hi": "हर बात के पीछे कोई कारण होता है।",
+  "quiz": {
+    "question": "What was hidden in the mouse's hole?",
+    "answer": "A pile of treasure."
+  },
+  "note": "",
+  "retold_by": "Team Nani (own retelling of a traditional tale)"
+}

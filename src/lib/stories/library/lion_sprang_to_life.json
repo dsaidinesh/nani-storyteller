@@ -1,0 +1,37 @@
+{
+  "id": "lion_sprang_to_life",
+  "title": "The Lion That Sprang to Life",
+  "title_hi": "शेर को जिंदा करने वाले विद्वान",
+  "collection": "Panchatantra",
+  "themes": [
+    "common sense",
+    "learning",
+    "think before you act"
+  ],
+  "mood": "exciting",
+  "bedtime": true,
+  "age_min": 8,
+  "minutes": 6,
+  "characters": [
+    "three learned friends",
+    "their friend with common sense",
+    "a lion"
+  ],
+  "summary": "Three scholars use their magic learning to bring a lion back to life, while their friend with common sense climbs a tree.",
+  "parts": [
+    "Four friends lived in a village. Three of them had studied for many years and knew many magic sciences. The fourth had not studied much, but he had plenty of common sense.",
+    "The four friends set off to a big city to earn money with their learning. On the way through a forest, they found a heap of bones lying on the ground. They were the bones of a lion.",
+    "The first friend said, \"Let us test our learning! I can put these bones together into a skeleton.\" And he did. The second said, \"I can give it skin and flesh and blood.\" And he did. Now it looked like a real lion, lying still.",
+    "The third friend said, \"And I can breathe life into it!\" The fourth friend cried, \"Stop! That is a lion. If it comes alive, it will eat us all!\" The others laughed. \"You know nothing. Don't spoil our great learning.\"",
+    "\"Then wait one minute,\" said the fourth friend, and he quickly climbed a tall tree. The third friend said his magic words, and the lion opened its eyes.",
+    "The lion stood up, gave a huge roar, and leapt on the three proud scholars, and they were never seen again. When the lion had gone, the friend with common sense climbed down and walked home alone."
+  ],
+  "moral": "Knowledge is good, but common sense is just as important. Think before you act.",
+  "moral_hi": "ज्ञान के साथ समझदारी भी ज़रूरी है।",
+  "quiz": {
+    "question": "Why did the fourth friend climb the tree?",
+    "answer": "He knew the lion would attack them once it came alive."
+  },
+  "note": "The lion attacks the three scholars. Keep it brief and not scary.",
+  "retold_by": "Team Nani (own retelling of a traditional tale)"
+}

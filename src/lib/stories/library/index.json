@@ -1,0 +1,709 @@
+[
+  {
+    "id": "monkey_crocodile",
+    "title": "The Monkey and the Crocodile",
+    "title_hi": "बंदर और मगरमच्छ",
+    "collection": "Panchatantra",
+    "themes": [
+      "friendship",
+      "clever",
+      "quick thinking",
+      "river"
+    ],
+    "mood": "exciting",
+    "bedtime": true,
+    "age_min": 5,
+    "minutes": 6,
+    "summary": "A monkey shares sweet jamuns with a crocodile friend, then must think fast when the crocodile tries to trick him."
+  },
+  {
+    "id": "stork_crab",
+    "title": "The Stork and the Crab",
+    "title_hi": "बगुला और केकड़ा",
+    "collection": "Panchatantra",
+    "themes": [
+      "trickery",
+      "clever",
+      "pond",
+      "standing up to a bully"
+    ],
+    "mood": "exciting",
+    "bedtime": true,
+    "age_min": 6,
+    "minutes": 6,
+    "summary": "A lazy old stork tricks the fish of a pond, until a brave crab finds out the truth."
+  },
+  {
+    "id": "cats_judgement",
+    "title": "The Cat's Judgement",
+    "title_hi": "बिल्ली का न्याय",
+    "collection": "Panchatantra",
+    "themes": [
+      "quarrels",
+      "trickery",
+      "clever"
+    ],
+    "mood": "surprising",
+    "bedtime": true,
+    "age_min": 6,
+    "minutes": 5,
+    "summary": "A sparrow and a hare quarrel over a home and ask a holy-looking cat to judge between them."
+  },
+  {
+    "id": "musical_donkey",
+    "title": "The Musical Donkey",
+    "title_hi": "गाने वाला गधा",
+    "collection": "Panchatantra",
+    "themes": [
+      "funny",
+      "friendship",
+      "listening to advice"
+    ],
+    "mood": "funny",
+    "bedtime": true,
+    "age_min": 5,
+    "minutes": 5,
+    "summary": "A donkey insists on singing in the middle of a farmer's cucumber field, even though his jackal friend warns him."
+  },
+  {
+    "id": "lion_rabbit",
+    "title": "The Foolish Lion and the Clever Rabbit",
+    "title_hi": "शेर और चतुर खरगोश",
+    "collection": "Panchatantra",
+    "themes": [
+      "clever",
+      "brave",
+      "small but smart",
+      "forest"
+    ],
+    "mood": "exciting",
+    "bedtime": true,
+    "age_min": 5,
+    "minutes": 6,
+    "summary": "A tiny rabbit saves the whole forest from a greedy lion with one clever trick at a well."
+  },
+  {
+    "id": "loyal_mongoose",
+    "title": "The Loyal Mongoose",
+    "title_hi": "वफ़ादार नेवला",
+    "collection": "Panchatantra",
+    "themes": [
+      "loyalty",
+      "think before you act",
+      "pets",
+      "family"
+    ],
+    "mood": "sad",
+    "bedtime": false,
+    "age_min": 8,
+    "minutes": 5,
+    "summary": "A brave pet mongoose protects a baby from a snake, but is misunderstood when the mother returns in a hurry."
+  },
+  {
+    "id": "brahmins_dream",
+    "title": "The Brahmin's Dream",
+    "title_hi": "ब्राह्मण का सपना",
+    "collection": "Panchatantra",
+    "themes": [
+      "funny",
+      "daydreaming",
+      "castles in the air"
+    ],
+    "mood": "funny",
+    "bedtime": true,
+    "age_min": 5,
+    "minutes": 5,
+    "summary": "A poor man daydreams about getting rich from a pot of flour, and his dream comes crashing down."
+  },
+  {
+    "id": "union_is_strength",
+    "title": "Union is Strength",
+    "title_hi": "एकता में बल है",
+    "collection": "Panchatantra",
+    "themes": [
+      "teamwork",
+      "friendship",
+      "birds"
+    ],
+    "mood": "gentle",
+    "bedtime": true,
+    "age_min": 4,
+    "minutes": 5,
+    "summary": "A flock of doves caught in a hunter's net fly away together and find a friend to set them free."
+  },
+  {
+    "id": "tiger_brahmin_jackal",
+    "title": "The Tiger, the Brahmin and the Jackal",
+    "title_hi": "बाघ, ब्राह्मण और सियार",
+    "collection": "Indian folk tale",
+    "themes": [
+      "clever",
+      "kindness",
+      "trickery",
+      "gratitude"
+    ],
+    "mood": "exciting",
+    "bedtime": true,
+    "age_min": 6,
+    "minutes": 6,
+    "summary": "A kind man frees a tiger from a cage, and a clever jackal has to save him from the ungrateful tiger."
+  },
+  {
+    "id": "elephants_mice",
+    "title": "The Elephants and the Mice",
+    "title_hi": "हाथी और चूहे",
+    "collection": "Panchatantra",
+    "themes": [
+      "friendship",
+      "small but strong",
+      "helping others"
+    ],
+    "mood": "gentle",
+    "bedtime": true,
+    "age_min": 4,
+    "minutes": 5,
+    "summary": "Elephants spare the homes of tiny mice, and one day the mice repay the favour in a big way."
+  },
+  {
+    "id": "mice_ate_iron",
+    "title": "The Mice That Ate Iron",
+    "title_hi": "लोहा खाने वाले चूहे",
+    "collection": "Panchatantra",
+    "themes": [
+      "funny",
+      "clever",
+      "honesty",
+      "tit for tat"
+    ],
+    "mood": "funny",
+    "bedtime": true,
+    "age_min": 6,
+    "minutes": 5,
+    "summary": "A dishonest friend claims mice ate an iron balance, so the merchant answers with an even sillier story."
+  },
+  {
+    "id": "tortoise_geese",
+    "title": "The Tortoise and the Geese",
+    "title_hi": "बातूनी कछुआ",
+    "collection": "Panchatantra",
+    "themes": [
+      "talking too much",
+      "listening",
+      "friendship",
+      "flying"
+    ],
+    "mood": "gentle",
+    "bedtime": true,
+    "age_min": 5,
+    "minutes": 5,
+    "summary": "Two geese carry their tortoise friend through the sky on a stick, if only he can keep his mouth shut."
+  },
+  {
+    "id": "brahmin_crooks",
+    "title": "The Brahmin and the Crooks",
+    "title_hi": "ब्राह्मण और ठग",
+    "collection": "Panchatantra",
+    "themes": [
+      "funny",
+      "trickery",
+      "believe your own eyes"
+    ],
+    "mood": "funny",
+    "bedtime": true,
+    "age_min": 6,
+    "minutes": 5,
+    "summary": "Three crooks keep telling a Brahmin that his goat is a dog, until he starts to believe them."
+  },
+  {
+    "id": "lion_sprang_to_life",
+    "title": "The Lion That Sprang to Life",
+    "title_hi": "शेर को जिंदा करने वाले विद्वान",
+    "collection": "Panchatantra",
+    "themes": [
+      "common sense",
+      "learning",
+      "think before you act"
+    ],
+    "mood": "exciting",
+    "bedtime": true,
+    "age_min": 8,
+    "minutes": 6,
+    "summary": "Three scholars use their magic learning to bring a lion back to life, while their friend with common sense climbs a tree."
+  },
+  {
+    "id": "blue_jackal",
+    "title": "The Blue Jackal",
+    "title_hi": "नीला सियार",
+    "collection": "Panchatantra",
+    "themes": [
+      "being yourself",
+      "funny",
+      "honesty",
+      "forest"
+    ],
+    "mood": "funny",
+    "bedtime": true,
+    "age_min": 5,
+    "minutes": 6,
+    "summary": "A jackal falls into a tub of blue dye and pretends to be a king, until he forgets himself one night."
+  },
+  {
+    "id": "three_fishes",
+    "title": "The Three Fishes",
+    "title_hi": "तीन मछलियाँ",
+    "collection": "Panchatantra",
+    "themes": [
+      "planning ahead",
+      "quick thinking",
+      "friendship",
+      "pond"
+    ],
+    "mood": "gentle",
+    "bedtime": true,
+    "age_min": 5,
+    "minutes": 5,
+    "summary": "Three fish friends hear the fishermen are coming, and each one decides what to do in a different way."
+  },
+  {
+    "id": "unforgiving_monkey",
+    "title": "The Unforgiving Monkey",
+    "title_hi": "बदला लेने वाला बंदर",
+    "collection": "Panchatantra",
+    "themes": [
+      "listening to advice",
+      "anger",
+      "wisdom"
+    ],
+    "mood": "dark",
+    "bedtime": false,
+    "age_min": 10,
+    "minutes": 7,
+    "summary": "A wise old monkey warns his tribe of danger in the palace, and later finds a clever way to answer the king."
+  },
+  {
+    "id": "two_snakes",
+    "title": "The Princess and the Two Snakes",
+    "title_hi": "राजकुमारी और दो साँप",
+    "collection": "Panchatantra",
+    "themes": [
+      "clever",
+      "listening carefully",
+      "kindness"
+    ],
+    "mood": "exciting",
+    "bedtime": true,
+    "age_min": 7,
+    "minutes": 6,
+    "summary": "A clever princess overhears two snakes telling each other's secrets, and uses them to cure her husband."
+  },
+  {
+    "id": "trickster_disciple",
+    "title": "The Trickster Disciple",
+    "title_hi": "धोखेबाज़ शिष्य",
+    "collection": "Panchatantra",
+    "themes": [
+      "trust",
+      "trickery",
+      "greed"
+    ],
+    "mood": "gentle",
+    "bedtime": true,
+    "age_min": 7,
+    "minutes": 5,
+    "summary": "A rich sage never lets his bag of money out of his sight, until a sweet-talking disciple gains his trust."
+  },
+  {
+    "id": "jackal_drum",
+    "title": "The Jackal and the Drum",
+    "title_hi": "सियार और ढोल",
+    "collection": "Panchatantra",
+    "themes": [
+      "fear",
+      "courage",
+      "find out the truth",
+      "funny"
+    ],
+    "mood": "funny",
+    "bedtime": true,
+    "age_min": 4,
+    "minutes": 4,
+    "summary": "A hungry jackal hears a terrifying sound in the forest and bravely goes to find out what it is."
+  },
+  {
+    "id": "greedy_bird",
+    "title": "The Greedy Bird",
+    "title_hi": "लालची चिड़िया",
+    "collection": "Indian folk tale",
+    "themes": [
+      "greed",
+      "sharing",
+      "honesty",
+      "birds"
+    ],
+    "mood": "gentle",
+    "bedtime": true,
+    "age_min": 5,
+    "minutes": 5,
+    "summary": "A little bird finds a road full of grain, lies to her flock so she can keep it all, and pays for her greed."
+  },
+  {
+    "id": "loyal_camel",
+    "title": "The Loyal Camel",
+    "title_hi": "भोला ऊँट",
+    "collection": "Panchatantra",
+    "themes": [
+      "trust",
+      "false friends",
+      "trickery"
+    ],
+    "mood": "sad",
+    "bedtime": false,
+    "age_min": 9,
+    "minutes": 6,
+    "summary": "A lost camel joins a lion's court and trusts everyone, but the lion's sly servants have a plan."
+  },
+  {
+    "id": "old_stag",
+    "title": "The Sick Old Stag",
+    "title_hi": "बीमार बूढ़ा हिरण",
+    "collection": "Fable (also told as \"The Sick Stag\" in Aesop)",
+    "themes": [
+      "true friends",
+      "kindness",
+      "forest"
+    ],
+    "mood": "gentle",
+    "bedtime": true,
+    "age_min": 6,
+    "minutes": 4,
+    "summary": "When a kind old stag falls ill, lots of animals come to visit him, but not all of them come to help."
+  },
+  {
+    "id": "elephant_dog",
+    "title": "The Elephant and the Dog",
+    "title_hi": "हाथी और कुत्ता",
+    "collection": "Jataka tale",
+    "themes": [
+      "friendship",
+      "kindness",
+      "animals",
+      "king"
+    ],
+    "mood": "gentle",
+    "bedtime": true,
+    "age_min": 4,
+    "minutes": 5,
+    "summary": "The king's grand elephant and a little stray dog become best friends, and the elephant cannot live without him."
+  },
+  {
+    "id": "elephant_sparrows",
+    "title": "The Elephant and the Sparrows",
+    "title_hi": "हाथी और गौरैया",
+    "collection": "Panchatantra",
+    "themes": [
+      "teamwork",
+      "small but strong",
+      "friendship",
+      "standing up to a bully"
+    ],
+    "mood": "exciting",
+    "bedtime": true,
+    "age_min": 6,
+    "minutes": 6,
+    "summary": "A proud elephant destroys a sparrow's nest, and four small friends work together to teach him a lesson."
+  },
+  {
+    "id": "cave_that_talked",
+    "title": "The Cave That Talked",
+    "title_hi": "बोलने वाली गुफा",
+    "collection": "Panchatantra",
+    "themes": [
+      "clever",
+      "quick thinking",
+      "funny",
+      "forest"
+    ],
+    "mood": "funny",
+    "bedtime": true,
+    "age_min": 5,
+    "minutes": 5,
+    "summary": "A jackal comes home to find lion footprints going into his cave, and none coming out."
+  },
+  {
+    "id": "frogs_rode_snake",
+    "title": "The Frogs That Rode a Snake",
+    "title_hi": "साँप की सवारी करने वाले मेंढक",
+    "collection": "Panchatantra",
+    "themes": [
+      "trickery",
+      "false friends",
+      "foolishness"
+    ],
+    "mood": "dark",
+    "bedtime": false,
+    "age_min": 8,
+    "minutes": 5,
+    "summary": "An old snake offers to give the frog king rides on his back, and the frog king is too flattered to see the trick."
+  },
+  {
+    "id": "warrior_potter",
+    "title": "The Warrior Potter",
+    "title_hi": "कुम्हार योद्धा",
+    "collection": "Panchatantra",
+    "themes": [
+      "honesty",
+      "truth",
+      "funny"
+    ],
+    "mood": "funny",
+    "bedtime": true,
+    "age_min": 6,
+    "minutes": 5,
+    "summary": "A potter with a big scar on his forehead is mistaken for a brave warrior, until he tells the truth."
+  },
+  {
+    "id": "four_learned_fools",
+    "title": "The Four Learned Fools",
+    "title_hi": "चार मूर्ख विद्वान",
+    "collection": "Panchatantra",
+    "themes": [
+      "funny",
+      "common sense",
+      "books and real life"
+    ],
+    "mood": "funny",
+    "bedtime": true,
+    "age_min": 7,
+    "minutes": 6,
+    "summary": "Four scholars follow the words of their books exactly, with very silly results."
+  },
+  {
+    "id": "sesame_seeds",
+    "title": "Shandili and the Sesame Seeds",
+    "title_hi": "शांडिली और तिल",
+    "collection": "Panchatantra",
+    "themes": [
+      "clever",
+      "there is always a reason",
+      "home"
+    ],
+    "mood": "gentle",
+    "bedtime": true,
+    "age_min": 6,
+    "minutes": 4,
+    "summary": "Shandili offers a strange swap of clean sesame seeds for unclean ones, and a wise old woman wonders why."
+  },
+  {
+    "id": "camel_with_bell",
+    "title": "The Camel With a Bell",
+    "title_hi": "घंटी वाला ऊँट",
+    "collection": "Panchatantra",
+    "themes": [
+      "listening to advice",
+      "pride",
+      "staying together"
+    ],
+    "mood": "sad",
+    "bedtime": false,
+    "age_min": 7,
+    "minutes": 4,
+    "summary": "A proud camel with a bell around his neck refuses to stay with the herd, and the bell gives him away."
+  },
+  {
+    "id": "crows_owls",
+    "title": "The War of the Crows and the Owls",
+    "title_hi": "कौवे और उल्लू",
+    "collection": "Panchatantra",
+    "themes": [
+      "wisdom",
+      "clever plan",
+      "kings",
+      "old and young"
+    ],
+    "mood": "exciting",
+    "bedtime": true,
+    "age_min": 8,
+    "minutes": 7,
+    "summary": "The crows cannot beat the owls by fighting, so a wise old crow comes up with a daring plan."
+  },
+  {
+    "id": "tittibha_sea",
+    "title": "The Little Birds and the Sea",
+    "title_hi": "टिटहरी और समुद्र",
+    "collection": "Panchatantra",
+    "themes": [
+      "courage",
+      "never give up",
+      "small but strong",
+      "sea"
+    ],
+    "mood": "exciting",
+    "bedtime": true,
+    "age_min": 5,
+    "minutes": 5,
+    "summary": "The proud sea takes a tiny bird's eggs, and the little bird refuses to give up until she gets them back."
+  },
+  {
+    "id": "goats_jackal",
+    "title": "The Fighting Goats and the Jackal",
+    "title_hi": "लड़ते मेढ़े और सियार",
+    "collection": "Panchatantra",
+    "themes": [
+      "greed",
+      "don't get in the middle of a fight",
+      "funny"
+    ],
+    "mood": "funny",
+    "bedtime": true,
+    "age_min": 5,
+    "minutes": 4,
+    "summary": "A greedy jackal sees two rams fighting and runs between them to lick up a snack."
+  },
+  {
+    "id": "monkey_wedge",
+    "title": "The Monkey and the Wedge",
+    "title_hi": "बंदर और कील",
+    "collection": "Panchatantra",
+    "themes": [
+      "curiosity",
+      "mind your own business",
+      "funny"
+    ],
+    "mood": "funny",
+    "bedtime": true,
+    "age_min": 5,
+    "minutes": 4,
+    "summary": "A curious monkey cannot resist pulling out a wooden wedge that the carpenters left in a half-sawn log."
+  },
+  {
+    "id": "jackal_strategy",
+    "title": "The Jackal's Clever Strategy",
+    "title_hi": "चालाक सियार",
+    "collection": "Panchatantra",
+    "themes": [
+      "clever",
+      "quick thinking",
+      "forest",
+      "funny"
+    ],
+    "mood": "funny",
+    "bedtime": true,
+    "age_min": 6,
+    "minutes": 6,
+    "summary": "A jackal finds a huge feast but cannot open it alone, so he tricks four bigger animals one by one."
+  },
+  {
+    "id": "lioness_young_jackal",
+    "title": "The Jackal Raised by a Lioness",
+    "title_hi": "शेरनी और सियार का बच्चा",
+    "collection": "Panchatantra",
+    "themes": [
+      "being yourself",
+      "family",
+      "courage"
+    ],
+    "mood": "gentle",
+    "bedtime": true,
+    "age_min": 6,
+    "minutes": 5,
+    "summary": "A lioness raises a lost baby jackal with her own cubs, but one day the brothers learn they are different."
+  },
+  {
+    "id": "mouse_maid",
+    "title": "The Mouse Maiden",
+    "title_hi": "चुहिया की शादी",
+    "collection": "Panchatantra",
+    "themes": [
+      "being yourself",
+      "funny",
+      "family",
+      "nature"
+    ],
+    "mood": "funny",
+    "bedtime": true,
+    "age_min": 5,
+    "minutes": 6,
+    "summary": "A sage turns a little mouse into a girl, and searches the world for the strongest husband for her."
+  },
+  {
+    "id": "bird_monkeys",
+    "title": "The Bird and the Monkeys",
+    "title_hi": "चिड़िया और बंदर",
+    "collection": "Panchatantra",
+    "themes": [
+      "giving advice",
+      "kindness",
+      "respect"
+    ],
+    "mood": "gentle",
+    "bedtime": true,
+    "age_min": 5,
+    "minutes": 4,
+    "summary": "A little bird in a cosy nest gives shivering monkeys good advice, and they do not like it at all."
+  },
+  {
+    "id": "hermit_mouse",
+    "title": "The Hermit and the Mouse",
+    "title_hi": "साधु और चूहा",
+    "collection": "Panchatantra",
+    "themes": [
+      "clever",
+      "mystery",
+      "there is always a reason"
+    ],
+    "mood": "gentle",
+    "bedtime": true,
+    "age_min": 6,
+    "minutes": 5,
+    "summary": "A mouse can jump higher than any mouse should, and a wise visitor solves the mystery."
+  },
+  {
+    "id": "bulls_lion",
+    "title": "The Lion and the Four Bulls",
+    "title_hi": "शेर और चार बैल",
+    "collection": "Fable (also told in Indian collections as \"The Separation of Friends\")",
+    "themes": [
+      "friendship",
+      "unity",
+      "don't believe gossip"
+    ],
+    "mood": "gentle",
+    "bedtime": true,
+    "age_min": 5,
+    "minutes": 5,
+    "summary": "Four bulls who always stand together are safe from the lion, until he finds a way to make them quarrel."
+  },
+  {
+    "id": "four_friends_hunter",
+    "title": "The Four Friends and the Hunter",
+    "title_hi": "चार दोस्त और शिकारी",
+    "collection": "Panchatantra",
+    "themes": [
+      "friendship",
+      "teamwork",
+      "clever",
+      "forest"
+    ],
+    "mood": "exciting",
+    "bedtime": true,
+    "age_min": 4,
+    "minutes": 6,
+    "summary": "A crow, a mouse, a tortoise and a deer use each of their special skills to save one another from a hunter."
+  },
+  {
+    "id": "thirsty_crow",
+    "title": "The Thirsty Crow",
+    "title_hi": "प्यासा कौवा",
+    "collection": "Indian folk tale",
+    "themes": [
+      "never give up",
+      "clever",
+      "thinking"
+    ],
+    "mood": "gentle",
+    "bedtime": true,
+    "age_min": 3,
+    "minutes": 4,
+    "summary": "On a hot day, a thirsty crow finds a pot with very little water, and thinks of a clever way to drink."
+  }
+]

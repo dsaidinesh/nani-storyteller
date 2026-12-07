@@ -1,0 +1,38 @@
+{
+  "id": "loyal_mongoose",
+  "title": "The Loyal Mongoose",
+  "title_hi": "वफ़ादार नेवला",
+  "collection": "Panchatantra",
+  "themes": [
+    "loyalty",
+    "think before you act",
+    "pets",
+    "family"
+  ],
+  "mood": "sad",
+  "bedtime": false,
+  "age_min": 8,
+  "minutes": 5,
+  "characters": [
+    "a mother",
+    "her baby",
+    "a pet mongoose",
+    "a snake"
+  ],
+  "summary": "A brave pet mongoose protects a baby from a snake, but is misunderstood when the mother returns in a hurry.",
+  "parts": [
+    "A farmer and his wife had a little baby. They also had a pet mongoose, whom they had raised like their own child. The mongoose loved the baby very much.",
+    "One day the mother went to fetch water from the well. She left the baby sleeping in the cradle, with the mongoose sitting nearby to watch over him.",
+    "While she was away, a black snake slid into the house and moved towards the cradle. The mongoose jumped in its way. They fought bravely, and the mongoose won and saved the baby.",
+    "The mongoose ran happily to the door to meet the mother, with the snake's blood still on its mouth. The mother saw the blood and screamed, \"You have hurt my baby!\" Without thinking, she threw her heavy water pot down on the mongoose.",
+    "Then she ran inside. The baby was sleeping peacefully, and beside the cradle lay the dead snake. She understood everything. She cried and cried for her brave, loyal mongoose, but it was too late."
+  ],
+  "moral": "Never act in anger or in a hurry. Think first, and find out the truth.",
+  "moral_hi": "बिना सोचे-समझे कोई काम मत करो।",
+  "quiz": {
+    "question": "Who really saved the baby?",
+    "answer": "The mongoose, by fighting the snake."
+  },
+  "note": "This story has a sad ending. Tell it gently, and talk with the child about the feeling afterwards.",
+  "retold_by": "Team Nani (own retelling of a traditional tale)"
+}

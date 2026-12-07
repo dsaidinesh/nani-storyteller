@@ -1,0 +1,39 @@
+{
+  "id": "unforgiving_monkey",
+  "title": "The Unforgiving Monkey",
+  "title_hi": "बदला लेने वाला बंदर",
+  "collection": "Panchatantra",
+  "themes": [
+    "listening to advice",
+    "anger",
+    "wisdom"
+  ],
+  "mood": "dark",
+  "bedtime": false,
+  "age_min": 10,
+  "minutes": 7,
+  "characters": [
+    "the wise old leader of the palace monkeys",
+    "the king's monkeys",
+    "a greedy ram",
+    "the king",
+    "a water demon in a lake"
+  ],
+  "summary": "A wise old monkey warns his tribe of danger in the palace, and later finds a clever way to answer the king.",
+  "parts": [
+    "A king kept a group of monkeys in his palace for his sons to play with. They ate sweets and fruits every day. The king also kept a greedy ram, who often sneaked into the kitchen to steal food.",
+    "The wise old leader of the monkeys worried. \"One day the cook will hit the ram with a burning stick. The ram will run into the horse stables and set them on fire. And the doctors say monkey fat heals burns. We must leave now!\" The young monkeys laughed. \"Leave all these sweets? Never!\"",
+    "So the old monkey left the palace alone. And just as he had said, one day the cook threw a burning stick at the ram. The ram ran into the stables, and the straw caught fire, and the horses were hurt.",
+    "The royal doctor said, \"Monkey fat will heal the horses.\" So the king's men caught all the palace monkeys. When the old monkey heard what had happened to his family, he was very sad and very angry.",
+    "He found a lake in the forest where a water demon lived, who would catch anyone who went into the water. The old monkey made a necklace of lovely jewels and went to the king. \"Maharaj, in the forest there is a magic lake. Whoever bathes in it comes out with a necklace like this!\"",
+    "The greedy king sent his family and servants into the lake, while he waited on the bank. The water demon caught them all. The old monkey climbed a tree and called out, \"Maharaj, you did not listen to wisdom. Greed has cost you dearly.\" And he jumped away into the forest."
+  ],
+  "moral": "Listen to wise warnings, and do not be greedy. Greed and anger both lead to great loss.",
+  "moral_hi": "लालच बुरी बला है।",
+  "quiz": {
+    "question": "Why did the old monkey leave the palace?",
+    "answer": "He knew the greedy ram would cause trouble that would put the monkeys in danger."
+  },
+  "note": "Dark story with loss and revenge. Only tell it to older children who ask for it, and keep the painful parts short.",
+  "retold_by": "Team Nani (own retelling of a traditional tale)"
+}

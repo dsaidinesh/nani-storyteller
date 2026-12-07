@@ -1,0 +1,39 @@
+{
+  "id": "tiger_brahmin_jackal",
+  "title": "The Tiger, the Brahmin and the Jackal",
+  "title_hi": "बाघ, ब्राह्मण और सियार",
+  "collection": "Indian folk tale",
+  "themes": [
+    "clever",
+    "kindness",
+    "trickery",
+    "gratitude"
+  ],
+  "mood": "exciting",
+  "bedtime": true,
+  "age_min": 6,
+  "minutes": 6,
+  "characters": [
+    "a tiger in a cage",
+    "a kind Brahmin",
+    "a tree, a buffalo and a road",
+    "a clever jackal"
+  ],
+  "summary": "A kind man frees a tiger from a cage, and a clever jackal has to save him from the ungrateful tiger.",
+  "parts": [
+    "Once a tiger was caught in a strong cage. He begged everyone who passed, \"Please let me out!\" A kind Brahmin came by. \"If I open the cage, you will eat me,\" he said. \"No, no,\" said the tiger. \"I promise I will be grateful forever.\"",
+    "The Brahmin felt sorry for him and opened the door. The tiger jumped out and said, \"Thank you. And now I am going to eat you!\" The Brahmin cried, \"That is not fair! Let us ask three others if it is fair.\"",
+    "They asked a big tree. The tree said, \"People rest in my shade and then cut my branches. Nobody is fair.\" They asked an old buffalo. \"I worked for my master all my life, and now he gives me no food. Nobody is fair.\" They asked the road. \"Everyone walks on me and nobody thanks me. Nobody is fair.\"",
+    "The poor Brahmin was very sad. Then a jackal came along. \"What is the matter?\" The Brahmin told him the whole story. The jackal scratched his head. \"I am so confused. Please show me again. Where were you, and where was the tiger?\"",
+    "The tiger grew impatient. \"I was in the cage, you silly jackal! Like this!\" And he jumped back inside the cage to show him. Quick as a flash, the jackal shut the door and locked it.",
+    "\"Now everything is just as it was before,\" said the jackal with a smile. \"Dear Brahmin, go home safely. And next time, be kind, but be careful too.\""
+  ],
+  "moral": "Be kind, but be careful. And a clever mind can turn a bad situation around.",
+  "moral_hi": "दया करो, पर सावधानी के साथ।",
+  "quiz": {
+    "question": "How did the jackal get the tiger back into the cage?",
+    "answer": "He pretended to be confused, so the tiger jumped in to show him."
+  },
+  "note": "",
+  "retold_by": "Team Nani (own retelling of a traditional tale)"
+}

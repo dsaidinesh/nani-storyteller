@@ -1,0 +1,38 @@
+{
+  "id": "greedy_bird",
+  "title": "The Greedy Bird",
+  "title_hi": "लालची चिड़िया",
+  "collection": "Indian folk tale",
+  "themes": [
+    "greed",
+    "sharing",
+    "honesty",
+    "birds"
+  ],
+  "mood": "gentle",
+  "bedtime": true,
+  "age_min": 5,
+  "minutes": 5,
+  "characters": [
+    "a greedy little bird",
+    "the flock and its wise king",
+    "a bullock cart"
+  ],
+  "summary": "A little bird finds a road full of grain, lies to her flock so she can keep it all, and pays for her greed.",
+  "parts": [
+    "A big flock of birds lived together in a tree. Every morning they flew out to find food, and every evening they came home and shared what they had found.",
+    "One day, a little bird found a road where grain carts passed by. Grain had fallen everywhere! She thought, \"If I tell the others, I will have to share. I will keep it a secret.\"",
+    "That evening she told the flock, \"There is a road with grain, but don't go there! Big carts rush by very fast. It is too dangerous.\" The other birds thanked her for the warning and stayed away.",
+    "Every day the greedy bird flew to the road alone and ate and ate. She became fat and lazy. The wise king of the birds wondered, \"Why is she growing so fat?\" So one day he quietly followed her.",
+    "He saw her eating on the road. A heavy cart came rolling towards her. \"It is still far away,\" she thought, \"I can eat a little more.\" She kept eating, and the cart came closer and closer, and she was too slow and too greedy to fly away in time.",
+    "The king flew home and told the flock what had happened. \"She warned us about the carts,\" he said, \"but her greed made her forget her own warning.\""
+  ],
+  "moral": "Greed and lies hurt the one who tells them. Share, and be honest with your friends.",
+  "moral_hi": "लालच का फल बुरा होता है।",
+  "quiz": {
+    "question": "Why did the greedy bird tell the others the road was dangerous?",
+    "answer": "So she could keep all the grain for herself."
+  },
+  "note": "The bird is caught under the cart. Keep it brief.",
+  "retold_by": "Team Nani (own retelling of a traditional tale)"
+}

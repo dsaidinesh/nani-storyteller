@@ -1,0 +1,37 @@
+{
+  "id": "lioness_young_jackal",
+  "title": "The Jackal Raised by a Lioness",
+  "title_hi": "शेरनी और सियार का बच्चा",
+  "collection": "Panchatantra",
+  "themes": [
+    "being yourself",
+    "family",
+    "courage"
+  ],
+  "mood": "gentle",
+  "bedtime": true,
+  "age_min": 6,
+  "minutes": 5,
+  "characters": [
+    "a lioness",
+    "her two lion cubs",
+    "a baby jackal"
+  ],
+  "summary": "A lioness raises a lost baby jackal with her own cubs, but one day the brothers learn they are different.",
+  "parts": [
+    "A lion found a tiny baby jackal alone in the forest. He felt sorry for it and brought it home to the lioness. \"Raise him with our cubs,\" he said. So the lioness took care of the baby jackal like her own son.",
+    "The three little ones grew up together, playing, running and eating side by side. They thought they were all brothers.",
+    "One day, the three went out to play and saw a wild elephant. The two lion cubs wanted to attack it bravely. But the jackal was scared. \"Run! It is too big!\" He ran home, and the lion cubs followed him.",
+    "At home, the lion cubs laughed and told their mother, \"Our brother ran away from the elephant!\" The jackal felt angry and embarrassed. \"I am as brave as you are!\" he shouted.",
+    "The lioness took him aside gently. \"My son, you are brave and clever and good. But you are a jackal, and your brothers are lions. When they grow up, they will understand. Go now to your own family, where you belong, and live happily.\"",
+    "So the young jackal went quietly into the forest to find other jackals. He was sad, but he knew his mother was wise, and he lived a happy life being himself."
+  ],
+  "moral": "Everyone is different. Know who you are and be proud of it.",
+  "moral_hi": "अपनी पहचान पर गर्व करो।",
+  "quiz": {
+    "question": "Who did the jackal grow up with?",
+    "answer": "Two lion cubs, raised by a lioness."
+  },
+  "note": "",
+  "retold_by": "Team Nani (own retelling of a traditional tale)"
+}

@@ -1,0 +1,40 @@
+{
+  "id": "elephant_dog",
+  "title": "The Elephant and the Dog",
+  "title_hi": "हाथी और कुत्ता",
+  "collection": "Jataka tale",
+  "themes": [
+    "friendship",
+    "kindness",
+    "animals",
+    "king"
+  ],
+  "mood": "gentle",
+  "bedtime": true,
+  "age_min": 4,
+  "minutes": 5,
+  "characters": [
+    "the royal elephant",
+    "a thin stray dog",
+    "the elephant keeper",
+    "a farmer",
+    "the king"
+  ],
+  "summary": "The king's grand elephant and a little stray dog become best friends, and the elephant cannot live without him.",
+  "parts": [
+    "The king had a grand royal elephant who lived in a big stable and ate the best food. One day, a thin, hungry stray dog sneaked into the stable and ate the little bits of rice the elephant had dropped.",
+    "The dog came back every day. The elephant noticed him and did not mind. Soon he began to share his food on purpose. The dog grew healthy and happy, and the two became the best of friends. They ate together, played together and slept side by side.",
+    "One day a farmer saw the dog and said to the elephant keeper, \"I'll buy that dog.\" The keeper sold the dog for a few coins, and the farmer took him far away to his village.",
+    "The elephant was heartbroken. He would not eat. He would not drink. He would not even take his bath. The king was worried and sent his wise minister to find out what was wrong.",
+    "The minister looked at the elephant and said, \"He is not ill. He is lonely. He misses his friend.\" The king ordered, \"Whoever has the elephant's dog must bring him back!\"",
+    "The farmer quickly let the dog go, and the dog ran all the way back to the stable. The elephant was so happy that he lifted the dog with his trunk and put him on his head. From that day, the two friends were never apart again."
+  ],
+  "moral": "True friendship can grow between anyone, big or small. Friends make life happy.",
+  "moral_hi": "सच्ची दोस्ती सबसे बड़ा खज़ाना है।",
+  "quiz": {
+    "question": "Why did the elephant stop eating?",
+    "answer": "He missed his friend the dog."
+  },
+  "note": "",
+  "retold_by": "Team Nani (own retelling of a traditional tale)"
+}

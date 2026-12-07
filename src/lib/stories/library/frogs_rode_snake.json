@@ -1,0 +1,36 @@
+{
+  "id": "frogs_rode_snake",
+  "title": "The Frogs That Rode a Snake",
+  "title_hi": "साँप की सवारी करने वाले मेंढक",
+  "collection": "Panchatantra",
+  "themes": [
+    "trickery",
+    "false friends",
+    "foolishness"
+  ],
+  "mood": "dark",
+  "bedtime": false,
+  "age_min": 8,
+  "minutes": 5,
+  "characters": [
+    "Mandavisha the old snake",
+    "Jalapada the frog king",
+    "the frogs of the pond"
+  ],
+  "summary": "An old snake offers to give the frog king rides on his back, and the frog king is too flattered to see the trick.",
+  "parts": [
+    "An old snake named Mandavisha was too slow to catch frogs anymore. So he thought of a trick. He went to a pond full of frogs and lay quietly on the bank, looking very sad.",
+    "The frogs asked him, \"Why aren't you catching us?\" The snake said, \"I have been cursed. Now I must carry frogs on my back, and I may eat only what the frogs give me.\"",
+    "The frog king, Jalapada, was delighted. He climbed onto the snake's back with his ministers, and the snake carried them all around the pond. The frog king felt very grand. \"What a fine ride!\" he said.",
+    "After some days, the snake moved more and more slowly. \"I am weak with hunger, Maharaj,\" he said. The foolish frog king said, \"Then eat a few of the ordinary frogs.\"",
+    "So every day, the snake ate some of the frogs, while the frog king enjoyed his rides. Soon the pond grew empty. And one day, when no other frogs were left, the snake ate the frog king too."
+  ],
+  "moral": "Don't trust your enemy because he flatters you. And never give away others to keep yourself comfortable.",
+  "moral_hi": "दुश्मन की चिकनी-चुपड़ी बातों में मत आओ।",
+  "quiz": {
+    "question": "Why did the frog king let the snake eat other frogs?",
+    "answer": "He wanted to keep enjoying his rides on the snake's back."
+  },
+  "note": "The snake eats all the frogs. Keep it light and short.",
+  "retold_by": "Team Nani (own retelling of a traditional tale)"
+}

@@ -1,0 +1,35 @@
+{
+  "id": "old_stag",
+  "title": "The Sick Old Stag",
+  "title_hi": "बीमार बूढ़ा हिरण",
+  "collection": "Fable (also told as \"The Sick Stag\" in Aesop)",
+  "themes": [
+    "true friends",
+    "kindness",
+    "forest"
+  ],
+  "mood": "gentle",
+  "bedtime": true,
+  "age_min": 6,
+  "minutes": 4,
+  "characters": [
+    "a kind old stag",
+    "the forest animals"
+  ],
+  "summary": "When a kind old stag falls ill, lots of animals come to visit him, but not all of them come to help.",
+  "parts": [
+    "A kind old stag lived on a small hill covered with soft green grass. Every animal in the forest loved him, because he was always gentle and helpful.",
+    "One winter, the stag fell ill and grew too weak to walk. He lay on his hill and ate only a little grass close to him, saving the rest so he could slowly get better.",
+    "His friends came to visit him and ask how he was. They saw the soft green grass and said, \"What lovely grass!\" The news spread, and more and more animals came to \"visit\" the stag.",
+    "Each one said, \"Get well soon, dear stag!\" and then ate a big mouthful of his grass. Some came every day, and they did not care about the stag at all. They only cared about the grass.",
+    "Soon there was no grass left on the hill. The poor stag became weaker and weaker, because his so-called friends had eaten all his food."
+  ],
+  "moral": "Not everyone who visits you is your true friend. True friends help, they don't just take.",
+  "moral_hi": "सच्चा दोस्त मदद करता है, सिर्फ लेता नहीं।",
+  "quiz": {
+    "question": "What did the visitors eat?",
+    "answer": "The stag's green grass."
+  },
+  "note": "",
+  "retold_by": "Team Nani (own retelling of a traditional tale)"
+}

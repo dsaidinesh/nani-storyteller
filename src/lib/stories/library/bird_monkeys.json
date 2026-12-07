@@ -1,0 +1,35 @@
+{
+  "id": "bird_monkeys",
+  "title": "The Bird and the Monkeys",
+  "title_hi": "चिड़िया और बंदर",
+  "collection": "Panchatantra",
+  "themes": [
+    "giving advice",
+    "kindness",
+    "respect"
+  ],
+  "mood": "gentle",
+  "bedtime": true,
+  "age_min": 5,
+  "minutes": 4,
+  "characters": [
+    "Sugrihi the weaver bird",
+    "a group of monkeys"
+  ],
+  "summary": "A little bird in a cosy nest gives shivering monkeys good advice, and they do not like it at all.",
+  "parts": [
+    "A little weaver bird named Sugrihi lived in a cosy nest on a tree. She had woven it herself, strand by strand. It kept her warm and dry in every season.",
+    "One cold winter night it began to rain heavily. A group of monkeys came and sat under the tree. They were wet and shivering. \"Brrr! So cold!\" they cried.",
+    "The little bird peeped out of her nest. \"Dear monkeys, you have hands and feet just like people. Why don't you build yourselves a house? Then you would be warm and dry like me.\"",
+    "The monkeys got angry. \"How dare this tiny bird teach us! She is sitting cosy in her nest and making fun of us!\" One angry monkey climbed the tree and tore her nest to pieces.",
+    "The poor bird flew away into the rain. Her home was gone. She thought sadly, \"I gave advice to those who did not want it, and now I have lost my home.\""
+  ],
+  "moral": "Give advice only to those who ask for it and are ready to listen.",
+  "moral_hi": "बिना माँगे सलाह मत दो।",
+  "quiz": {
+    "question": "What did the angry monkeys do?",
+    "answer": "They tore the little bird's nest to pieces."
+  },
+  "note": "",
+  "retold_by": "Team Nani (own retelling of a traditional tale)"
+}

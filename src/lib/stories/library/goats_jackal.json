@@ -1,0 +1,35 @@
+{
+  "id": "goats_jackal",
+  "title": "The Fighting Goats and the Jackal",
+  "title_hi": "लड़ते मेढ़े और सियार",
+  "collection": "Panchatantra",
+  "themes": [
+    "greed",
+    "don't get in the middle of a fight",
+    "funny"
+  ],
+  "mood": "funny",
+  "bedtime": true,
+  "age_min": 5,
+  "minutes": 4,
+  "characters": [
+    "two big rams",
+    "a greedy jackal"
+  ],
+  "summary": "A greedy jackal sees two rams fighting and runs between them to lick up a snack.",
+  "parts": [
+    "Two big rams were fighting on a field. They stepped back, then ran at each other and banged their heads together. Thud! Again and again. Their heads began to bleed a little, and drops fell on the ground.",
+    "A greedy jackal was passing by. He saw the drops and licked his lips. \"Delicious! I will lick them up before anyone else does.\"",
+    "An old man watching from the side called out, \"Jackal, don't go in there! You will get hurt!\" But the jackal was too greedy to listen.",
+    "The jackal ran right into the middle, between the two rams. Just then, the rams stepped back and ran at each other again, as fast as they could.",
+    "Thud! The jackal was caught between their two hard heads. He was knocked flat, and he never got his snack. The rams did not even notice he was there."
+  ],
+  "moral": "Greed makes us do foolish things. Stay out of other people's fights.",
+  "moral_hi": "लालच में अंधे मत बनो।",
+  "quiz": {
+    "question": "Who warned the jackal?",
+    "answer": "An old man watching the fight."
+  },
+  "note": "The jackal is crushed in the old telling. \"Knocked flat\" is enough.",
+  "retold_by": "Team Nani (own retelling of a traditional tale)"
+}

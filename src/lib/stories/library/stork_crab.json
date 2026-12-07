@@ -1,0 +1,38 @@
+{
+  "id": "stork_crab",
+  "title": "The Stork and the Crab",
+  "title_hi": "बगुला और केकड़ा",
+  "collection": "Panchatantra",
+  "themes": [
+    "trickery",
+    "clever",
+    "pond",
+    "standing up to a bully"
+  ],
+  "mood": "exciting",
+  "bedtime": true,
+  "age_min": 6,
+  "minutes": 6,
+  "characters": [
+    "an old stork",
+    "the fish of the pond",
+    "a brave crab"
+  ],
+  "summary": "A lazy old stork tricks the fish of a pond, until a brave crab finds out the truth.",
+  "parts": [
+    "Beside a pond full of fish lived an old stork. He had grown too slow to catch fish. So one day he stood by the water looking very sad, and did not even try to eat.",
+    "The fish and the crab asked him what was wrong. The stork sighed. \"I heard some fishermen say they will come and catch every fish in this pond. I am so worried for you all!\"",
+    "The fish were terrified. \"Please help us!\" The stork said, \"There is a big lake beyond the hill. I can carry you there, one by one, in my beak.\" The fish thanked him again and again.",
+    "Every day the stork carried away one fish. But he did not take it to any lake. He flew to a big rock, ate the fish, and came back for another. The stork grew fat and happy.",
+    "One day the crab said, \"Please take me to the lake too.\" The stork thought, \"A crab will make a tasty change!\" The crab held on to the stork's neck, and they flew away. Soon the crab saw the big rock, covered with fish bones.",
+    "The crab understood everything. He squeezed the stork's neck with his strong claws and did not let go, until the wicked stork fell down and could trick no one ever again. Then the crab walked back to the pond and told the fish the truth."
+  ],
+  "moral": "Do not trust someone just because they say sweet words. Look at what they do.",
+  "moral_hi": "मीठी बातों पर आँख बंद करके भरोसा मत करो।",
+  "quiz": {
+    "question": "What did the crab see on the big rock?",
+    "answer": "A heap of fish bones."
+  },
+  "note": "",
+  "retold_by": "Team Nani (own retelling of a traditional tale)"
+}

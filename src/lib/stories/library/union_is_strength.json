@@ -1,0 +1,37 @@
+{
+  "id": "union_is_strength",
+  "title": "Union is Strength",
+  "title_hi": "एकता में बल है",
+  "collection": "Panchatantra",
+  "themes": [
+    "teamwork",
+    "friendship",
+    "birds"
+  ],
+  "mood": "gentle",
+  "bedtime": true,
+  "age_min": 4,
+  "minutes": 5,
+  "characters": [
+    "Chitragriva, king of the doves",
+    "a flock of doves",
+    "a hunter",
+    "Hiranyaka the mouse"
+  ],
+  "summary": "A flock of doves caught in a hunter's net fly away together and find a friend to set them free.",
+  "parts": [
+    "A flock of doves was flying over a forest, led by their wise king Chitragriva. Down below, they saw rice grains scattered all over the ground. \"Food!\" they cried, and they flew down to eat.",
+    "But it was a trap. A hunter had spread a net under the rice. As soon as the doves landed, the net fell on them. They flapped and struggled, but they could not get out.",
+    "The hunter came running. The doves were scared, but the king said, \"Listen to me! If we all fly together at the same time, we can lift this net. One, two, three, fly!\"",
+    "All the doves flapped their wings together, and up went the net into the sky with the doves inside it! The hunter ran after them for a while, then gave up.",
+    "The king led them to his old friend Hiranyaka, a mouse who lived near a hill. The mouse was happy to see his friend. With his sharp little teeth, he nibbled and nibbled the net until every single dove was free."
+  ],
+  "moral": "When we work together, we can do things that no one can do alone.",
+  "moral_hi": "एकता में बल है।",
+  "quiz": {
+    "question": "How did the doves escape with the net?",
+    "answer": "They all flew up together at the same time."
+  },
+  "note": "",
+  "retold_by": "Team Nani (own retelling of a traditional tale)"
+}

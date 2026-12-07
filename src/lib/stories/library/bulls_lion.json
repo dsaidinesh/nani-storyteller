@@ -1,0 +1,35 @@
+{
+  "id": "bulls_lion",
+  "title": "The Lion and the Four Bulls",
+  "title_hi": "शेर और चार बैल",
+  "collection": "Fable (also told in Indian collections as \"The Separation of Friends\")",
+  "themes": [
+    "friendship",
+    "unity",
+    "don't believe gossip"
+  ],
+  "mood": "gentle",
+  "bedtime": true,
+  "age_min": 5,
+  "minutes": 5,
+  "characters": [
+    "four bull friends",
+    "a hungry lion"
+  ],
+  "summary": "Four bulls who always stand together are safe from the lion, until he finds a way to make them quarrel.",
+  "parts": [
+    "Four strong bulls were the best of friends. They grazed together in the same field every day, ate together and slept together.",
+    "A hungry lion watched them from the bushes. Whenever he came close, the four bulls stood in a circle with their tails together and their sharp horns pointing out. The lion could never get near them.",
+    "So the lion thought of a trick. When one bull grazed a little apart, the lion whispered to him, \"Do you know what your friends say about you behind your back?\" And he told him lies. He did the same to each bull, one by one.",
+    "The bulls began to doubt each other. Soon they stopped talking and started fighting. Each one went to graze alone in a different corner of the field.",
+    "That was exactly what the lion wanted. Now that the bulls were alone, they could not protect each other. One by one, the lion caught them all."
+  ],
+  "moral": "United we stand, divided we fall. Don't let anyone's gossip break your friendship.",
+  "moral_hi": "एकता में शक्ति है, फूट में विनाश।",
+  "quiz": {
+    "question": "How did the lion make the bulls quarrel?",
+    "answer": "He whispered lies to each bull about the others."
+  },
+  "note": "The lion catches the bulls at the end. Keep it brief.",
+  "retold_by": "Team Nani (own retelling of a traditional tale)"
+}

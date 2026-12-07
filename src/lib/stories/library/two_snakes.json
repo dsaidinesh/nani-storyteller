@@ -1,0 +1,37 @@
+{
+  "id": "two_snakes",
+  "title": "The Princess and the Two Snakes",
+  "title_hi": "राजकुमारी और दो साँप",
+  "collection": "Panchatantra",
+  "themes": [
+    "clever",
+    "listening carefully",
+    "kindness"
+  ],
+  "mood": "exciting",
+  "bedtime": true,
+  "age_min": 7,
+  "minutes": 6,
+  "characters": [
+    "a prince with a snake in his tummy",
+    "a clever princess",
+    "a snake in an anthill"
+  ],
+  "summary": "A clever princess overhears two snakes telling each other's secrets, and uses them to cure her husband.",
+  "parts": [
+    "Once there was a prince who was always weak and ill. Doctors could not help him, because a little snake was living inside his tummy, eating his food.",
+    "The prince married a kind and clever princess. He was so sad about his illness that he left the palace, and she went with him. They travelled to a far town and rested under a tree near an anthill.",
+    "While the prince slept, the snake in his tummy came up to breathe. Just then, another snake came out of the anthill. The two snakes began to quarrel.",
+    "The anthill snake said, \"You wicked snake! If someone gave this prince a drink of mustard seed water, you would be finished!\" The tummy snake shouted back, \"And you! If someone poured hot water into your anthill, they would find the pot of gold you are sitting on!\"",
+    "The princess heard every word. Quietly, she made mustard seed water and gave it to the prince. The tummy snake was driven out, and the prince felt strong and well again.",
+    "Then she poured hot water into the anthill, and the second snake was gone too. Under it, she found a big pot of gold coins. The prince and princess went home happy, healthy and rich."
+  ],
+  "moral": "Keep your ears open and your mind sharp. And be careful about telling secrets when you are angry.",
+  "moral_hi": "गुस्से में राज़ मत खोलो।",
+  "quiz": {
+    "question": "What cured the prince?",
+    "answer": "A drink of mustard seed water."
+  },
+  "note": "",
+  "retold_by": "Team Nani (own retelling of a traditional tale)"
+}

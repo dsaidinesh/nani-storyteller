@@ -1,0 +1,36 @@
+{
+  "id": "cats_judgement",
+  "title": "The Cat's Judgement",
+  "title_hi": "बिल्ली का न्याय",
+  "collection": "Panchatantra",
+  "themes": [
+    "quarrels",
+    "trickery",
+    "clever"
+  ],
+  "mood": "surprising",
+  "bedtime": true,
+  "age_min": 6,
+  "minutes": 5,
+  "characters": [
+    "a sparrow",
+    "a hare",
+    "a sly old cat"
+  ],
+  "summary": "A sparrow and a hare quarrel over a home and ask a holy-looking cat to judge between them.",
+  "parts": [
+    "A little sparrow lived in a hole in a big tree. One day he flew far away to eat grain in the fields, and he stayed away for many days.",
+    "While he was gone, a hare found the empty hole and made it his home. When the sparrow came back, he said, \"This is my house!\" The hare said, \"I live here now. It is mine!\"",
+    "They argued and argued. At last they said, \"Let us ask someone wise to decide.\" Nearby sat an old cat by the river, eyes half closed, saying prayers and looking very holy.",
+    "The sparrow and the hare went to the cat. \"Come closer,\" said the cat softly. \"I am old and cannot hear well. Come closer, closer, and tell me your story.\"",
+    "The two came very close to the cat. And in one quick jump, the cat caught them both and ate them up. That was the end of the quarrel, and the end of the sparrow and the hare."
+  ],
+  "moral": "When two people fight, a third one may take away everything. Solve your quarrels yourselves.",
+  "moral_hi": "दो की लड़ाई में तीसरे का फायदा होता है।",
+  "quiz": {
+    "question": "Why did the cat ask them to come closer?",
+    "answer": "He pretended he could not hear well, so he could catch them."
+  },
+  "note": "The cat eats the sparrow and the hare at the end. Keep it short and matter-of-fact.",
+  "retold_by": "Team Nani (own retelling of a traditional tale)"
+}

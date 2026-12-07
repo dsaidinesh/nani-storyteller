@@ -1,0 +1,36 @@
+{
+  "id": "sesame_seeds",
+  "title": "Shandili and the Sesame Seeds",
+  "title_hi": "शांडिली और तिल",
+  "collection": "Panchatantra",
+  "themes": [
+    "clever",
+    "there is always a reason",
+    "home"
+  ],
+  "mood": "gentle",
+  "bedtime": true,
+  "age_min": 6,
+  "minutes": 4,
+  "characters": [
+    "Shandili",
+    "her husband",
+    "a neighbour and the neighbour's wise mother"
+  ],
+  "summary": "Shandili offers a strange swap of clean sesame seeds for unclean ones, and a wise old woman wonders why.",
+  "parts": [
+    "A woman named Shandili wanted to make sweets for a festival. She soaked her sesame seeds, removed their husks, and spread them in the sun to dry. They looked shiny and clean.",
+    "While she was busy inside, a dog came and spoilt the seeds by putting its mouth on them. Shandili saw it and sighed. \"Now I cannot use these for a holy festival.\"",
+    "She had a clever idea. She took the cleaned seeds to her neighbours. \"Will anyone give me unhusked sesame seeds in exchange for these clean ones? Same amount!\"",
+    "One neighbour was happy. \"Clean seeds for unclean ones? What a good deal!\" But her old mother stopped her. \"Wait, my child. Nobody gives away clean seeds for dirty ones without a reason. Something must be wrong with them.\"",
+    "So the neighbour said no, and Shandili had to go home with her seeds. The wise old mother smiled. \"When something seems too good to be true, ask why.\""
+  ],
+  "moral": "When something seems too good to be true, there is usually a hidden reason. Ask why.",
+  "moral_hi": "बिना कारण कोई अच्छा सौदा नहीं देता।",
+  "quiz": {
+    "question": "Why did Shandili want to swap her seeds?",
+    "answer": "A dog had spoilt them."
+  },
+  "note": "",
+  "retold_by": "Team Nani (own retelling of a traditional tale)"
+}

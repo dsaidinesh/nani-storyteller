@@ -1,0 +1,371 @@
+## id: frogs_rode_snake
+title: The Frogs That Rode a Snake
+title_hi: साँप की सवारी करने वाले मेंढक
+collection: Panchatantra
+themes: trickery, false friends, foolishness
+mood: dark
+bedtime: no
+age_min: 8
+minutes: 5
+characters: Mandavisha the old snake; Jalapada the frog king; the frogs of the pond
+summary: An old snake offers to give the frog king rides on his back, and the frog king is too flattered to see the trick.
+parts:
+- An old snake named Mandavisha was too slow to catch frogs anymore. So he thought of a trick. He went to a pond full of frogs and lay quietly on the bank, looking very sad.
+- The frogs asked him, "Why aren't you catching us?" The snake said, "I have been cursed. Now I must carry frogs on my back, and I may eat only what the frogs give me."
+- The frog king, Jalapada, was delighted. He climbed onto the snake's back with his ministers, and the snake carried them all around the pond. The frog king felt very grand. "What a fine ride!" he said.
+- After some days, the snake moved more and more slowly. "I am weak with hunger, Maharaj," he said. The foolish frog king said, "Then eat a few of the ordinary frogs."
+- So every day, the snake ate some of the frogs, while the frog king enjoyed his rides. Soon the pond grew empty. And one day, when no other frogs were left, the snake ate the frog king too.
+moral: Don't trust your enemy because he flatters you. And never give away others to keep yourself comfortable.
+moral_hi: दुश्मन की चिकनी-चुपड़ी बातों में मत आओ।
+quiz: Why did the frog king let the snake eat other frogs? | He wanted to keep enjoying his rides on the snake's back.
+note: The snake eats all the frogs. Keep it light and short.
+
+## id: warrior_potter
+title: The Warrior Potter
+title_hi: कुम्हार योद्धा
+collection: Panchatantra
+themes: honesty, truth, funny
+mood: funny
+bedtime: yes
+age_min: 6
+minutes: 5
+characters: Yudhishthira the potter; a king; the king's soldiers
+summary: A potter with a big scar on his forehead is mistaken for a brave warrior, until he tells the truth.
+parts:
+- A potter named Yudhishthira once fell on the broken pieces of a pot in his workshop. He got a big cut on his forehead, which healed into a long scar.
+- Some years later, there was a famine, and the potter went to another kingdom to find work. The king saw his big scar and thought, "This man must be a great warrior who has fought many battles!"
+- The king gave him a high place in the army, fine clothes and good food. The potter was happy and did not say anything. The other soldiers were jealous.
+- One day a war was about to begin. The king asked him kindly, "Brave warrior, in which great battle did you get that scar?" The potter was honest. "Maharaj, I am only a potter. I fell on a broken pot."
+- The king was surprised and embarrassed. "You must leave my army at once, before the other soldiers find out." The potter begged to stay and fight, but the king said, "You are good, but you are not a warrior. Go home and make your pots."
+moral: Tell the truth from the beginning. And don't judge people only by how they look.
+moral_hi: दिखावे से किसी को मत परखो, और सच बोलो।
+quiz: How did the potter really get his scar? | He fell on the broken pieces of a pot.
+
+## id: four_learned_fools
+title: The Four Learned Fools
+title_hi: चार मूर्ख विद्वान
+collection: Panchatantra
+themes: funny, common sense, books and real life
+mood: funny
+bedtime: yes
+age_min: 7
+minutes: 6
+characters: four young scholars who have read every book; a donkey; a camel; a village family
+summary: Four scholars follow the words of their books exactly, with very silly results.
+parts:
+- Four young men studied for twelve whole years and learned every book by heart. But they had no common sense at all. One day they set off home together.
+- On the way, they reached a crossroads and could not decide which road to take. One of them remembered a line from a book: "The right road is the one the crowd takes." Just then a crowd passed by, so they followed it. It was going to a cremation ground!
+- There they saw a donkey standing quietly. Another scholar remembered, "A true friend is one who stands by you at the cremation ground." So they hugged the donkey and called him their dear friend.
+- Then a camel came running fast. "Dharma moves fast!" said the third scholar, remembering another line. "So this camel must be dharma itself, our friend's brother!" They tied the camel to the donkey. The donkey's owner came running and chased them away with a stick.
+- At last a kind family in a village invited them for dinner. One was served long thin noodles. "A book says, 'Long threads bring trouble,'" he said, and he refused to eat. Another got puffed puris. "Things that swell too much do not last long," he said, and he refused too. The third got vadas with holes. "Holes bring bad luck," he said, and he left them.
+- So the four learned scholars went home hungry, with their heads full of books and their stomachs empty. The villagers laughed and laughed.
+moral: Book learning is useful, but you also need common sense to use it.
+moral_hi: पढ़ाई के साथ समझदारी भी चाहिए।
+quiz: Why did the scholars call the donkey their friend? | A book said a true friend stands by you at the cremation ground, and the donkey was standing there.
+note: The old telling has a river scene that ends badly; this version keeps only the funny episodes.
+
+## id: sesame_seeds
+title: Shandili and the Sesame Seeds
+title_hi: शांडिली और तिल
+collection: Panchatantra
+themes: clever, there is always a reason, home
+mood: gentle
+bedtime: yes
+age_min: 6
+minutes: 4
+characters: Shandili; her husband; a neighbour and the neighbour's wise mother
+summary: Shandili offers a strange swap of clean sesame seeds for unclean ones, and a wise old woman wonders why.
+parts:
+- A woman named Shandili wanted to make sweets for a festival. She soaked her sesame seeds, removed their husks, and spread them in the sun to dry. They looked shiny and clean.
+- While she was busy inside, a dog came and spoilt the seeds by putting its mouth on them. Shandili saw it and sighed. "Now I cannot use these for a holy festival."
+- She had a clever idea. She took the cleaned seeds to her neighbours. "Will anyone give me unhusked sesame seeds in exchange for these clean ones? Same amount!"
+- One neighbour was happy. "Clean seeds for unclean ones? What a good deal!" But her old mother stopped her. "Wait, my child. Nobody gives away clean seeds for dirty ones without a reason. Something must be wrong with them."
+- So the neighbour said no, and Shandili had to go home with her seeds. The wise old mother smiled. "When something seems too good to be true, ask why."
+moral: When something seems too good to be true, there is usually a hidden reason. Ask why.
+moral_hi: बिना कारण कोई अच्छा सौदा नहीं देता।
+quiz: Why did Shandili want to swap her seeds? | A dog had spoilt them.
+
+## id: camel_with_bell
+title: The Camel With a Bell
+title_hi: घंटी वाला ऊँट
+collection: Panchatantra
+themes: listening to advice, pride, staying together
+mood: sad
+bedtime: no
+age_min: 7
+minutes: 4
+characters: Ujjvalaka the cart-maker; a proud camel with a bell; the camel herd; a lion
+summary: A proud camel with a bell around his neck refuses to stay with the herd, and the bell gives him away.
+parts:
+- A poor cart-maker found a baby camel in the forest and took it home. He looked after it lovingly, and soon he had a whole herd of camels and became rich.
+- His very first camel was his favourite. He tied a beautiful bell around its neck. The camel became very proud. "I am special," he thought. "I don't need to stay with the others."
+- When the herd went to the forest to graze, the proud camel always wandered away alone, ding, ding, ding, with his bell ringing. The other camels warned him, "Stay with us! It is safer together." But he would not listen.
+- One day, a lion in the forest heard the sound of the bell, ding, ding, ding. He followed the sound and found the camel all alone, far away from the herd. The camel could not escape.
+- That evening the herd came home, but the proud camel with the bell never came back. The others remembered, "If only he had stayed with us."
+moral: Listen to good advice, and don't let pride make you walk away from those who keep you safe.
+moral_hi: घमंड नुकसान करता है।
+quiz: How did the lion find the camel? | He followed the sound of the bell.
+note: The lion catches the camel. Keep it brief.
+
+## id: crows_owls
+title: The War of the Crows and the Owls
+title_hi: कौवे और उल्लू
+collection: Panchatantra
+themes: wisdom, clever plan, kings, old and young
+mood: exciting
+bedtime: yes
+age_min: 8
+minutes: 7
+characters: Meghavarna, king of the crows; Sthirajivi, his wise old minister; Arimardana, king of the owls
+summary: The crows cannot beat the owls by fighting, so a wise old crow comes up with a daring plan.
+parts:
+- In a great banyan tree lived the crows and their king, Meghavarna. Nearby, in a dark cave, lived the owls and their king, Arimardana. The two were old enemies. Every night, when crows cannot see, the owls attacked the crows.
+- The crow king called his ministers. "What shall we do?" Some said fight, some said run away. The wisest and oldest minister, Sthirajivi, said, "We cannot win by fighting at night. We must win by cleverness. I have a plan."
+- The crows pretended to have a big fight. They pulled out some of Sthirajivi's feathers and left him lying under the tree, as if he had been thrown out. Then all the crows flew away.
+- That night the owls came. Sthirajivi cried, "Please save me! My own king threw me out because I wanted peace with you. Let me live with you and serve you." Some owls said, "Don't trust him!" But the owl king said, "He is old and hurt. Let him stay."
+- So the old crow lived at the door of the owls' cave. Every day he quietly gathered dry sticks and grass there, "to make a nest." And he watched and learned all the owls' secrets.
+- One sunny day, when owls cannot see well and were all asleep inside, Sthirajivi flew back to the crows. Together they lit the sticks at the cave's mouth. Smoke and fire filled the cave, and the owl kingdom was destroyed. The crows lived in peace from that day on.
+moral: Cleverness and patience can win where strength cannot. And listen to wise elders.
+moral_hi: बुद्धिमानी से बड़ी से बड़ी मुश्किल हल होती है।
+quiz: Why did the crows pull out the old crow's feathers? | So the owls would believe he had been thrown out.
+note: The owls are defeated by fire at the end. Keep that part short.
+
+## id: tittibha_sea
+title: The Little Birds and the Sea
+title_hi: टिटहरी और समुद्र
+collection: Panchatantra
+themes: courage, never give up, small but strong, sea
+mood: exciting
+bedtime: yes
+age_min: 5
+minutes: 5
+characters: a pair of tittibha birds; the proud sea; the birds of the world; Garuda, king of birds
+summary: The proud sea takes a tiny bird's eggs, and the little bird refuses to give up until she gets them back.
+parts:
+- A pair of small tittibha birds lived on the seashore. When it was time to lay eggs, the husband said, "Let's find a safe place away from the waves." The wife said, "Don't worry. The sea will not dare to harm us."
+- The proud sea heard this and laughed. "Let me see how strong this little bird is!" So when the eggs were laid, a big wave came up and swept them all away into the deep water.
+- The wife bird cried, but then she got angry. "I will dry up the whole sea, drop by drop, until I get my eggs back!" She began to scoop water with her tiny beak and throw it on the sand.
+- Other birds saw her and laughed. But slowly, they began to help her. More and more birds came. Finally, all the birds went to Garuda, the mighty king of birds, and asked for his help.
+- Garuda went to Lord Vishnu, who rides on him. Lord Vishnu said to the sea, "Give back the little bird's eggs at once!" The sea was frightened. A gentle wave came and placed every egg back on the shore, safe and whole.
+moral: Never give up, however small you are. With courage and friends, you can stand up to the mighty.
+moral_hi: हिम्मत मत हारो।
+quiz: Who finally made the sea give back the eggs? | Lord Vishnu, after Garuda asked him.
+
+## id: goats_jackal
+title: The Fighting Goats and the Jackal
+title_hi: लड़ते मेढ़े और सियार
+collection: Panchatantra
+themes: greed, don't get in the middle of a fight, funny
+mood: funny
+bedtime: yes
+age_min: 5
+minutes: 4
+characters: two big rams; a greedy jackal
+summary: A greedy jackal sees two rams fighting and runs between them to lick up a snack.
+parts:
+- Two big rams were fighting on a field. They stepped back, then ran at each other and banged their heads together. Thud! Again and again. Their heads began to bleed a little, and drops fell on the ground.
+- A greedy jackal was passing by. He saw the drops and licked his lips. "Delicious! I will lick them up before anyone else does."
+- An old man watching from the side called out, "Jackal, don't go in there! You will get hurt!" But the jackal was too greedy to listen.
+- The jackal ran right into the middle, between the two rams. Just then, the rams stepped back and ran at each other again, as fast as they could.
+- Thud! The jackal was caught between their two hard heads. He was knocked flat, and he never got his snack. The rams did not even notice he was there.
+moral: Greed makes us do foolish things. Stay out of other people's fights.
+moral_hi: लालच में अंधे मत बनो।
+quiz: Who warned the jackal? | An old man watching the fight.
+note: The jackal is crushed in the old telling. "Knocked flat" is enough.
+
+## id: monkey_wedge
+title: The Monkey and the Wedge
+title_hi: बंदर और कील
+collection: Panchatantra
+themes: curiosity, mind your own business, funny
+mood: funny
+bedtime: yes
+age_min: 5
+minutes: 4
+characters: carpenters building a temple; a curious monkey
+summary: A curious monkey cannot resist pulling out a wooden wedge that the carpenters left in a half-sawn log.
+parts:
+- Some carpenters were building a temple near a forest. They were cutting a big log in half with a saw. At lunchtime, they put a wooden wedge in the cut, so it would stay open, and went away to eat.
+- A group of monkeys came jumping down from the trees. They began to play with the carpenters' tools. The leader said, "Be careful. Don't touch things you don't understand."
+- But one very curious monkey climbed onto the half-cut log. He sat right on top of the gap, with his tail hanging down into the crack. "What is this funny thing stuck in here?" he wondered.
+- He grabbed the wedge with both hands and pulled, and pulled, and pulled. At last, with a pop, the wedge came out!
+- Snap! The two halves of the log closed tightly together, and the monkey's tail was caught in the crack. "Ow, ow, ow!" he cried. The other monkeys shook their heads. "We told you not to meddle with things you don't understand."
+moral: Don't meddle with things that are not your business, especially things you don't understand.
+moral_hi: दूसरों के काम में दखल मत दो।
+quiz: What happened when the monkey pulled out the wedge? | The log snapped shut and caught his tail.
+note: In the old telling the monkey does not survive; this gentler version ends with his tail stuck.
+
+## id: jackal_strategy
+title: The Jackal's Clever Strategy
+title_hi: चालाक सियार
+collection: Panchatantra
+themes: clever, quick thinking, forest, funny
+mood: funny
+bedtime: yes
+age_min: 6
+minutes: 6
+characters: Mahachaturaka the jackal; a lion; a tiger; a leopard; another jackal
+summary: A jackal finds a huge feast but cannot open it alone, so he tricks four bigger animals one by one.
+parts:
+- A clever jackal named Mahachaturaka found a dead elephant in the forest. "What a feast!" he thought. But the elephant's skin was too thick for his small teeth. He sat and waited for an idea.
+- A lion came along. The jackal bowed. "Maharaj, I am guarding this elephant for you." The proud lion said, "I never eat what someone else has hunted. You keep it." And he went away.
+- Next came a tiger. The jackal said quickly, "Careful! The lion hunted this elephant and asked me to guard it. He said if a tiger touches it, he will hunt the tiger next!" The tiger was scared and ran off.
+- Then came a leopard. The jackal had a plan. "Friend, you look hungry. Eat a little, but quickly, before the lion comes back. I will keep watch." The leopard's sharp teeth tore open the thick skin.
+- As soon as the skin was open, the jackal shouted, "The lion is coming!" The leopard ran away as fast as he could.
+- Finally, another jackal came. Mahachaturaka growled and chased him away, because they were the same size. Then he sat down and enjoyed his feast for many days.
+moral: Deal with each problem in its own way. Use your brain to solve what strength cannot.
+moral_hi: हर समस्या का हल अलग तरीके से निकालो।
+quiz: How did the jackal get the thick skin opened? | He let the leopard bite it open, then scared him away.
+
+## id: lioness_young_jackal
+title: The Jackal Raised by a Lioness
+title_hi: शेरनी और सियार का बच्चा
+collection: Panchatantra
+themes: being yourself, family, courage
+mood: gentle
+bedtime: yes
+age_min: 6
+minutes: 5
+characters: a lioness; her two lion cubs; a baby jackal
+summary: A lioness raises a lost baby jackal with her own cubs, but one day the brothers learn they are different.
+parts:
+- A lion found a tiny baby jackal alone in the forest. He felt sorry for it and brought it home to the lioness. "Raise him with our cubs," he said. So the lioness took care of the baby jackal like her own son.
+- The three little ones grew up together, playing, running and eating side by side. They thought they were all brothers.
+- One day, the three went out to play and saw a wild elephant. The two lion cubs wanted to attack it bravely. But the jackal was scared. "Run! It is too big!" He ran home, and the lion cubs followed him.
+- At home, the lion cubs laughed and told their mother, "Our brother ran away from the elephant!" The jackal felt angry and embarrassed. "I am as brave as you are!" he shouted.
+- The lioness took him aside gently. "My son, you are brave and clever and good. But you are a jackal, and your brothers are lions. When they grow up, they will understand. Go now to your own family, where you belong, and live happily."
+- So the young jackal went quietly into the forest to find other jackals. He was sad, but he knew his mother was wise, and he lived a happy life being himself.
+moral: Everyone is different. Know who you are and be proud of it.
+moral_hi: अपनी पहचान पर गर्व करो।
+quiz: Who did the jackal grow up with? | Two lion cubs, raised by a lioness.
+
+## id: mouse_maid
+title: The Mouse Maiden
+title_hi: चुहिया की शादी
+collection: Panchatantra
+themes: being yourself, funny, family, nature
+mood: funny
+bedtime: yes
+age_min: 5
+minutes: 6
+characters: a sage; a little mouse who becomes a girl; the Sun; the Cloud; the Wind; the Mountain; a mouse
+summary: A sage turns a little mouse into a girl, and searches the world for the strongest husband for her.
+parts:
+- A sage was praying by the river Ganga when a little mouse fell from the sky, dropped by a hawk. The kind sage caught it, and with his magic powers he turned the mouse into a little girl. He took her home and raised her as his daughter.
+- When she grew up, the sage said, "I will find you the strongest husband in the whole world." He called the Sun. "O Sun, will you marry my daughter?" But the girl said, "He is too hot!"
+- The Sun said, "The Cloud is stronger than me. He can hide me." So the sage called the Cloud. But the girl said, "He is too dark and grumbly!"
+- The Cloud said, "The Wind is stronger than me. He blows me away." So the sage called the Wind. The girl said, "He is too restless!" The Wind said, "The Mountain is stronger than me. I cannot move him."
+- So the sage called the Mountain. The girl said, "He is too hard and cold!" The Mountain laughed. "The mouse is stronger than me. Mice dig holes in me wherever they like!"
+- So the sage called a handsome young mouse. The girl smiled shyly. "Yes, I like him!" The sage understood, and with his magic he turned her back into a mouse. The two mice married and lived happily ever after.
+moral: You can change how someone looks, but not who they really are. Be happy being yourself.
+moral_hi: असली स्वभाव नहीं बदलता।
+quiz: Who did the mouse maiden finally marry? | A young mouse.
+
+## id: bird_monkeys
+title: The Bird and the Monkeys
+title_hi: चिड़िया और बंदर
+collection: Panchatantra
+themes: giving advice, kindness, respect
+mood: gentle
+bedtime: yes
+age_min: 5
+minutes: 4
+characters: Sugrihi the weaver bird; a group of monkeys
+summary: A little bird in a cosy nest gives shivering monkeys good advice, and they do not like it at all.
+parts:
+- A little weaver bird named Sugrihi lived in a cosy nest on a tree. She had woven it herself, strand by strand. It kept her warm and dry in every season.
+- One cold winter night it began to rain heavily. A group of monkeys came and sat under the tree. They were wet and shivering. "Brrr! So cold!" they cried.
+- The little bird peeped out of her nest. "Dear monkeys, you have hands and feet just like people. Why don't you build yourselves a house? Then you would be warm and dry like me."
+- The monkeys got angry. "How dare this tiny bird teach us! She is sitting cosy in her nest and making fun of us!" One angry monkey climbed the tree and tore her nest to pieces.
+- The poor bird flew away into the rain. Her home was gone. She thought sadly, "I gave advice to those who did not want it, and now I have lost my home."
+moral: Give advice only to those who ask for it and are ready to listen.
+moral_hi: बिना माँगे सलाह मत दो।
+quiz: What did the angry monkeys do? | They tore the little bird's nest to pieces.
+
+## id: hermit_mouse
+title: The Hermit and the Mouse
+title_hi: साधु और चूहा
+collection: Panchatantra
+themes: clever, mystery, there is always a reason
+mood: gentle
+bedtime: yes
+age_min: 6
+minutes: 5
+characters: Tamrachuda the hermit; Hiranyaka the mouse; Brihatsphik, a visiting monk
+summary: A mouse can jump higher than any mouse should, and a wise visitor solves the mystery.
+parts:
+- A hermit named Tamrachuda lived in a small temple. Every day, he begged for food, ate some, and kept the rest in a bowl hung high on a peg. But every night a mouse named Hiranyaka jumped up and ate the food!
+- The hermit tried everything. He hung the bowl higher and higher. He banged a stick on the floor to scare the mouse. But the mouse could still jump all the way up to the bowl.
+- One day a monk named Brihatsphik came to visit. He was annoyed that the hermit kept banging his stick while they talked. The hermit explained about the mouse.
+- The visitor thought for a moment. "A mouse cannot jump so high without a reason. There must be something that makes him feel strong and bold. Let us find his hole and dig."
+- They followed the mouse's tracks and dug up his hole. Inside they found a big pile of treasure! The mouse had been sleeping on it. They took the treasure away to use it for good.
+- After that, the mouse felt weak and worried. He tried to jump up to the bowl, but he could not reach it anymore. He knew his confidence had come from his treasure.
+moral: Behind every strange thing there is a reason. Look for it, and you will solve the mystery.
+moral_hi: हर बात के पीछे कोई कारण होता है।
+quiz: What was hidden in the mouse's hole? | A pile of treasure.
+
+## id: bulls_lion
+title: The Lion and the Four Bulls
+title_hi: शेर और चार बैल
+collection: Fable (also told in Indian collections as "The Separation of Friends")
+themes: friendship, unity, don't believe gossip
+mood: gentle
+bedtime: yes
+age_min: 5
+minutes: 5
+characters: four bull friends; a hungry lion
+summary: Four bulls who always stand together are safe from the lion, until he finds a way to make them quarrel.
+parts:
+- Four strong bulls were the best of friends. They grazed together in the same field every day, ate together and slept together.
+- A hungry lion watched them from the bushes. Whenever he came close, the four bulls stood in a circle with their tails together and their sharp horns pointing out. The lion could never get near them.
+- So the lion thought of a trick. When one bull grazed a little apart, the lion whispered to him, "Do you know what your friends say about you behind your back?" And he told him lies. He did the same to each bull, one by one.
+- The bulls began to doubt each other. Soon they stopped talking and started fighting. Each one went to graze alone in a different corner of the field.
+- That was exactly what the lion wanted. Now that the bulls were alone, they could not protect each other. One by one, the lion caught them all.
+moral: United we stand, divided we fall. Don't let anyone's gossip break your friendship.
+moral_hi: एकता में शक्ति है, फूट में विनाश।
+quiz: How did the lion make the bulls quarrel? | He whispered lies to each bull about the others.
+note: The lion catches the bulls at the end. Keep it brief.
+
+## id: four_friends_hunter
+title: The Four Friends and the Hunter
+title_hi: चार दोस्त और शिकारी
+collection: Panchatantra
+themes: friendship, teamwork, clever, forest
+mood: exciting
+bedtime: yes
+age_min: 4
+minutes: 6
+characters: Laghupatanaka the crow; Hiranyaka the mouse; Mantharaka the tortoise; Chitranga the deer; a hunter
+summary: A crow, a mouse, a tortoise and a deer use each of their special skills to save one another from a hunter.
+parts:
+- In a forest lived four best friends: a crow, a mouse, a tortoise and a deer. Every evening they met by the lake to talk and laugh together.
+- One evening, the deer did not come. The friends were worried. The crow flew up high to look, and he found the deer caught in a hunter's net! He flew back and told the others.
+- The crow carried the mouse on his back to the deer. The mouse quickly nibbled through the net, and the deer was free. But the slow tortoise had followed them, and just then the hunter arrived!
+- The deer, the mouse and the crow ran and flew away quickly. But the poor tortoise was too slow. The hunter caught him, tied him in his bag, and started walking home.
+- The friends made a clever plan. The deer ran ahead and lay down by the path, as if he were dead. The crow sat on him, pretending to peck at him. The hunter saw the deer and thought, "A deer! Even better!" He put down his bag and ran towards it.
+- While he was running, the mouse nibbled open the bag, and the tortoise slipped into the lake. Then the deer jumped up and ran away, and the crow flew off. The hunter went home with nothing, and the four friends were together again.
+moral: Good friends help each other. When everyone uses their own special skill, together they are unbeatable.
+moral_hi: सच्चे दोस्त हर मुसीबत में साथ देते हैं।
+quiz: What did the deer pretend to do to save the tortoise? | He pretended to be dead, so the hunter would put down his bag.
+
+## id: thirsty_crow
+title: The Thirsty Crow
+title_hi: प्यासा कौवा
+collection: Indian folk tale
+themes: never give up, clever, thinking
+mood: gentle
+bedtime: yes
+age_min: 3
+minutes: 4
+characters: a thirsty crow
+summary: On a hot day, a thirsty crow finds a pot with very little water, and thinks of a clever way to drink.
+parts:
+- On a very hot summer day, a crow flew over the fields looking for water. The sun was strong, the ponds were dry, and the crow was very, very thirsty.
+- At last the crow saw a clay pot in a garden. He flew down happily and looked inside. There was a little water at the very bottom, but his beak could not reach it.
+- The crow tried to push the pot over, but it was too heavy. He did not give up. He sat on a branch and thought hard about what he could do.
+- Then he saw small pebbles lying on the ground. He had an idea! He picked up one pebble in his beak and dropped it into the pot. Then another, and another.
+- With every pebble, the water rose a little higher. Plop, plop, plop. Slowly the water came up near the top of the pot.
+- At last the crow could reach the water. He drank and drank until he was no longer thirsty, then flew away happily into the evening sky.
+moral: When we think calmly and keep trying, we can find a way.
+moral_hi: कोशिश करने वालों की हार नहीं होती।
+quiz: What did the crow drop into the pot? | Pebbles.

@@ -1,0 +1,38 @@
+{
+  "id": "elephant_sparrows",
+  "title": "The Elephant and the Sparrows",
+  "title_hi": "हाथी और गौरैया",
+  "collection": "Panchatantra",
+  "themes": [
+    "teamwork",
+    "small but strong",
+    "friendship",
+    "standing up to a bully"
+  ],
+  "mood": "exciting",
+  "bedtime": true,
+  "age_min": 6,
+  "minutes": 6,
+  "characters": [
+    "a mother and father sparrow",
+    "a proud elephant",
+    "a woodpecker, a fly and a frog"
+  ],
+  "summary": "A proud elephant destroys a sparrow's nest, and four small friends work together to teach him a lesson.",
+  "parts": [
+    "A pair of sparrows had built a nest in a tree, with eggs inside. One hot afternoon, a proud wild elephant came along. To get some shade, he shook the tree with his trunk. The nest fell, and all the eggs broke.",
+    "The mother sparrow cried and cried. Her friend the woodpecker came. \"Don't cry. We will teach this bully a lesson. Let us ask our friends the fly and the frog to help.\"",
+    "The four friends made a plan. First, the fly buzzed into the elephant's ear, \"Zzzzz.\" The music was so sweet that the elephant closed his eyes in pleasure.",
+    "Then the woodpecker flew down and pecked the elephant's eyes, so that he could not see. The elephant trumpeted and stumbled about, very thirsty and very angry.",
+    "Next, the frog sat near a deep pit and croaked loudly, \"Croak! Croak!\" The elephant thought, \"Frogs live near water. There must be a pond there!\" He walked towards the sound to drink.",
+    "But there was no pond, only the deep pit. The elephant fell in and could not climb out. The little friends had beaten the big bully, and the sparrows found a new safe tree for their home."
+  ],
+  "moral": "Even small friends become very strong when they work together.",
+  "moral_hi": "मिलकर काम करो तो छोटे भी बड़े काम कर सकते हैं।",
+  "quiz": {
+    "question": "What did the frog do in the plan?",
+    "answer": "It croaked near the pit so the elephant thought there was water."
+  },
+  "note": "",
+  "retold_by": "Team Nani (own retelling of a traditional tale)"
+}

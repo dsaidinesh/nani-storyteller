@@ -1,0 +1,40 @@
+{
+  "id": "four_friends_hunter",
+  "title": "The Four Friends and the Hunter",
+  "title_hi": "चार दोस्त और शिकारी",
+  "collection": "Panchatantra",
+  "themes": [
+    "friendship",
+    "teamwork",
+    "clever",
+    "forest"
+  ],
+  "mood": "exciting",
+  "bedtime": true,
+  "age_min": 4,
+  "minutes": 6,
+  "characters": [
+    "Laghupatanaka the crow",
+    "Hiranyaka the mouse",
+    "Mantharaka the tortoise",
+    "Chitranga the deer",
+    "a hunter"
+  ],
+  "summary": "A crow, a mouse, a tortoise and a deer use each of their special skills to save one another from a hunter.",
+  "parts": [
+    "In a forest lived four best friends: a crow, a mouse, a tortoise and a deer. Every evening they met by the lake to talk and laugh together.",
+    "One evening, the deer did not come. The friends were worried. The crow flew up high to look, and he found the deer caught in a hunter's net! He flew back and told the others.",
+    "The crow carried the mouse on his back to the deer. The mouse quickly nibbled through the net, and the deer was free. But the slow tortoise had followed them, and just then the hunter arrived!",
+    "The deer, the mouse and the crow ran and flew away quickly. But the poor tortoise was too slow. The hunter caught him, tied him in his bag, and started walking home.",
+    "The friends made a clever plan. The deer ran ahead and lay down by the path, as if he were dead. The crow sat on him, pretending to peck at him. The hunter saw the deer and thought, \"A deer! Even better!\" He put down his bag and ran towards it.",
+    "While he was running, the mouse nibbled open the bag, and the tortoise slipped into the lake. Then the deer jumped up and ran away, and the crow flew off. The hunter went home with nothing, and the four friends were together again."
+  ],
+  "moral": "Good friends help each other. When everyone uses their own special skill, together they are unbeatable.",
+  "moral_hi": "सच्चे दोस्त हर मुसीबत में साथ देते हैं।",
+  "quiz": {
+    "question": "What did the deer pretend to do to save the tortoise?",
+    "answer": "He pretended to be dead, so the hunter would put down his bag."
+  },
+  "note": "",
+  "retold_by": "Team Nani (own retelling of a traditional tale)"
+}

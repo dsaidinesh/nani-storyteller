@@ -1,0 +1,36 @@
+{
+  "id": "loyal_camel",
+  "title": "The Loyal Camel",
+  "title_hi": "भोला ऊँट",
+  "collection": "Panchatantra",
+  "themes": [
+    "trust",
+    "false friends",
+    "trickery"
+  ],
+  "mood": "sad",
+  "bedtime": false,
+  "age_min": 9,
+  "minutes": 6,
+  "characters": [
+    "Madotkata the lion",
+    "a leopard, a crow and a jackal, his servants",
+    "Kathanaka, a lost camel"
+  ],
+  "summary": "A lost camel joins a lion's court and trusts everyone, but the lion's sly servants have a plan.",
+  "parts": [
+    "A lion named Madotkata lived in a forest with three servants: a leopard, a crow and a jackal. They followed him everywhere and ate whatever was left over from his hunting.",
+    "One day they found a camel who had lost his caravan. The lion said kindly, \"Stay here with us. You are safe. Nobody will hurt you.\" The camel was grateful and stayed. He ate grass and lived happily.",
+    "Then the lion was hurt in a fight with an elephant and could not hunt. Everyone was hungry. The jackal whispered to the others, \"The camel is big and full of meat. Let us find a way.\"",
+    "The three servants went to the lion. The crow said, \"Maharaj, eat me.\" The others said, \"You are too small.\" The jackal said, \"Eat me.\" \"Too small!\" said the leopard. The leopard said, \"Eat me,\" and the jackal said, \"No, you are like family to the king.\"",
+    "The honest camel thought it was his turn to be loyal too. \"Maharaj, please eat me.\" At once the others cried, \"Yes! What a fine idea!\" And the lion and his servants attacked the poor camel."
+  ],
+  "moral": "Be careful of false friends who say kind words but plan to hurt you.",
+  "moral_hi": "झूठे दोस्तों से सावधान रहो।",
+  "quiz": {
+    "question": "Why did the crow, jackal and leopard offer themselves?",
+    "answer": "It was a trick, so the camel would offer himself too."
+  },
+  "note": "The camel is killed. Only for older children; keep it short.",
+  "retold_by": "Team Nani (own retelling of a traditional tale)"
+}

@@ -1,0 +1,37 @@
+{
+  "id": "mice_ate_iron",
+  "title": "The Mice That Ate Iron",
+  "title_hi": "लोहा खाने वाले चूहे",
+  "collection": "Panchatantra",
+  "themes": [
+    "funny",
+    "clever",
+    "honesty",
+    "tit for tat"
+  ],
+  "mood": "funny",
+  "bedtime": true,
+  "age_min": 6,
+  "minutes": 5,
+  "characters": [
+    "Jirnadhana the merchant",
+    "his dishonest friend",
+    "the friend's son"
+  ],
+  "summary": "A dishonest friend claims mice ate an iron balance, so the merchant answers with an even sillier story.",
+  "parts": [
+    "A merchant named Jirnadhana lost all his money and decided to go to another town to work. Before leaving, he gave his heavy iron weighing balance to a friend and said, \"Please keep it safe until I come back.\"",
+    "After many years he returned and asked for his balance. The friend did not want to give it back. \"Oh, I am so sorry,\" he said. \"The mice in my house ate it up!\"",
+    "The merchant knew this was a lie. Mice cannot eat iron! But he only smiled and said, \"Never mind. Can your son come with me to the river to carry my things while I bathe?\"",
+    "The merchant took the boy to the river, then hid him safely in a cave nearby. He went back alone. \"Where is my son?\" cried the friend. The merchant said sadly, \"A big hawk swooped down and carried him away!\"",
+    "\"That's impossible!\" shouted the friend. \"A hawk cannot carry away a boy!\" The merchant replied, \"In a town where mice can eat iron, a hawk can carry away a boy.\" The friend understood, and quickly gave back the iron balance. And the merchant brought the boy home safe."
+  ],
+  "moral": "If you cheat others, you may be cheated in the same way. Honesty is always best.",
+  "moral_hi": "जैसा करोगे, वैसा भरोगे।",
+  "quiz": {
+    "question": "What did the friend say happened to the iron balance?",
+    "answer": "The mice ate it."
+  },
+  "note": "",
+  "retold_by": "Team Nani (own retelling of a traditional tale)"
+}

@@ -1,0 +1,261 @@
+## id: blue_jackal
+title: The Blue Jackal
+title_hi: नीला सियार
+collection: Panchatantra
+themes: being yourself, funny, honesty, forest
+mood: funny
+bedtime: yes
+age_min: 5
+minutes: 6
+characters: Chandarava the jackal; the forest animals; a pack of jackals
+summary: A jackal falls into a tub of blue dye and pretends to be a king, until he forgets himself one night.
+parts:
+- A hungry jackal named Chandarava wandered into a town looking for food. The town dogs saw him and chased him, barking loudly. To escape, he ran into a dyer's house and jumped into a big tub of blue dye.
+- When he climbed out and ran back to the forest, he was bright blue from his nose to his tail! The forest animals had never seen such a creature. Even the lions and tigers were afraid of him.
+- The clever jackal had an idea. "Do not be afraid," he said in a big voice. "The god of the forest has sent me to be your king!" The animals bowed down, and they brought him the best food every day.
+- King Chandarava sent away all the other jackals, so nobody would know his secret. He lived like a king, with lions and tigers as his servants.
+- One night, under the full moon, a pack of jackals far away began to howl, "Hoo-oo-oo!" The blue jackal felt so happy hearing his own people that he forgot everything. He lifted his head and howled too, "Hoo-oo-oo!"
+- Now all the animals knew. "He is only a jackal painted blue!" They were very angry at being fooled, and they rushed at him, and that was the end of the blue jackal's kingdom.
+moral: You can pretend for a while, but the truth always comes out. Be proud of who you really are.
+moral_hi: सच्चाई छिपती नहीं।
+quiz: How did the animals find out the truth? | The blue jackal howled like a jackal.
+
+## id: three_fishes
+title: The Three Fishes
+title_hi: तीन मछलियाँ
+collection: Panchatantra
+themes: planning ahead, quick thinking, friendship, pond
+mood: gentle
+bedtime: yes
+age_min: 5
+minutes: 5
+characters: Anagatavidhata who plans ahead; Pratyutpannamati who thinks fast; Yadbhavishya who waits for fate; two fishermen
+summary: Three fish friends hear the fishermen are coming, and each one decides what to do in a different way.
+parts:
+- In a quiet pond lived three fish who were best friends. The first always planned ahead. The second was quick to think in trouble. The third always said, "Whatever will be, will be."
+- One evening, two fishermen walked past the pond. "Look at all these fish!" said one. "Let's come back tomorrow morning with our nets."
+- The first fish said, "Let us leave tonight through the little stream to the river." The second said, "I will stay, but if trouble comes, I will think of something." The third said, "Why worry? Whatever will be, will be."
+- So the first fish swam away that very night and was safe. In the morning, the fishermen came and threw their nets. The second and third fish were both caught.
+- The quick-thinking fish lay very still and pretended to be dead. The fisherman threw it back into the water, and it swam away fast. But the third fish flapped and flapped, and the fisherman put it in his basket and took it home.
+moral: Plan ahead and think quickly. Don't just sit and wait for trouble to pass.
+moral_hi: समय रहते सोचो और कदम उठाओ।
+quiz: What did the second fish do to escape? | It pretended to be dead.
+
+## id: unforgiving_monkey
+title: The Unforgiving Monkey
+title_hi: बदला लेने वाला बंदर
+collection: Panchatantra
+themes: listening to advice, anger, wisdom
+mood: dark
+bedtime: no
+age_min: 10
+minutes: 7
+characters: the wise old leader of the palace monkeys; the king's monkeys; a greedy ram; the king; a water demon in a lake
+summary: A wise old monkey warns his tribe of danger in the palace, and later finds a clever way to answer the king.
+parts:
+- A king kept a group of monkeys in his palace for his sons to play with. They ate sweets and fruits every day. The king also kept a greedy ram, who often sneaked into the kitchen to steal food.
+- The wise old leader of the monkeys worried. "One day the cook will hit the ram with a burning stick. The ram will run into the horse stables and set them on fire. And the doctors say monkey fat heals burns. We must leave now!" The young monkeys laughed. "Leave all these sweets? Never!"
+- So the old monkey left the palace alone. And just as he had said, one day the cook threw a burning stick at the ram. The ram ran into the stables, and the straw caught fire, and the horses were hurt.
+- The royal doctor said, "Monkey fat will heal the horses." So the king's men caught all the palace monkeys. When the old monkey heard what had happened to his family, he was very sad and very angry.
+- He found a lake in the forest where a water demon lived, who would catch anyone who went into the water. The old monkey made a necklace of lovely jewels and went to the king. "Maharaj, in the forest there is a magic lake. Whoever bathes in it comes out with a necklace like this!"
+- The greedy king sent his family and servants into the lake, while he waited on the bank. The water demon caught them all. The old monkey climbed a tree and called out, "Maharaj, you did not listen to wisdom. Greed has cost you dearly." And he jumped away into the forest.
+moral: Listen to wise warnings, and do not be greedy. Greed and anger both lead to great loss.
+moral_hi: लालच बुरी बला है।
+quiz: Why did the old monkey leave the palace? | He knew the greedy ram would cause trouble that would put the monkeys in danger.
+note: Dark story with loss and revenge. Only tell it to older children who ask for it, and keep the painful parts short.
+
+## id: two_snakes
+title: The Princess and the Two Snakes
+title_hi: राजकुमारी और दो साँप
+collection: Panchatantra
+themes: clever, listening carefully, kindness
+mood: exciting
+bedtime: yes
+age_min: 7
+minutes: 6
+characters: a prince with a snake in his tummy; a clever princess; a snake in an anthill
+summary: A clever princess overhears two snakes telling each other's secrets, and uses them to cure her husband.
+parts:
+- Once there was a prince who was always weak and ill. Doctors could not help him, because a little snake was living inside his tummy, eating his food.
+- The prince married a kind and clever princess. He was so sad about his illness that he left the palace, and she went with him. They travelled to a far town and rested under a tree near an anthill.
+- While the prince slept, the snake in his tummy came up to breathe. Just then, another snake came out of the anthill. The two snakes began to quarrel.
+- The anthill snake said, "You wicked snake! If someone gave this prince a drink of mustard seed water, you would be finished!" The tummy snake shouted back, "And you! If someone poured hot water into your anthill, they would find the pot of gold you are sitting on!"
+- The princess heard every word. Quietly, she made mustard seed water and gave it to the prince. The tummy snake was driven out, and the prince felt strong and well again.
+- Then she poured hot water into the anthill, and the second snake was gone too. Under it, she found a big pot of gold coins. The prince and princess went home happy, healthy and rich.
+moral: Keep your ears open and your mind sharp. And be careful about telling secrets when you are angry.
+moral_hi: गुस्से में राज़ मत खोलो।
+quiz: What cured the prince? | A drink of mustard seed water.
+
+## id: trickster_disciple
+title: The Trickster Disciple
+title_hi: धोखेबाज़ शिष्य
+collection: Panchatantra
+themes: trust, trickery, greed
+mood: gentle
+bedtime: yes
+age_min: 7
+minutes: 5
+characters: Devasharma the sage; Ashadhabhuti the false disciple
+summary: A rich sage never lets his bag of money out of his sight, until a sweet-talking disciple gains his trust.
+parts:
+- A sage named Devasharma lived in a temple. People gave him many gifts, and he saved them as coins in a small bag. He kept the bag tucked under his arm all day and all night, and never let it out of his sight.
+- A thief named Ashadhabhuti saw the bag and wanted it. He dressed up as a humble young student and came to the sage. "Guruji, please teach me. I will serve you with all my heart."
+- He was so polite and helpful that the sage began to trust him. He cooked, he cleaned, he carried things. Still, the sage never let go of his bag of money.
+- One day they went on a journey. At a river, the sage wanted to bathe. He said, "Ashadhabhuti, hold this bag for me and keep it safe." The disciple bowed. "Of course, Guruji."
+- When the sage came out of the water, his disciple was nowhere to be seen. He had run away with all the money. The sage sat by the river and sighed. "Sweet words fooled me. I trusted too quickly."
+moral: Do not trust strangers just because of sweet words. Trust is earned slowly.
+moral_hi: मीठी बातों से भरोसा मत करो।
+quiz: When did the disciple run away? | When the sage gave him the money bag to hold while bathing.
+
+## id: jackal_drum
+title: The Jackal and the Drum
+title_hi: सियार और ढोल
+collection: Panchatantra
+themes: fear, courage, find out the truth, funny
+mood: funny
+bedtime: yes
+age_min: 4
+minutes: 4
+characters: Gomayu the hungry jackal; a drum left on a battlefield
+summary: A hungry jackal hears a terrifying sound in the forest and bravely goes to find out what it is.
+parts:
+- A jackal named Gomayu was wandering through the forest, very hungry, looking for food. Suddenly he heard a loud, booming sound. Dum! Dum! Dum!
+- The jackal was scared. "What a huge sound! It must be a giant monster!" He wanted to run away. But then he thought, "I should first find out what it is. Running away from something I don't know is foolish."
+- Slowly, slowly, he crept towards the sound. It came from an old battlefield. There, under a tree, lay a big drum. When the wind blew, the branches of the tree swayed and hit the drum. Dum! Dum!
+- The jackal laughed. "This is no monster! It is just a drum." He thought, "Something so big and loud must be full of good food." He tore the drum open with his teeth.
+- But inside, there was nothing. It was empty! The jackal laughed again. "Loud sounds don't always mean something big. At least I am not afraid anymore."
+moral: Don't be scared of something until you find out what it really is. Be brave and look closer.
+moral_hi: बिना जाने डरो मत।
+quiz: What was making the booming sound? | A drum, hit by the branches of a tree in the wind.
+
+## id: greedy_bird
+title: The Greedy Bird
+title_hi: लालची चिड़िया
+collection: Indian folk tale
+themes: greed, sharing, honesty, birds
+mood: gentle
+bedtime: yes
+age_min: 5
+minutes: 5
+characters: a greedy little bird; the flock and its wise king; a bullock cart
+summary: A little bird finds a road full of grain, lies to her flock so she can keep it all, and pays for her greed.
+parts:
+- A big flock of birds lived together in a tree. Every morning they flew out to find food, and every evening they came home and shared what they had found.
+- One day, a little bird found a road where grain carts passed by. Grain had fallen everywhere! She thought, "If I tell the others, I will have to share. I will keep it a secret."
+- That evening she told the flock, "There is a road with grain, but don't go there! Big carts rush by very fast. It is too dangerous." The other birds thanked her for the warning and stayed away.
+- Every day the greedy bird flew to the road alone and ate and ate. She became fat and lazy. The wise king of the birds wondered, "Why is she growing so fat?" So one day he quietly followed her.
+- He saw her eating on the road. A heavy cart came rolling towards her. "It is still far away," she thought, "I can eat a little more." She kept eating, and the cart came closer and closer, and she was too slow and too greedy to fly away in time.
+- The king flew home and told the flock what had happened. "She warned us about the carts," he said, "but her greed made her forget her own warning."
+moral: Greed and lies hurt the one who tells them. Share, and be honest with your friends.
+moral_hi: लालच का फल बुरा होता है।
+quiz: Why did the greedy bird tell the others the road was dangerous? | So she could keep all the grain for herself.
+note: The bird is caught under the cart. Keep it brief.
+
+## id: loyal_camel
+title: The Loyal Camel
+title_hi: भोला ऊँट
+collection: Panchatantra
+themes: trust, false friends, trickery
+mood: sad
+bedtime: no
+age_min: 9
+minutes: 6
+characters: Madotkata the lion; a leopard, a crow and a jackal, his servants; Kathanaka, a lost camel
+summary: A lost camel joins a lion's court and trusts everyone, but the lion's sly servants have a plan.
+parts:
+- A lion named Madotkata lived in a forest with three servants: a leopard, a crow and a jackal. They followed him everywhere and ate whatever was left over from his hunting.
+- One day they found a camel who had lost his caravan. The lion said kindly, "Stay here with us. You are safe. Nobody will hurt you." The camel was grateful and stayed. He ate grass and lived happily.
+- Then the lion was hurt in a fight with an elephant and could not hunt. Everyone was hungry. The jackal whispered to the others, "The camel is big and full of meat. Let us find a way."
+- The three servants went to the lion. The crow said, "Maharaj, eat me." The others said, "You are too small." The jackal said, "Eat me." "Too small!" said the leopard. The leopard said, "Eat me," and the jackal said, "No, you are like family to the king."
+- The honest camel thought it was his turn to be loyal too. "Maharaj, please eat me." At once the others cried, "Yes! What a fine idea!" And the lion and his servants attacked the poor camel.
+moral: Be careful of false friends who say kind words but plan to hurt you.
+moral_hi: झूठे दोस्तों से सावधान रहो।
+quiz: Why did the crow, jackal and leopard offer themselves? | It was a trick, so the camel would offer himself too.
+note: The camel is killed. Only for older children; keep it short.
+
+## id: old_stag
+title: The Sick Old Stag
+title_hi: बीमार बूढ़ा हिरण
+collection: Fable (also told as "The Sick Stag" in Aesop)
+themes: true friends, kindness, forest
+mood: gentle
+bedtime: yes
+age_min: 6
+minutes: 4
+characters: a kind old stag; the forest animals
+summary: When a kind old stag falls ill, lots of animals come to visit him, but not all of them come to help.
+parts:
+- A kind old stag lived on a small hill covered with soft green grass. Every animal in the forest loved him, because he was always gentle and helpful.
+- One winter, the stag fell ill and grew too weak to walk. He lay on his hill and ate only a little grass close to him, saving the rest so he could slowly get better.
+- His friends came to visit him and ask how he was. They saw the soft green grass and said, "What lovely grass!" The news spread, and more and more animals came to "visit" the stag.
+- Each one said, "Get well soon, dear stag!" and then ate a big mouthful of his grass. Some came every day, and they did not care about the stag at all. They only cared about the grass.
+- Soon there was no grass left on the hill. The poor stag became weaker and weaker, because his so-called friends had eaten all his food.
+moral: Not everyone who visits you is your true friend. True friends help, they don't just take.
+moral_hi: सच्चा दोस्त मदद करता है, सिर्फ लेता नहीं।
+quiz: What did the visitors eat? | The stag's green grass.
+
+## id: elephant_dog
+title: The Elephant and the Dog
+title_hi: हाथी और कुत्ता
+collection: Jataka tale
+themes: friendship, kindness, animals, king
+mood: gentle
+bedtime: yes
+age_min: 4
+minutes: 5
+characters: the royal elephant; a thin stray dog; the elephant keeper; a farmer; the king
+summary: The king's grand elephant and a little stray dog become best friends, and the elephant cannot live without him.
+parts:
+- The king had a grand royal elephant who lived in a big stable and ate the best food. One day, a thin, hungry stray dog sneaked into the stable and ate the little bits of rice the elephant had dropped.
+- The dog came back every day. The elephant noticed him and did not mind. Soon he began to share his food on purpose. The dog grew healthy and happy, and the two became the best of friends. They ate together, played together and slept side by side.
+- One day a farmer saw the dog and said to the elephant keeper, "I'll buy that dog." The keeper sold the dog for a few coins, and the farmer took him far away to his village.
+- The elephant was heartbroken. He would not eat. He would not drink. He would not even take his bath. The king was worried and sent his wise minister to find out what was wrong.
+- The minister looked at the elephant and said, "He is not ill. He is lonely. He misses his friend." The king ordered, "Whoever has the elephant's dog must bring him back!"
+- The farmer quickly let the dog go, and the dog ran all the way back to the stable. The elephant was so happy that he lifted the dog with his trunk and put him on his head. From that day, the two friends were never apart again.
+moral: True friendship can grow between anyone, big or small. Friends make life happy.
+moral_hi: सच्ची दोस्ती सबसे बड़ा खज़ाना है।
+quiz: Why did the elephant stop eating? | He missed his friend the dog.
+
+## id: elephant_sparrows
+title: The Elephant and the Sparrows
+title_hi: हाथी और गौरैया
+collection: Panchatantra
+themes: teamwork, small but strong, friendship, standing up to a bully
+mood: exciting
+bedtime: yes
+age_min: 6
+minutes: 6
+characters: a mother and father sparrow; a proud elephant; a woodpecker, a fly and a frog
+summary: A proud elephant destroys a sparrow's nest, and four small friends work together to teach him a lesson.
+parts:
+- A pair of sparrows had built a nest in a tree, with eggs inside. One hot afternoon, a proud wild elephant came along. To get some shade, he shook the tree with his trunk. The nest fell, and all the eggs broke.
+- The mother sparrow cried and cried. Her friend the woodpecker came. "Don't cry. We will teach this bully a lesson. Let us ask our friends the fly and the frog to help."
+- The four friends made a plan. First, the fly buzzed into the elephant's ear, "Zzzzz." The music was so sweet that the elephant closed his eyes in pleasure.
+- Then the woodpecker flew down and pecked the elephant's eyes, so that he could not see. The elephant trumpeted and stumbled about, very thirsty and very angry.
+- Next, the frog sat near a deep pit and croaked loudly, "Croak! Croak!" The elephant thought, "Frogs live near water. There must be a pond there!" He walked towards the sound to drink.
+- But there was no pond, only the deep pit. The elephant fell in and could not climb out. The little friends had beaten the big bully, and the sparrows found a new safe tree for their home.
+moral: Even small friends become very strong when they work together.
+moral_hi: मिलकर काम करो तो छोटे भी बड़े काम कर सकते हैं।
+quiz: What did the frog do in the plan? | It croaked near the pit so the elephant thought there was water.
+
+## id: cave_that_talked
+title: The Cave That Talked
+title_hi: बोलने वाली गुफा
+collection: Panchatantra
+themes: clever, quick thinking, funny, forest
+mood: funny
+bedtime: yes
+age_min: 5
+minutes: 5
+characters: Dadhipuccha the jackal; Kharanakhara the hungry lion
+summary: A jackal comes home to find lion footprints going into his cave, and none coming out.
+parts:
+- A jackal named Dadhipuccha lived in a cosy cave in the forest. One evening, a hungry lion named Kharanakhara found the empty cave. "Some animal lives here," he thought. "I will hide inside and eat it when it comes home."
+- When the jackal came home, he stopped at the entrance. He looked at the ground. There were big lion footprints going into the cave, but no footprints coming out!
+- The jackal thought, "A lion is inside, waiting for me. But I am not sure. Let me find out cleverly." So he stood outside and called out, "Hello, cave! Hello, cave! Why don't you answer me today?"
+- "Every evening when I come home, you say hello to me," said the jackal. "If you don't answer, I will go to another cave tonight!"
+- Inside, the lion thought, "The cave must talk to him every day. If it stays quiet, he will go away!" So the lion called out in a big voice, "Hello, jackal! Come inside!"
+- The lion's roar echoed through the forest, and the jackal laughed. "Caves don't talk, foolish lion!" And he ran far, far away, safe and sound.
+moral: Notice small signs, and think before you walk into danger.
+moral_hi: खतरे को पहचानो और दिमाग लगाओ।
+quiz: How did the jackal know someone was inside? | The footprints went in but did not come out.

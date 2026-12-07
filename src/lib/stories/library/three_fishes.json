@@ -1,0 +1,38 @@
+{
+  "id": "three_fishes",
+  "title": "The Three Fishes",
+  "title_hi": "तीन मछलियाँ",
+  "collection": "Panchatantra",
+  "themes": [
+    "planning ahead",
+    "quick thinking",
+    "friendship",
+    "pond"
+  ],
+  "mood": "gentle",
+  "bedtime": true,
+  "age_min": 5,
+  "minutes": 5,
+  "characters": [
+    "Anagatavidhata who plans ahead",
+    "Pratyutpannamati who thinks fast",
+    "Yadbhavishya who waits for fate",
+    "two fishermen"
+  ],
+  "summary": "Three fish friends hear the fishermen are coming, and each one decides what to do in a different way.",
+  "parts": [
+    "In a quiet pond lived three fish who were best friends. The first always planned ahead. The second was quick to think in trouble. The third always said, \"Whatever will be, will be.\"",
+    "One evening, two fishermen walked past the pond. \"Look at all these fish!\" said one. \"Let's come back tomorrow morning with our nets.\"",
+    "The first fish said, \"Let us leave tonight through the little stream to the river.\" The second said, \"I will stay, but if trouble comes, I will think of something.\" The third said, \"Why worry? Whatever will be, will be.\"",
+    "So the first fish swam away that very night and was safe. In the morning, the fishermen came and threw their nets. The second and third fish were both caught.",
+    "The quick-thinking fish lay very still and pretended to be dead. The fisherman threw it back into the water, and it swam away fast. But the third fish flapped and flapped, and the fisherman put it in his basket and took it home."
+  ],
+  "moral": "Plan ahead and think quickly. Don't just sit and wait for trouble to pass.",
+  "moral_hi": "समय रहते सोचो और कदम उठाओ।",
+  "quiz": {
+    "question": "What did the second fish do to escape?",
+    "answer": "It pretended to be dead."
+  },
+  "note": "",
+  "retold_by": "Team Nani (own retelling of a traditional tale)"
+}

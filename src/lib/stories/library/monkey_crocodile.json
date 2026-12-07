@@ -1,0 +1,38 @@
+{
+  "id": "monkey_crocodile",
+  "title": "The Monkey and the Crocodile",
+  "title_hi": "बंदर और मगरमच्छ",
+  "collection": "Panchatantra",
+  "themes": [
+    "friendship",
+    "clever",
+    "quick thinking",
+    "river"
+  ],
+  "mood": "exciting",
+  "bedtime": true,
+  "age_min": 5,
+  "minutes": 6,
+  "characters": [
+    "a monkey who lives in a jamun tree",
+    "a crocodile",
+    "the crocodile's wife"
+  ],
+  "summary": "A monkey shares sweet jamuns with a crocodile friend, then must think fast when the crocodile tries to trick him.",
+  "parts": [
+    "On the bank of a wide river stood a big jamun tree, full of sweet purple fruit. A cheerful monkey lived in its branches. One day a tired crocodile swam up and rested under the tree.",
+    "The kind monkey threw down some jamuns for him. The crocodile loved them! He came back every day, and the monkey and the crocodile became the best of friends.",
+    "The crocodile took some jamuns home to his wife. She ate them and said, \"If the fruit is this sweet, think how sweet the monkey's heart must be! Bring me his heart.\" The crocodile did not want to, but his wife would not stop asking.",
+    "So the crocodile said to the monkey, \"My wife wants to meet you. Climb on my back and I will carry you to our home.\" The monkey happily jumped on. In the middle of the deep river, the crocodile said, \"I am sorry, friend. My wife wants to eat your heart.\"",
+    "The monkey was frightened, but he stayed calm and thought fast. \"Oh, why didn't you tell me before? I keep my heart safe up in the jamun tree! Take me back and I will fetch it.\" The foolish crocodile turned around and swam back.",
+    "As soon as they reached the bank, the monkey leapt up into the tree. \"You silly crocodile! Nobody can keep their heart in a tree. A friend who tricks you is no friend at all.\" And the monkey never rode on the crocodile's back again."
+  ],
+  "moral": "When you are in danger, stay calm and use your brain. And choose your friends wisely.",
+  "moral_hi": "मुसीबत में घबराओ नहीं, दिमाग से काम लो।",
+  "quiz": {
+    "question": "Where did the monkey say he kept his heart?",
+    "answer": "Up in the jamun tree."
+  },
+  "note": "",
+  "retold_by": "Team Nani (own retelling of a traditional tale)"
+}

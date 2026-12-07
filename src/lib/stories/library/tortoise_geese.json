@@ -1,0 +1,37 @@
+{
+  "id": "tortoise_geese",
+  "title": "The Tortoise and the Geese",
+  "title_hi": "बातूनी कछुआ",
+  "collection": "Panchatantra",
+  "themes": [
+    "talking too much",
+    "listening",
+    "friendship",
+    "flying"
+  ],
+  "mood": "gentle",
+  "bedtime": true,
+  "age_min": 5,
+  "minutes": 5,
+  "characters": [
+    "Kambugriva the talkative tortoise",
+    "two geese friends",
+    "village people"
+  ],
+  "summary": "Two geese carry their tortoise friend through the sky on a stick, if only he can keep his mouth shut.",
+  "parts": [
+    "A tortoise named Kambugriva lived in a lake with his two best friends, two geese. The tortoise was kind, but he loved to talk, and talk, and talk.",
+    "One summer there was no rain, and the lake began to dry up. The geese said, \"We will fly to a big lake far away. But how can we take you? You cannot fly.\"",
+    "The tortoise had an idea. \"Hold a stick between you in your beaks. I will hold the middle of the stick in my mouth, and you can carry me!\" The geese agreed, but they warned him, \"Whatever happens, do not open your mouth!\"",
+    "Up they went into the sky. As they flew over a village, the people looked up and laughed. \"Look! Two geese are carrying a tortoise on a stick! How funny!\"",
+    "The tortoise felt angry. He wanted to say, \"Why are you laughing?\" He opened his mouth to speak, and he let go of the stick. Down, down, down he fell to the ground below, and his friends could not save him."
+  ],
+  "moral": "Think before you speak. Sometimes it is wiser to stay quiet.",
+  "moral_hi": "बोलने से पहले सोचो।",
+  "quiz": {
+    "question": "What did the geese tell the tortoise never to do?",
+    "answer": "Never open his mouth while flying."
+  },
+  "note": "In the old telling the tortoise does not survive the fall. Keep it at \"he fell and his friends could not save him.\"",
+  "retold_by": "Team Nani (own retelling of a traditional tale)"
+}

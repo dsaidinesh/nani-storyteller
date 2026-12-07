@@ -1,0 +1,35 @@
+{
+  "id": "brahmin_crooks",
+  "title": "The Brahmin and the Crooks",
+  "title_hi": "ब्राह्मण और ठग",
+  "collection": "Panchatantra",
+  "themes": [
+    "funny",
+    "trickery",
+    "believe your own eyes"
+  ],
+  "mood": "funny",
+  "bedtime": true,
+  "age_min": 6,
+  "minutes": 5,
+  "characters": [
+    "a Brahmin carrying a goat",
+    "three crooks"
+  ],
+  "summary": "Three crooks keep telling a Brahmin that his goat is a dog, until he starts to believe them.",
+  "parts": [
+    "A Brahmin was given a fat goat as a gift. Happily, he put the goat on his shoulders and started walking home through the forest.",
+    "Three crooks saw him. \"Let us take that goat,\" said one. \"But he will not just give it to us,\" said another. The third smiled. \"Leave it to me. We will trick him.\"",
+    "The first crook walked up to the Brahmin. \"Panditji, why are you carrying a dog on your shoulders?\" The Brahmin laughed. \"This is a goat, not a dog!\" and he walked on.",
+    "A little later, the second crook stopped him. \"Panditji, how strange! A holy man carrying a dirty dog!\" The Brahmin looked at the goat. \"It is a goat,\" he said, but now he was not so sure.",
+    "Then the third crook came and said, \"Panditji, why are you carrying a dead calf? Throw it away!\" Now the Brahmin was scared. \"Is this some magic animal that keeps changing?\" He threw the goat on the ground and ran home. The three crooks laughed, picked up the goat, and went away with it."
+  ],
+  "moral": "Trust what you see with your own eyes. Don't let others fool you just by saying something again and again.",
+  "moral_hi": "अपनी आँखों पर भरोसा रखो।",
+  "quiz": {
+    "question": "What did the first crook say the goat was?",
+    "answer": "A dog."
+  },
+  "note": "",
+  "retold_by": "Team Nani (own retelling of a traditional tale)"
+}

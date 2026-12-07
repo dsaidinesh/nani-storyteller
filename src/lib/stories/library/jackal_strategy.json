@@ -1,0 +1,40 @@
+{
+  "id": "jackal_strategy",
+  "title": "The Jackal's Clever Strategy",
+  "title_hi": "चालाक सियार",
+  "collection": "Panchatantra",
+  "themes": [
+    "clever",
+    "quick thinking",
+    "forest",
+    "funny"
+  ],
+  "mood": "funny",
+  "bedtime": true,
+  "age_min": 6,
+  "minutes": 6,
+  "characters": [
+    "Mahachaturaka the jackal",
+    "a lion",
+    "a tiger",
+    "a leopard",
+    "another jackal"
+  ],
+  "summary": "A jackal finds a huge feast but cannot open it alone, so he tricks four bigger animals one by one.",
+  "parts": [
+    "A clever jackal named Mahachaturaka found a dead elephant in the forest. \"What a feast!\" he thought. But the elephant's skin was too thick for his small teeth. He sat and waited for an idea.",
+    "A lion came along. The jackal bowed. \"Maharaj, I am guarding this elephant for you.\" The proud lion said, \"I never eat what someone else has hunted. You keep it.\" And he went away.",
+    "Next came a tiger. The jackal said quickly, \"Careful! The lion hunted this elephant and asked me to guard it. He said if a tiger touches it, he will hunt the tiger next!\" The tiger was scared and ran off.",
+    "Then came a leopard. The jackal had a plan. \"Friend, you look hungry. Eat a little, but quickly, before the lion comes back. I will keep watch.\" The leopard's sharp teeth tore open the thick skin.",
+    "As soon as the skin was open, the jackal shouted, \"The lion is coming!\" The leopard ran away as fast as he could.",
+    "Finally, another jackal came. Mahachaturaka growled and chased him away, because they were the same size. Then he sat down and enjoyed his feast for many days."
+  ],
+  "moral": "Deal with each problem in its own way. Use your brain to solve what strength cannot.",
+  "moral_hi": "हर समस्या का हल अलग तरीके से निकालो।",
+  "quiz": {
+    "question": "How did the jackal get the thick skin opened?",
+    "answer": "He let the leopard bite it open, then scared him away."
+  },
+  "note": "",
+  "retold_by": "Team Nani (own retelling of a traditional tale)"
+}

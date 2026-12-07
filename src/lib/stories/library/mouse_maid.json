@@ -1,0 +1,42 @@
+{
+  "id": "mouse_maid",
+  "title": "The Mouse Maiden",
+  "title_hi": "चुहिया की शादी",
+  "collection": "Panchatantra",
+  "themes": [
+    "being yourself",
+    "funny",
+    "family",
+    "nature"
+  ],
+  "mood": "funny",
+  "bedtime": true,
+  "age_min": 5,
+  "minutes": 6,
+  "characters": [
+    "a sage",
+    "a little mouse who becomes a girl",
+    "the Sun",
+    "the Cloud",
+    "the Wind",
+    "the Mountain",
+    "a mouse"
+  ],
+  "summary": "A sage turns a little mouse into a girl, and searches the world for the strongest husband for her.",
+  "parts": [
+    "A sage was praying by the river Ganga when a little mouse fell from the sky, dropped by a hawk. The kind sage caught it, and with his magic powers he turned the mouse into a little girl. He took her home and raised her as his daughter.",
+    "When she grew up, the sage said, \"I will find you the strongest husband in the whole world.\" He called the Sun. \"O Sun, will you marry my daughter?\" But the girl said, \"He is too hot!\"",
+    "The Sun said, \"The Cloud is stronger than me. He can hide me.\" So the sage called the Cloud. But the girl said, \"He is too dark and grumbly!\"",
+    "The Cloud said, \"The Wind is stronger than me. He blows me away.\" So the sage called the Wind. The girl said, \"He is too restless!\" The Wind said, \"The Mountain is stronger than me. I cannot move him.\"",
+    "So the sage called the Mountain. The girl said, \"He is too hard and cold!\" The Mountain laughed. \"The mouse is stronger than me. Mice dig holes in me wherever they like!\"",
+    "So the sage called a handsome young mouse. The girl smiled shyly. \"Yes, I like him!\" The sage understood, and with his magic he turned her back into a mouse. The two mice married and lived happily ever after."
+  ],
+  "moral": "You can change how someone looks, but not who they really are. Be happy being yourself.",
+  "moral_hi": "असली स्वभाव नहीं बदलता।",
+  "quiz": {
+    "question": "Who did the mouse maiden finally marry?",
+    "answer": "A young mouse."
+  },
+  "note": "",
+  "retold_by": "Team Nani (own retelling of a traditional tale)"
+}

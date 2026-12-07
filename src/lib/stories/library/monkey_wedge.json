@@ -1,0 +1,35 @@
+{
+  "id": "monkey_wedge",
+  "title": "The Monkey and the Wedge",
+  "title_hi": "बंदर और कील",
+  "collection": "Panchatantra",
+  "themes": [
+    "curiosity",
+    "mind your own business",
+    "funny"
+  ],
+  "mood": "funny",
+  "bedtime": true,
+  "age_min": 5,
+  "minutes": 4,
+  "characters": [
+    "carpenters building a temple",
+    "a curious monkey"
+  ],
+  "summary": "A curious monkey cannot resist pulling out a wooden wedge that the carpenters left in a half-sawn log.",
+  "parts": [
+    "Some carpenters were building a temple near a forest. They were cutting a big log in half with a saw. At lunchtime, they put a wooden wedge in the cut, so it would stay open, and went away to eat.",
+    "A group of monkeys came jumping down from the trees. They began to play with the carpenters' tools. The leader said, \"Be careful. Don't touch things you don't understand.\"",
+    "But one very curious monkey climbed onto the half-cut log. He sat right on top of the gap, with his tail hanging down into the crack. \"What is this funny thing stuck in here?\" he wondered.",
+    "He grabbed the wedge with both hands and pulled, and pulled, and pulled. At last, with a pop, the wedge came out!",
+    "Snap! The two halves of the log closed tightly together, and the monkey's tail was caught in the crack. \"Ow, ow, ow!\" he cried. The other monkeys shook their heads. \"We told you not to meddle with things you don't understand.\""
+  ],
+  "moral": "Don't meddle with things that are not your business, especially things you don't understand.",
+  "moral_hi": "दूसरों के काम में दखल मत दो।",
+  "quiz": {
+    "question": "What happened when the monkey pulled out the wedge?",
+    "answer": "The log snapped shut and caught his tail."
+  },
+  "note": "In the old telling the monkey does not survive; this gentler version ends with his tail stuck.",
+  "retold_by": "Team Nani (own retelling of a traditional tale)"
+}

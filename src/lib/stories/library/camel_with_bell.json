@@ -1,0 +1,37 @@
+{
+  "id": "camel_with_bell",
+  "title": "The Camel With a Bell",
+  "title_hi": "घंटी वाला ऊँट",
+  "collection": "Panchatantra",
+  "themes": [
+    "listening to advice",
+    "pride",
+    "staying together"
+  ],
+  "mood": "sad",
+  "bedtime": false,
+  "age_min": 7,
+  "minutes": 4,
+  "characters": [
+    "Ujjvalaka the cart-maker",
+    "a proud camel with a bell",
+    "the camel herd",
+    "a lion"
+  ],
+  "summary": "A proud camel with a bell around his neck refuses to stay with the herd, and the bell gives him away.",
+  "parts": [
+    "A poor cart-maker found a baby camel in the forest and took it home. He looked after it lovingly, and soon he had a whole herd of camels and became rich.",
+    "His very first camel was his favourite. He tied a beautiful bell around its neck. The camel became very proud. \"I am special,\" he thought. \"I don't need to stay with the others.\"",
+    "When the herd went to the forest to graze, the proud camel always wandered away alone, ding, ding, ding, with his bell ringing. The other camels warned him, \"Stay with us! It is safer together.\" But he would not listen.",
+    "One day, a lion in the forest heard the sound of the bell, ding, ding, ding. He followed the sound and found the camel all alone, far away from the herd. The camel could not escape.",
+    "That evening the herd came home, but the proud camel with the bell never came back. The others remembered, \"If only he had stayed with us.\""
+  ],
+  "moral": "Listen to good advice, and don't let pride make you walk away from those who keep you safe.",
+  "moral_hi": "घमंड नुकसान करता है।",
+  "quiz": {
+    "question": "How did the lion find the camel?",
+    "answer": "He followed the sound of the bell."
+  },
+  "note": "The lion catches the camel. Keep it brief.",
+  "retold_by": "Team Nani (own retelling of a traditional tale)"
+}

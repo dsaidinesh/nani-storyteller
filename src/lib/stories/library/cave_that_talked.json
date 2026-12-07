@@ -1,0 +1,37 @@
+{
+  "id": "cave_that_talked",
+  "title": "The Cave That Talked",
+  "title_hi": "बोलने वाली गुफा",
+  "collection": "Panchatantra",
+  "themes": [
+    "clever",
+    "quick thinking",
+    "funny",
+    "forest"
+  ],
+  "mood": "funny",
+  "bedtime": true,
+  "age_min": 5,
+  "minutes": 5,
+  "characters": [
+    "Dadhipuccha the jackal",
+    "Kharanakhara the hungry lion"
+  ],
+  "summary": "A jackal comes home to find lion footprints going into his cave, and none coming out.",
+  "parts": [
+    "A jackal named Dadhipuccha lived in a cosy cave in the forest. One evening, a hungry lion named Kharanakhara found the empty cave. \"Some animal lives here,\" he thought. \"I will hide inside and eat it when it comes home.\"",
+    "When the jackal came home, he stopped at the entrance. He looked at the ground. There were big lion footprints going into the cave, but no footprints coming out!",
+    "The jackal thought, \"A lion is inside, waiting for me. But I am not sure. Let me find out cleverly.\" So he stood outside and called out, \"Hello, cave! Hello, cave! Why don't you answer me today?\"",
+    "\"Every evening when I come home, you say hello to me,\" said the jackal. \"If you don't answer, I will go to another cave tonight!\"",
+    "Inside, the lion thought, \"The cave must talk to him every day. If it stays quiet, he will go away!\" So the lion called out in a big voice, \"Hello, jackal! Come inside!\"",
+    "The lion's roar echoed through the forest, and the jackal laughed. \"Caves don't talk, foolish lion!\" And he ran far, far away, safe and sound."
+  ],
+  "moral": "Notice small signs, and think before you walk into danger.",
+  "moral_hi": "खतरे को पहचानो और दिमाग लगाओ।",
+  "quiz": {
+    "question": "How did the jackal know someone was inside?",
+    "answer": "The footprints went in but did not come out."
+  },
+  "note": "",
+  "retold_by": "Team Nani (own retelling of a traditional tale)"
+}

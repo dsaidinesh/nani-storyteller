@@ -1,0 +1,304 @@
+## id: monkey_crocodile
+title: The Monkey and the Crocodile
+title_hi: बंदर और मगरमच्छ
+collection: Panchatantra
+themes: friendship, clever, quick thinking, river
+mood: exciting
+bedtime: yes
+age_min: 5
+minutes: 6
+characters: a monkey who lives in a jamun tree; a crocodile; the crocodile's wife
+summary: A monkey shares sweet jamuns with a crocodile friend, then must think fast when the crocodile tries to trick him.
+parts:
+- On the bank of a wide river stood a big jamun tree, full of sweet purple fruit. A cheerful monkey lived in its branches. One day a tired crocodile swam up and rested under the tree.
+- The kind monkey threw down some jamuns for him. The crocodile loved them! He came back every day, and the monkey and the crocodile became the best of friends.
+- The crocodile took some jamuns home to his wife. She ate them and said, "If the fruit is this sweet, think how sweet the monkey's heart must be! Bring me his heart." The crocodile did not want to, but his wife would not stop asking.
+- So the crocodile said to the monkey, "My wife wants to meet you. Climb on my back and I will carry you to our home." The monkey happily jumped on. In the middle of the deep river, the crocodile said, "I am sorry, friend. My wife wants to eat your heart."
+- The monkey was frightened, but he stayed calm and thought fast. "Oh, why didn't you tell me before? I keep my heart safe up in the jamun tree! Take me back and I will fetch it." The foolish crocodile turned around and swam back.
+- As soon as they reached the bank, the monkey leapt up into the tree. "You silly crocodile! Nobody can keep their heart in a tree. A friend who tricks you is no friend at all." And the monkey never rode on the crocodile's back again.
+moral: When you are in danger, stay calm and use your brain. And choose your friends wisely.
+moral_hi: मुसीबत में घबराओ नहीं, दिमाग से काम लो।
+quiz: Where did the monkey say he kept his heart? | Up in the jamun tree.
+
+## id: stork_crab
+title: The Stork and the Crab
+title_hi: बगुला और केकड़ा
+collection: Panchatantra
+themes: trickery, clever, pond, standing up to a bully
+mood: exciting
+bedtime: yes
+age_min: 6
+minutes: 6
+characters: an old stork; the fish of the pond; a brave crab
+summary: A lazy old stork tricks the fish of a pond, until a brave crab finds out the truth.
+parts:
+- Beside a pond full of fish lived an old stork. He had grown too slow to catch fish. So one day he stood by the water looking very sad, and did not even try to eat.
+- The fish and the crab asked him what was wrong. The stork sighed. "I heard some fishermen say they will come and catch every fish in this pond. I am so worried for you all!"
+- The fish were terrified. "Please help us!" The stork said, "There is a big lake beyond the hill. I can carry you there, one by one, in my beak." The fish thanked him again and again.
+- Every day the stork carried away one fish. But he did not take it to any lake. He flew to a big rock, ate the fish, and came back for another. The stork grew fat and happy.
+- One day the crab said, "Please take me to the lake too." The stork thought, "A crab will make a tasty change!" The crab held on to the stork's neck, and they flew away. Soon the crab saw the big rock, covered with fish bones.
+- The crab understood everything. He squeezed the stork's neck with his strong claws and did not let go, until the wicked stork fell down and could trick no one ever again. Then the crab walked back to the pond and told the fish the truth.
+moral: Do not trust someone just because they say sweet words. Look at what they do.
+moral_hi: मीठी बातों पर आँख बंद करके भरोसा मत करो।
+quiz: What did the crab see on the big rock? | A heap of fish bones.
+
+## id: cats_judgement
+title: The Cat's Judgement
+title_hi: बिल्ली का न्याय
+collection: Panchatantra
+themes: quarrels, trickery, clever
+mood: surprising
+bedtime: yes
+age_min: 6
+minutes: 5
+characters: a sparrow; a hare; a sly old cat
+summary: A sparrow and a hare quarrel over a home and ask a holy-looking cat to judge between them.
+parts:
+- A little sparrow lived in a hole in a big tree. One day he flew far away to eat grain in the fields, and he stayed away for many days.
+- While he was gone, a hare found the empty hole and made it his home. When the sparrow came back, he said, "This is my house!" The hare said, "I live here now. It is mine!"
+- They argued and argued. At last they said, "Let us ask someone wise to decide." Nearby sat an old cat by the river, eyes half closed, saying prayers and looking very holy.
+- The sparrow and the hare went to the cat. "Come closer," said the cat softly. "I am old and cannot hear well. Come closer, closer, and tell me your story."
+- The two came very close to the cat. And in one quick jump, the cat caught them both and ate them up. That was the end of the quarrel, and the end of the sparrow and the hare.
+moral: When two people fight, a third one may take away everything. Solve your quarrels yourselves.
+moral_hi: दो की लड़ाई में तीसरे का फायदा होता है।
+quiz: Why did the cat ask them to come closer? | He pretended he could not hear well, so he could catch them.
+note: The cat eats the sparrow and the hare at the end. Keep it short and matter-of-fact.
+
+## id: musical_donkey
+title: The Musical Donkey
+title_hi: गाने वाला गधा
+collection: Panchatantra
+themes: funny, friendship, listening to advice
+mood: funny
+bedtime: yes
+age_min: 5
+minutes: 5
+characters: a donkey who loves to sing; his friend the jackal; a farmer
+summary: A donkey insists on singing in the middle of a farmer's cucumber field, even though his jackal friend warns him.
+parts:
+- A donkey worked all day carrying heavy loads. At night he was free, and he became friends with a jackal. Together they would sneak into a farmer's field and eat juicy cucumbers in the moonlight.
+- One bright full-moon night, the donkey ate until he was full and happy. "Friend," he said, "this night is so beautiful. I feel like singing!"
+- The jackal said, "Oh no, please don't! Your voice is very loud, and the farmer will wake up. We are thieves in his field!" But the donkey said, "You don't understand music. I have a wonderful voice."
+- "Then wait," said the jackal, "let me go outside the fence first, and then you can sing." The jackal ran off and hid. The donkey lifted his head and sang, "Hee-haw! Hee-haw! Hee-haw!"
+- The farmer woke up with a start and came running with a big stick. He chased the donkey round and round the field and gave him a good beating. The poor donkey limped home, sore and sorry.
+- Outside the fence, the jackal shook his head. "My friend, I told you so. There is a right time and a wrong time for everything, even for singing."
+moral: Listen to good advice, and remember there is a right time and place for everything.
+moral_hi: हर काम का एक सही समय होता है।
+quiz: Who woke up when the donkey sang? | The farmer.
+
+## id: lion_rabbit
+title: The Foolish Lion and the Clever Rabbit
+title_hi: शेर और चतुर खरगोश
+collection: Panchatantra
+themes: clever, brave, small but smart, forest
+mood: exciting
+bedtime: yes
+age_min: 5
+minutes: 6
+characters: Bhasuraka the proud lion; the forest animals; a small clever rabbit
+summary: A tiny rabbit saves the whole forest from a greedy lion with one clever trick at a well.
+parts:
+- In a big forest lived a lion named Bhasuraka. He was strong and very greedy, and he hunted far more animals than he needed. All the animals of the forest lived in fear.
+- The animals went to the lion together. "Maharaj, please stop hunting us all. Every day, one of us will come to you to be your meal." The lion agreed, and the forest became quiet again.
+- One day it was the turn of a small rabbit. The rabbit was scared, but he was clever. He walked very, very slowly, and he thought of a plan on the way.
+- He reached the lion late in the evening. The lion roared, "Why are you so late? And you are so small!" The rabbit bowed. "Maharaj, five rabbits were coming for you. But another lion stopped us. He ate the others and said he is the true king of this forest!"
+- The lion was furious. "Another king? Show me where he is!" The rabbit led him to a deep old well. "He lives down there, Maharaj." The lion looked in and saw a lion in the water looking back, angry and roaring. It was only his own reflection!
+- The lion roared. The lion in the well roared back. In a rage, the foolish lion jumped into the well to fight him, and he was never seen again. The little rabbit hopped home, and all the animals cheered for him.
+moral: Brains are stronger than muscles. Even a small one can win by thinking cleverly.
+moral_hi: बुद्धि बल से बड़ी होती है।
+quiz: What did the lion see in the well? | His own reflection.
+
+## id: loyal_mongoose
+title: The Loyal Mongoose
+title_hi: वफ़ादार नेवला
+collection: Panchatantra
+themes: loyalty, think before you act, pets, family
+mood: sad
+bedtime: no
+age_min: 8
+minutes: 5
+characters: a mother; her baby; a pet mongoose; a snake
+summary: A brave pet mongoose protects a baby from a snake, but is misunderstood when the mother returns in a hurry.
+parts:
+- A farmer and his wife had a little baby. They also had a pet mongoose, whom they had raised like their own child. The mongoose loved the baby very much.
+- One day the mother went to fetch water from the well. She left the baby sleeping in the cradle, with the mongoose sitting nearby to watch over him.
+- While she was away, a black snake slid into the house and moved towards the cradle. The mongoose jumped in its way. They fought bravely, and the mongoose won and saved the baby.
+- The mongoose ran happily to the door to meet the mother, with the snake's blood still on its mouth. The mother saw the blood and screamed, "You have hurt my baby!" Without thinking, she threw her heavy water pot down on the mongoose.
+- Then she ran inside. The baby was sleeping peacefully, and beside the cradle lay the dead snake. She understood everything. She cried and cried for her brave, loyal mongoose, but it was too late.
+moral: Never act in anger or in a hurry. Think first, and find out the truth.
+moral_hi: बिना सोचे-समझे कोई काम मत करो।
+quiz: Who really saved the baby? | The mongoose, by fighting the snake.
+note: This story has a sad ending. Tell it gently, and talk with the child about the feeling afterwards.
+
+## id: brahmins_dream
+title: The Brahmin's Dream
+title_hi: ब्राह्मण का सपना
+collection: Panchatantra
+themes: funny, daydreaming, castles in the air
+mood: funny
+bedtime: yes
+age_min: 5
+minutes: 5
+characters: a poor Brahmin; his pot of flour
+summary: A poor man daydreams about getting rich from a pot of flour, and his dream comes crashing down.
+parts:
+- There was once a poor Brahmin who lived alone. People gave him flour as alms, and whatever he did not eat, he saved in a big clay pot. He hung the pot from a peg near his bed.
+- One night he lay on his bed, looked up at the full pot, and began to dream. "If there is a famine, I can sell this flour for a hundred coins! With that I will buy two goats."
+- "The goats will have baby goats, and I will sell them and buy cows. The cows will give milk, and I will sell the milk and buy horses. I will become very, very rich!"
+- "Then I will build a big house and get married. I will have a little son. And if my son is naughty and does not listen, I will take my stick and hit it like this!"
+- And in his dream, he swung his stick in the air. It hit the pot of flour hanging above him. Crash! The pot broke into pieces, and the flour poured all over him.
+- The Brahmin sat up, covered in white flour from head to toe, with no goats, no cows, no horses, no house. All that was left was a broken pot.
+moral: Do not build castles in the air. Dreams come true only with real work, step by step.
+moral_hi: हवाई किले मत बनाओ।
+quiz: What broke at the end of the story? | The pot of flour.
+
+## id: union_is_strength
+title: Union is Strength
+title_hi: एकता में बल है
+collection: Panchatantra
+themes: teamwork, friendship, birds
+mood: gentle
+bedtime: yes
+age_min: 4
+minutes: 5
+characters: Chitragriva, king of the doves; a flock of doves; a hunter; Hiranyaka the mouse
+summary: A flock of doves caught in a hunter's net fly away together and find a friend to set them free.
+parts:
+- A flock of doves was flying over a forest, led by their wise king Chitragriva. Down below, they saw rice grains scattered all over the ground. "Food!" they cried, and they flew down to eat.
+- But it was a trap. A hunter had spread a net under the rice. As soon as the doves landed, the net fell on them. They flapped and struggled, but they could not get out.
+- The hunter came running. The doves were scared, but the king said, "Listen to me! If we all fly together at the same time, we can lift this net. One, two, three, fly!"
+- All the doves flapped their wings together, and up went the net into the sky with the doves inside it! The hunter ran after them for a while, then gave up.
+- The king led them to his old friend Hiranyaka, a mouse who lived near a hill. The mouse was happy to see his friend. With his sharp little teeth, he nibbled and nibbled the net until every single dove was free.
+moral: When we work together, we can do things that no one can do alone.
+moral_hi: एकता में बल है।
+quiz: How did the doves escape with the net? | They all flew up together at the same time.
+
+## id: tiger_brahmin_jackal
+title: The Tiger, the Brahmin and the Jackal
+title_hi: बाघ, ब्राह्मण और सियार
+collection: Indian folk tale
+themes: clever, kindness, trickery, gratitude
+mood: exciting
+bedtime: yes
+age_min: 6
+minutes: 6
+characters: a tiger in a cage; a kind Brahmin; a tree, a buffalo and a road; a clever jackal
+summary: A kind man frees a tiger from a cage, and a clever jackal has to save him from the ungrateful tiger.
+parts:
+- Once a tiger was caught in a strong cage. He begged everyone who passed, "Please let me out!" A kind Brahmin came by. "If I open the cage, you will eat me," he said. "No, no," said the tiger. "I promise I will be grateful forever."
+- The Brahmin felt sorry for him and opened the door. The tiger jumped out and said, "Thank you. And now I am going to eat you!" The Brahmin cried, "That is not fair! Let us ask three others if it is fair."
+- They asked a big tree. The tree said, "People rest in my shade and then cut my branches. Nobody is fair." They asked an old buffalo. "I worked for my master all my life, and now he gives me no food. Nobody is fair." They asked the road. "Everyone walks on me and nobody thanks me. Nobody is fair."
+- The poor Brahmin was very sad. Then a jackal came along. "What is the matter?" The Brahmin told him the whole story. The jackal scratched his head. "I am so confused. Please show me again. Where were you, and where was the tiger?"
+- The tiger grew impatient. "I was in the cage, you silly jackal! Like this!" And he jumped back inside the cage to show him. Quick as a flash, the jackal shut the door and locked it.
+- "Now everything is just as it was before," said the jackal with a smile. "Dear Brahmin, go home safely. And next time, be kind, but be careful too."
+moral: Be kind, but be careful. And a clever mind can turn a bad situation around.
+moral_hi: दया करो, पर सावधानी के साथ।
+quiz: How did the jackal get the tiger back into the cage? | He pretended to be confused, so the tiger jumped in to show him.
+
+## id: elephants_mice
+title: The Elephants and the Mice
+title_hi: हाथी और चूहे
+collection: Panchatantra
+themes: friendship, small but strong, helping others
+mood: gentle
+bedtime: yes
+age_min: 4
+minutes: 5
+characters: the king of the elephants; the king of the mice; hunters
+summary: Elephants spare the homes of tiny mice, and one day the mice repay the favour in a big way.
+parts:
+- Long ago, in an old ruined village, lived thousands of mice. Nearby, in the forest, lived a herd of elephants. Every day the elephants walked through the village to reach the lake, and their big feet crushed many of the mice's homes.
+- The king of the mice went bravely to the king of the elephants. "Great king, please take another path to the lake. Your feet are breaking our homes. One day, we little mice may be able to help you too."
+- The elephant king smiled. "How can a tiny mouse help an elephant?" But he was kind, and he agreed. From that day, the elephants took a different path, and the mice lived in peace.
+- Some time later, the king's hunters came to the forest. They set up strong rope nets and trapped the whole herd of elephants. The elephants pulled and pushed, but the ropes held them tight.
+- The elephant king remembered the mice and sent one free elephant to ask for help. The king of the mice came with all his mice. They chewed and chewed through the thick ropes, until every elephant was free.
+moral: Be kind to everyone, big or small. A friend in need is a friend indeed.
+moral_hi: छोटे को कभी छोटा मत समझो।
+quiz: How did the mice free the elephants? | They chewed through the ropes of the nets.
+
+## id: mice_ate_iron
+title: The Mice That Ate Iron
+title_hi: लोहा खाने वाले चूहे
+collection: Panchatantra
+themes: funny, clever, honesty, tit for tat
+mood: funny
+bedtime: yes
+age_min: 6
+minutes: 5
+characters: Jirnadhana the merchant; his dishonest friend; the friend's son
+summary: A dishonest friend claims mice ate an iron balance, so the merchant answers with an even sillier story.
+parts:
+- A merchant named Jirnadhana lost all his money and decided to go to another town to work. Before leaving, he gave his heavy iron weighing balance to a friend and said, "Please keep it safe until I come back."
+- After many years he returned and asked for his balance. The friend did not want to give it back. "Oh, I am so sorry," he said. "The mice in my house ate it up!"
+- The merchant knew this was a lie. Mice cannot eat iron! But he only smiled and said, "Never mind. Can your son come with me to the river to carry my things while I bathe?"
+- The merchant took the boy to the river, then hid him safely in a cave nearby. He went back alone. "Where is my son?" cried the friend. The merchant said sadly, "A big hawk swooped down and carried him away!"
+- "That's impossible!" shouted the friend. "A hawk cannot carry away a boy!" The merchant replied, "In a town where mice can eat iron, a hawk can carry away a boy." The friend understood, and quickly gave back the iron balance. And the merchant brought the boy home safe.
+moral: If you cheat others, you may be cheated in the same way. Honesty is always best.
+moral_hi: जैसा करोगे, वैसा भरोगे।
+quiz: What did the friend say happened to the iron balance? | The mice ate it.
+
+## id: tortoise_geese
+title: The Tortoise and the Geese
+title_hi: बातूनी कछुआ
+collection: Panchatantra
+themes: talking too much, listening, friendship, flying
+mood: gentle
+bedtime: yes
+age_min: 5
+minutes: 5
+characters: Kambugriva the talkative tortoise; two geese friends; village people
+summary: Two geese carry their tortoise friend through the sky on a stick, if only he can keep his mouth shut.
+parts:
+- A tortoise named Kambugriva lived in a lake with his two best friends, two geese. The tortoise was kind, but he loved to talk, and talk, and talk.
+- One summer there was no rain, and the lake began to dry up. The geese said, "We will fly to a big lake far away. But how can we take you? You cannot fly."
+- The tortoise had an idea. "Hold a stick between you in your beaks. I will hold the middle of the stick in my mouth, and you can carry me!" The geese agreed, but they warned him, "Whatever happens, do not open your mouth!"
+- Up they went into the sky. As they flew over a village, the people looked up and laughed. "Look! Two geese are carrying a tortoise on a stick! How funny!"
+- The tortoise felt angry. He wanted to say, "Why are you laughing?" He opened his mouth to speak, and he let go of the stick. Down, down, down he fell to the ground below, and his friends could not save him.
+moral: Think before you speak. Sometimes it is wiser to stay quiet.
+moral_hi: बोलने से पहले सोचो।
+quiz: What did the geese tell the tortoise never to do? | Never open his mouth while flying.
+note: In the old telling the tortoise does not survive the fall. Keep it at "he fell and his friends could not save him."
+
+## id: brahmin_crooks
+title: The Brahmin and the Crooks
+title_hi: ब्राह्मण और ठग
+collection: Panchatantra
+themes: funny, trickery, believe your own eyes
+mood: funny
+bedtime: yes
+age_min: 6
+minutes: 5
+characters: a Brahmin carrying a goat; three crooks
+summary: Three crooks keep telling a Brahmin that his goat is a dog, until he starts to believe them.
+parts:
+- A Brahmin was given a fat goat as a gift. Happily, he put the goat on his shoulders and started walking home through the forest.
+- Three crooks saw him. "Let us take that goat," said one. "But he will not just give it to us," said another. The third smiled. "Leave it to me. We will trick him."
+- The first crook walked up to the Brahmin. "Panditji, why are you carrying a dog on your shoulders?" The Brahmin laughed. "This is a goat, not a dog!" and he walked on.
+- A little later, the second crook stopped him. "Panditji, how strange! A holy man carrying a dirty dog!" The Brahmin looked at the goat. "It is a goat," he said, but now he was not so sure.
+- Then the third crook came and said, "Panditji, why are you carrying a dead calf? Throw it away!" Now the Brahmin was scared. "Is this some magic animal that keeps changing?" He threw the goat on the ground and ran home. The three crooks laughed, picked up the goat, and went away with it.
+moral: Trust what you see with your own eyes. Don't let others fool you just by saying something again and again.
+moral_hi: अपनी आँखों पर भरोसा रखो।
+quiz: What did the first crook say the goat was? | A dog.
+
+## id: lion_sprang_to_life
+title: The Lion That Sprang to Life
+title_hi: शेर को जिंदा करने वाले विद्वान
+collection: Panchatantra
+themes: common sense, learning, think before you act
+mood: exciting
+bedtime: yes
+age_min: 8
+minutes: 6
+characters: three learned friends; their friend with common sense; a lion
+summary: Three scholars use their magic learning to bring a lion back to life, while their friend with common sense climbs a tree.
+parts:
+- Four friends lived in a village. Three of them had studied for many years and knew many magic sciences. The fourth had not studied much, but he had plenty of common sense.
+- The four friends set off to a big city to earn money with their learning. On the way through a forest, they found a heap of bones lying on the ground. They were the bones of a lion.
+- The first friend said, "Let us test our learning! I can put these bones together into a skeleton." And he did. The second said, "I can give it skin and flesh and blood." And he did. Now it looked like a real lion, lying still.
+- The third friend said, "And I can breathe life into it!" The fourth friend cried, "Stop! That is a lion. If it comes alive, it will eat us all!" The others laughed. "You know nothing. Don't spoil our great learning."
+- "Then wait one minute," said the fourth friend, and he quickly climbed a tall tree. The third friend said his magic words, and the lion opened its eyes.
+- The lion stood up, gave a huge roar, and leapt on the three proud scholars, and they were never seen again. When the lion had gone, the friend with common sense climbed down and walked home alone.
+moral: Knowledge is good, but common sense is just as important. Think before you act.
+moral_hi: ज्ञान के साथ समझदारी भी ज़रूरी है।
+quiz: Why did the fourth friend climb the tree? | He knew the lion would attack them once it came alive.
+note: The lion attacks the three scholars. Keep it brief and not scary.

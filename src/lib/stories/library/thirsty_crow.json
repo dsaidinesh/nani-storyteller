@@ -1,0 +1,35 @@
+{
+  "id": "thirsty_crow",
+  "title": "The Thirsty Crow",
+  "title_hi": "प्यासा कौवा",
+  "collection": "Indian folk tale",
+  "themes": [
+    "never give up",
+    "clever",
+    "thinking"
+  ],
+  "mood": "gentle",
+  "bedtime": true,
+  "age_min": 3,
+  "minutes": 4,
+  "characters": [
+    "a thirsty crow"
+  ],
+  "summary": "On a hot day, a thirsty crow finds a pot with very little water, and thinks of a clever way to drink.",
+  "parts": [
+    "On a very hot summer day, a crow flew over the fields looking for water. The sun was strong, the ponds were dry, and the crow was very, very thirsty.",
+    "At last the crow saw a clay pot in a garden. He flew down happily and looked inside. There was a little water at the very bottom, but his beak could not reach it.",
+    "The crow tried to push the pot over, but it was too heavy. He did not give up. He sat on a branch and thought hard about what he could do.",
+    "Then he saw small pebbles lying on the ground. He had an idea! He picked up one pebble in his beak and dropped it into the pot. Then another, and another.",
+    "With every pebble, the water rose a little higher. Plop, plop, plop. Slowly the water came up near the top of the pot.",
+    "At last the crow could reach the water. He drank and drank until he was no longer thirsty, then flew away happily into the evening sky."
+  ],
+  "moral": "When we think calmly and keep trying, we can find a way.",
+  "moral_hi": "कोशिश करने वालों की हार नहीं होती।",
+  "quiz": {
+    "question": "What did the crow drop into the pot?",
+    "answer": "Pebbles."
+  },
+  "note": "",
+  "retold_by": "Team Nani (own retelling of a traditional tale)"
+}

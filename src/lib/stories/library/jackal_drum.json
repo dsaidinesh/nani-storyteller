@@ -1,0 +1,36 @@
+{
+  "id": "jackal_drum",
+  "title": "The Jackal and the Drum",
+  "title_hi": "सियार और ढोल",
+  "collection": "Panchatantra",
+  "themes": [
+    "fear",
+    "courage",
+    "find out the truth",
+    "funny"
+  ],
+  "mood": "funny",
+  "bedtime": true,
+  "age_min": 4,
+  "minutes": 4,
+  "characters": [
+    "Gomayu the hungry jackal",
+    "a drum left on a battlefield"
+  ],
+  "summary": "A hungry jackal hears a terrifying sound in the forest and bravely goes to find out what it is.",
+  "parts": [
+    "A jackal named Gomayu was wandering through the forest, very hungry, looking for food. Suddenly he heard a loud, booming sound. Dum! Dum! Dum!",
+    "The jackal was scared. \"What a huge sound! It must be a giant monster!\" He wanted to run away. But then he thought, \"I should first find out what it is. Running away from something I don't know is foolish.\"",
+    "Slowly, slowly, he crept towards the sound. It came from an old battlefield. There, under a tree, lay a big drum. When the wind blew, the branches of the tree swayed and hit the drum. Dum! Dum!",
+    "The jackal laughed. \"This is no monster! It is just a drum.\" He thought, \"Something so big and loud must be full of good food.\" He tore the drum open with his teeth.",
+    "But inside, there was nothing. It was empty! The jackal laughed again. \"Loud sounds don't always mean something big. At least I am not afraid anymore.\""
+  ],
+  "moral": "Don't be scared of something until you find out what it really is. Be brave and look closer.",
+  "moral_hi": "बिना जाने डरो मत।",
+  "quiz": {
+    "question": "What was making the booming sound?",
+    "answer": "A drum, hit by the branches of a tree in the wind."
+  },
+  "note": "",
+  "retold_by": "Team Nani (own retelling of a traditional tale)"
+}
