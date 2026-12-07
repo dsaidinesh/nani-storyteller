@@ -43,6 +43,12 @@ function begin(): Play {
   return { token: startSession().sessionToken };
 }
 
+/** A session locked to `lang` (as a parent's main language would set it). */
+function beginIn(lang: Session["lang"]): Play {
+  const s = openSession(startSession().sessionToken)!;
+  return { token: sealSession({ ...s, lang }) };
+}
+
 async function turn(p: Play, input: Parameters<typeof runTurn>[1]): Promise<TurnResult> {
   const r = await runTurn(p.token, input);
   if (r === "not_found") throw new Error("not_found");
@@ -56,8 +62,8 @@ const session = (p: Play) => openSession(p.token)!;
 const stored = (i: number, key: "en" | "hi" = "en", name = "Aarav") => chunkText(crow, chunkAt(crow, i)!, key, name);
 
 /** In the clever-crow story, past the name and the pick (first chunk told, its pause open). */
-async function crowStart(name = "My name is Aarav"): Promise<{ p: Play; first: TurnResult }> {
-  const p = begin();
+async function crowStart(name = "My name is Aarav", lang: Session["lang"] = "en"): Promise<{ p: Play; first: TurnResult }> {
+  const p = lang === "en" ? begin() : beginIn(lang);
   await turn(p, { text: name });
   const first = await turn(p, { choiceId: "clever-crow" });
   return { p, first };
@@ -111,8 +117,8 @@ describe("name and story pick", () => {
     expect(r.sources.llm).toBe("fixed");
   });
 
-  it("a Hindi answer switches Nani to Hindi; the story cards stay English", async () => {
-    const p = begin();
+  it("a Hindi session answers in Hindi; the story cards stay English", async () => {
+    const p = beginIn("hi");
     const r = await turn(p, { text: "मेरा नाम आरव है" });
     expect(r.lang).toBe("hi");
     expect(r.naniLine).toContain("वाह आरव");
@@ -154,13 +160,16 @@ describe("name and story pick", () => {
     expect(session(p).storyId).toBe(id);
   });
 
-  it("an unknown story re-asks in the child's language", async () => {
+  it("an unknown story re-asks in the session's language, whatever the child speaks", async () => {
     const p = begin();
     await turn(p, { text: "My name is Aarav" });
     expect((await turn(p, { text: "a dragon story" })).naniLine).toBe(LINES.storyReask.en);
     const r = await turn(p, { text: "मुझे ड्रैगन वाली" });
     expect(r.phase).toBe("pickStory");
-    expect(r.naniLine).toBe(LINES.storyReask.hi);
+    expect(r.naniLine).toBe(LINES.storyReask.en);
+    const h = beginIn("hi");
+    await turn(h, { text: "My name is Aarav" });
+    expect((await turn(h, { text: "a dragon story" })).naniLine).toBe(LINES.storyReask.hi);
   });
 });
 
@@ -295,29 +304,28 @@ describe("silence at a pause", () => {
 });
 
 describe("language mirroring mid-story", () => {
-  it("en -> hi -> mix: each spoken turn sets the language; taps and silence keep it", async () => {
+  it("the session language never changes: Hindi, Hinglish, taps and silence all keep it", async () => {
     const { p, first } = await crowStart();
     expect(first.lang).toBe("en");
     const hi = await turn(p, { text: "मुझे लगता है उसमें पानी है" });
-    expect(hi.lang).toBe("hi");
-    expect(hi.naniLine).toBe(`${fillSlots(LINES.predict.hi, { childName: "Aarav" })} ${stored(2, "hi")}`);
+    expect(hi.lang).toBe("en");
+    expect(hi.naniLine).toBe(`${fillSlots(LINES.predict.en, { childName: "Aarav" })} ${stored(2)}`);
     const quiet = await turn(p, { text: "" });
-    expect(quiet.lang).toBe("hi");
-    expect(quiet.naniLine.startsWith("Aarav, तुम मेरे साथ हो ना?")).toBe(true);
+    expect(quiet.lang).toBe("en");
     const mix = await turn(p, { text: "वो बहुत sad था, very very sad" });
-    expect(mix.lang).toBe("mix");
-    expect(mix.naniLine).toContain(stored(3, "hi"));
+    expect(mix.lang).toBe("en");
     const tap = await turn(p, { choiceId: CONTINUE_CHOICE.id });
-    expect(tap.lang).toBe("mix");
-    const en = await turn(p, { text: "He dropped stones in the pot" });
-    expect(en.lang).toBe("en");
-    expect(en.naniLine).toContain(crow.moral.en);
+    expect(tap.lang).toBe("en");
   });
 
-  it("a single word ('yes') keeps the previous language", async () => {
-    const { p } = await crowStart("मेरा नाम आरव है");
-    const r = await turn(p, { text: "yes" });
+  it("a Hindi session stays Hindi when the child answers in English", async () => {
+    const { p, first } = await crowStart("My name is Aarav", "hi");
+    expect(first.lang).toBe("hi");
+    const r = await turn(p, { text: "I think there is water in the pot" });
     expect(r.lang).toBe("hi");
+    expect(r.naniLine).toBe(`${fillSlots(LINES.predict.hi, { childName: "Aarav" })} ${stored(2, "hi")}`);
+    const quiet = await turn(p, { text: "" });
+    expect(quiet.naniLine.startsWith("Aarav, तुम मेरे साथ हो ना?")).toBe(true);
   });
 });
 
@@ -537,8 +545,8 @@ describe("safety", () => {
     expect(again.naniLine).toBe(DISCLOSURE_LINE.en);
   });
 
-  it("a Hindi disclosure in the name phase gets the Hindi line", async () => {
-    const p = begin();
+  it("a Hindi disclosure in a Hindi session gets the Hindi line", async () => {
+    const p = beginIn("hi");
     const r = await turn(p, { text: "पापा मुझे मारते हैं" });
     expect(r.phase).toBe("disclosure-ended");
     expect(r.lang).toBe("hi");

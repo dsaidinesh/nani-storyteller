@@ -152,10 +152,9 @@ function micNotice(problem: string): BoxNotice {
 
 type Langs = { main?: StoryLang; also: StoryLang[] };
 
-export function confirmLangsText(ui: UiLang, main: StoryLang, also: StoryLang[]): string {
-  const others = also.filter((l) => l !== main);
-  if (!others.length) return t(ui, "confirmLangsOnly", { main: langName(ui, main) });
-  return t(ui, "confirmLangs", { main: langName(ui, main), also: others.map((l) => langName(ui, l)).join(", ") });
+/** One language per session: the confirm line names only the story language. */
+export function confirmLangsText(ui: UiLang, main: StoryLang): string {
+  return t(ui, "confirmLangsOnly", { main: langName(ui, main) });
 }
 
 export function LanguagesScreen(p: QuestionProps) {
@@ -172,25 +171,23 @@ export function LanguagesScreen(p: QuestionProps) {
 
   const onAnswer = (text: string) => {
     const r = parse(text);
-    if (r.mainLang) ask.understood({ main: r.mainLang, also: r.alsoFine ?? [] });
+    if (r.mainLang) ask.understood({ main: r.mainLang, also: [] });
     else if (r.mainUnclear) {
-      ask.setValue({ also: r.alsoFine ?? [] });
+      ask.setValue({ also: [] });
       setMainHighlight(true);
       ask.miss("whichMain");
     } else ask.miss();
   };
 
-  const setMain = (l: StoryLang) => ask.setValue({ main: l, also: v.also.filter((x) => x !== l) });
-  const toggleAlso = (l: StoryLang) =>
-    ask.setValue({ ...v, also: v.also.includes(l) ? v.also.filter((x) => x !== l) : [...v.also, l] });
+  const setMain = (l: StoryLang) => ask.setValue({ main: l, also: [] });
 
   return (
     <Frame ui={ui} step={1} onBack={p.onBack} title={t(ui, "q1")} helper={t(ui, "q1Helper")}>
       {ask.confirming && v.main ? (
         <Confirm
           ui={ui}
-          text={confirmLangsText(ui, v.main, v.also)}
-          onYes={() => p.onConfirm({ mainLang: v.main, alsoFine: v.also.filter((l) => l !== v.main) })}
+          text={confirmLangsText(ui, v.main)}
+          onYes={() => p.onConfirm({ mainLang: v.main, alsoFine: [] })}
           onChange={ask.change}
         />
       ) : (
@@ -206,19 +203,6 @@ export function LanguagesScreen(p: QuestionProps) {
           <ChipGroup label={t(ui, "mainGroup")} highlight={ask.highlight || mainHighlight}>
             {LANGS.map((l) => (
               <Chip key={l} label={langName(ui, l)} selected={v.main === l} highlight={ask.highlight || mainHighlight} onClick={() => setMain(l)} />
-            ))}
-          </ChipGroup>
-          <ChipGroup label={t(ui, "alsoGroup")} highlight={ask.highlight}>
-            {LANGS.map((l) => (
-              <Chip
-                key={l}
-                label={langName(ui, l)}
-                selected={v.main === l || v.also.includes(l)}
-                disabled={v.main === l}
-                badge={v.main === l ? t(ui, "isMain") : undefined}
-                highlight={ask.highlight}
-                onClick={() => toggleAlso(l)}
-              />
             ))}
           </ChipGroup>
           <PButton label={t(ui, "continue")} wide isDisabled={!v.main} onClick={() => v.main && ask.understood(v)} />

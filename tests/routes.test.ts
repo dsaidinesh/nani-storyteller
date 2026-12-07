@@ -32,6 +32,15 @@ async function newSession(): Promise<string> {
   return (await res.json()).sessionToken;
 }
 
+/** A session whose parent chose Hindi: the language is fixed for the whole session. */
+async function hindiSession(): Promise<string> {
+  const settings = { mainLang: "hi", alsoFine: [], age: 9, ageBand: "8-9", priorities: ["values"], lengthMin: 15 };
+  const res = await sessionPOST(
+    new Request(`${base}/api/session`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ settings }) }),
+  );
+  return (await res.json()).sessionToken;
+}
+
 /** POSTs a JSON turn and returns the parsed reply (the newest token is in `sessionToken`). */
 async function jsonTurn(body: Record<string, unknown>) {
   const res = await turnPOST(json("/api/turn", body));
@@ -94,7 +103,7 @@ describe("POST /api/turn", () => {
   });
 
   it("accepts JSON text", async () => {
-    const id = await newSession();
+    const id = await hindiSession();
     const res = await turnPOST(json("/api/turn", { sessionToken: id, text: "मेरा नाम Aarav है" }));
     expect(res.status).toBe(200);
     const body = await res.json();
@@ -230,7 +239,7 @@ describe("GET /api/tts", () => {
 
   it("a long Hindi story line packs into a short URL and round-trips", async () => {
     process.env.SARVAM_API_KEY = "k";
-    const named = await jsonTurn({ sessionToken: await newSession(), text: "मेरा नाम आरव है" });
+    const named = await jsonTurn({ sessionToken: await hindiSession(), text: "मेरा नाम आरव है" });
     const story = await jsonTurn({ sessionToken: named.body.sessionToken, choiceId: "monkey-crocodile" });
     const line: string = story.body.naniLine;
     expect(line.length).toBeGreaterThan(300);

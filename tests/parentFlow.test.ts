@@ -106,11 +106,11 @@ describe("main language", () => {
     expect(session(p).lang).toBe("en");
   });
 
-  it("both allowed: mirroring works as before", async () => {
+  it("both allowed: Nani still keeps the main language (one language per session)", async () => {
     const p = begin(settings());
     await turn(p, { text: "Aarav" });
     const r = await turn(p, { text: "मुझे कौआ वाली कहानी सुनाओ ना नानी" });
-    expect(r.lang).toBe("hi");
+    expect(r.lang).toBe("en");
   });
 });
 

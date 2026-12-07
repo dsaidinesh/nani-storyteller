@@ -14,9 +14,9 @@ function clean(t: string, max = 300): string {
 }
 
 const LANG_RULE: Record<Lang, string> = {
-  en: "The child is speaking English. Write everything in simple English only (short words, short sentences, like a grade-2 book). Use only Latin letters: no Hindi words, no Devanagari.",
-  hi: "The child is speaking Hindi. Write everything in warm, simple spoken Hindi, in Devanagari script (हिंदी), the way a grandmother talks. Never write Hindi in Roman letters. Names stay as they are.",
-  mix: "The child is speaking Hinglish. Write everything in Hinglish: mostly Hindi in Devanagari script, with a few simple English words in Latin letters (like river, friend, clever). Never write Hindi words in Roman letters.",
+  en: "This session is in English only. Always reply in simple English (short words, short sentences, like a grade-2 book), in Latin letters, even if the child uses some Hindi words: understand them, but answer in English.",
+  hi: "This session is in Hindi only. Always reply in warm, simple spoken Hindi in Devanagari script (हिंदी), the way a grandmother talks, even if the child answers in English: understand them, but answer in Hindi. Everyday English words children use (school, ball, friend) are fine. Never write Hindi in Roman letters. Names stay as they are.",
+  mix: "This session is in Hindi only. Always reply in warm, simple spoken Hindi in Devanagari script (हिंदी), even if the child answers in English. Everyday English words children use are fine. Never write Hindi in Roman letters.",
 };
 
 const KIND_RULE: Record<Pause["kind"], string> = {

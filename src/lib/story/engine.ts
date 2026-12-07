@@ -40,13 +40,12 @@ import {
   type Closing,
 } from "@/lib/stories";
 import { extractName, fillSlots, matchesKeyword } from "@/lib/story/text";
-import { nextAllowedLang, scoreLang } from "@/lib/story/lang";
+import { scoreLang } from "@/lib/story/lang";
 import { classifyChild, DISCLOSURE_LINE, SAFE_NANI_LINE } from "@/lib/story/safety";
 import { buildNarratorPrompt, buildQuizPrompt, type NarratorEvent } from "@/lib/story/prompt";
 import { englishWordsUsed } from "@/lib/story/english";
 import { ttsPath } from "@/lib/story/voiced";
 import {
-  allowedLangs,
   budgetLeft,
   calmOn,
   maxTalks,
@@ -279,10 +278,10 @@ export function startSession(settings?: ParentSettings | null): TurnResult {
   return finish(s, "", say(LINES.nameQuestion, s.lang), { stt: "none", llm: "fixed" });
 }
 
-async function readInput(input: TurnInput): Promise<{ transcript: string; tapped?: string; stt: string }> {
+async function readInput(input: TurnInput, lang: Lang): Promise<{ transcript: string; tapped?: string; stt: string }> {
   if (input.choiceId) return { transcript: "", tapped: input.choiceId, stt: "tap" };
   if (input.audio) {
-    const t = await transcribe(input.audio, input.mimeType ?? input.audio.type);
+    const t = await transcribe(input.audio, input.mimeType ?? input.audio.type, lang);
     return { transcript: (t ?? "").slice(0, MAX_TEXT_CHARS).trim(), stt: t === null ? "unavailable" : "sarvam" };
   }
   return { transcript: (input.text ?? "").slice(0, MAX_TEXT_CHARS).trim(), stt: "client" };
@@ -299,7 +298,7 @@ export async function runTurn(token: string, input: TurnInput): Promise<TurnResu
     answers: [...found.answers],
   };
 
-  const { transcript, tapped, stt } = await readInput(input);
+  const { transcript, tapped, stt } = await readInput(input, s.lang);
   // "fixed": engine-owned lines (name, story pick, re-asks, disclosure) never involve the LLM.
   const sources: Sources = { stt, llm: "fixed" };
 
@@ -311,14 +310,12 @@ export async function runTurn(token: string, input: TurnInput): Promise<TurnResu
   // The story-length budget: every child turn (even a silent one) takes time.
   if (s.settings) s.elapsedMs = (s.elapsedMs ?? 0) + turnMs(input.durationMs);
 
-  // Nani mirrors the child, but only on clear evidence (taps, silence, short or noisy replies keep it),
-  // and only into the languages the parent allowed.
+  // One language per session: the parent's main language, chosen at setup. Nani never switches,
+  // whatever language the child answers in (mirroring caused wrong-language and dropped answers).
   if (transcript) {
-    const before = s.lang;
-    s.lang = nextAllowedLang(s.lang, transcript, s.settings ? allowedLangs(s.settings) : undefined);
     // Diagnostics only: counts and languages, never the child's words.
     const { hi, en } = scoreLang(transcript);
-    console.info(`[nani] turn phase=${s.phase} stt=${stt} words hi=${hi} en=${en} lang ${before}->${s.lang}`);
+    console.info(`[nani] turn phase=${s.phase} stt=${stt} words hi=${hi} en=${en} lang=${s.lang}`);
   }
 
   // Safety first, in every phase.

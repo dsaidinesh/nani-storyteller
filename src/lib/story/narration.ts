@@ -34,8 +34,8 @@ export type NarrationProblem = "shape" | "empty" | "unsafe" | "script" | "too-lo
 const DEVANAGARI = /[ऀ-ॿ]/;
 /** Any letter that is neither Latin nor Devanagari (Urdu, Bengali, Cyrillic, ...). */
 const OTHER_SCRIPT = /(?![a-zA-ZÀ-ɏऀ-ॿ])\p{L}/u;
-/** Share of Devanagari words needed when Nani speaks Hindi / Hinglish. */
-const MIN_DEVANAGARI: Record<Exclude<Lang, "en">, number> = { hi: 0.6, mix: 0.5 };
+/** Share of Devanagari words needed when Nani speaks Hindi (everyday English words in Latin are allowed). */
+const MIN_DEVANAGARI: Record<Exclude<Lang, "en">, number> = { hi: 0.5, mix: 0.5 };
 
 const bare = (w: string) => w.replace(/^[^\p{L}\p{M}]+|[^\p{L}\p{M}]+$/gu, "").toLowerCase();
 const squash = (t: string) => t.replace(/\s+/g, " ").trim();
