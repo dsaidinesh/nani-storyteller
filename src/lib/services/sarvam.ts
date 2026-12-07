@@ -52,7 +52,11 @@ function errName(e: unknown): string {
   return e instanceof Error ? e.name : "error";
 }
 
-export async function transcribe(audio: Blob, mimeType: string): Promise<string | null> {
+/**
+ * The child's words. The session language is fixed, so STT is told which one to expect:
+ * Hindi keeps codemix (children drop English words into Hindi), English is plain en-IN.
+ */
+export async function transcribe(audio: Blob, mimeType: string, lang: Lang = "hi"): Promise<string | null> {
   const key = process.env.SARVAM_API_KEY;
   if (!key) return null;
   // Sarvam rejects MIME parameters ("audio/webm;codecs=opus" → 400), which is
@@ -62,8 +66,8 @@ export async function transcribe(audio: Blob, mimeType: string): Promise<string 
   const fd = new FormData();
   fd.set("file", new Blob([audio], { type }), `child.${ext}`);
   fd.set("model", "saaras:v4");
-  fd.set("mode", "codemix");
-  fd.set("language_code", "hi-IN");
+  fd.set("mode", lang === "en" ? "transcribe" : "codemix");
+  fd.set("language_code", lang === "en" ? "en-IN" : "hi-IN");
 
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);

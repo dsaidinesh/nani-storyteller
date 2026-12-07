@@ -2,8 +2,17 @@ import type { Narration, NarrationBody } from "@/lib/types";
 import { checkNarration } from "@/lib/story/narration";
 import type { NaniPrompt } from "@/lib/story/prompt";
 
-const MODELS = ["gemini-3.5-flash-lite", "gemini-flash-lite-latest"] as const;
-const TIMEOUT_MS = 6000;
+/**
+ * Full Flash models (not -lite): the lite ones misread children's questions too often.
+ * Each has its own thinking setting: Gemini 3 takes a level, 2.5 a token budget (0 = off, fastest).
+ * The second is a different generation, so a demand spike on one rarely hits both.
+ */
+const MODELS = [
+  { name: "gemini-3.8-flash", thinkingConfig: { thinkingLevel: "low" } },
+  { name: "gemini-2.5-flash", thinkingConfig: { thinkingBudget: 0 } },
+] as const;
+/** Per model. Two models plus STT stay inside the turn route's 30 s maxDuration. */
+const TIMEOUT_MS = 8000;
 const BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 
 const SAFETY = [
@@ -31,14 +40,14 @@ const SCHEMA = {
   propertyOrdering: ["intent", "talk", "reaction", "understood", "telling"],
 };
 
-/** A 1000-character Devanagari telling plus the reaction and the JSON keys fits comfortably. */
-const MAX_OUTPUT_TOKENS = 1400;
+/** A 1000-character Devanagari telling plus the reaction and the JSON keys, plus room for low thinking. */
+const MAX_OUTPUT_TOKENS = 2500;
 const TEMPERATURE = 0.7;
 
 const BLOCKED_FINISH = new Set(["SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII"]);
 
 async function callModel(
-  model: string,
+  { name: model, thinkingConfig }: (typeof MODELS)[number],
   key: string,
   p: NaniPrompt,
 ): Promise<NarrationBody | "blocked" | null> {
@@ -57,6 +66,7 @@ async function callModel(
           temperature: TEMPERATURE,
           responseMimeType: "application/json",
           responseSchema: SCHEMA,
+          thinkingConfig,
         },
         safetySettings: SAFETY,
       }),

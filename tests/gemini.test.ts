@@ -30,14 +30,14 @@ describe("buildNarratorPrompt", () => {
 
   it("sets the language rule and the stored text by session.lang", () => {
     const en = buildNarratorPrompt(session({ lang: "en" }), crow, { kind: "picked" });
-    expect(en.system).toContain("simple English only");
+    expect(en.system).toContain("English only");
     expect(en.check.lang).toBe("en");
     const hi = buildNarratorPrompt(session({ lang: "hi" }), crow, { kind: "picked" });
     expect(hi.system).toContain("Devanagari");
     expect(hi.user).toContain(crow.segments[0].text.hi);
     expect(hi.check.question).toBe(crow.segments[1].pause!.question.hi);
     const mix = buildNarratorPrompt(session({ lang: "mix" }), crow, { kind: "picked" });
-    expect(mix.system).toContain("Hinglish");
+    expect(mix.system).toContain("Hindi only");
     expect(mix.user).toContain(crow.segments[0].text.hi);
   });
 
@@ -251,7 +251,7 @@ describe("naniReply", () => {
       source: "gemini",
     });
     const [url, init] = f.mock.calls[0];
-    expect(url).toContain("gemini-3.5-flash-lite:generateContent");
+    expect(url).toContain("gemini-3.8-flash:generateContent");
     expect(init.headers["x-goog-api-key"]).toBe("test-key");
     const body = JSON.parse(init.body);
     expect(body.generationConfig.responseMimeType).toBe("application/json");
@@ -283,7 +283,7 @@ describe("naniReply", () => {
       .mockResolvedValueOnce(goodJson());
     vi.stubGlobal("fetch", f);
     expect((await naniReply(P))?.source).toBe("gemini-fallback");
-    expect(f.mock.calls[1][0]).toContain("gemini-flash-lite-latest:generateContent");
+    expect(f.mock.calls[1][0]).toContain("gemini-2.5-flash:generateContent");
   });
 
   it("both 503 -> null", async () => {
@@ -291,7 +291,7 @@ describe("naniReply", () => {
     expect(await naniReply(P)).toBeNull();
   });
 
-  it("primary hang > 6s aborts and fallback is tried", async () => {
+  it("primary hang > 8s aborts and fallback is tried", async () => {
     vi.useFakeTimers();
     const f = vi.fn().mockImplementation((_u: string, init: RequestInit) => {
       if (f.mock.calls.length === 1)
@@ -301,7 +301,7 @@ describe("naniReply", () => {
     });
     vi.stubGlobal("fetch", f);
     const p = naniReply(P);
-    await vi.advanceTimersByTimeAsync(6100);
+    await vi.advanceTimersByTimeAsync(8100);
     const r = await p;
     expect(f).toHaveBeenCalledTimes(2);
     expect(r?.source).toBe("gemini-fallback");

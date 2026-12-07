@@ -9,6 +9,7 @@ vi.mock("@/lib/services/sarvam", () => ({
 }));
 
 import { startSession, runTurn, LINES } from "@/lib/story/engine";
+import { openSession, sealSession } from "@/lib/story/session";
 import { chunkAt, chunkText, getStory } from "@/lib/stories";
 import { fillSlots } from "@/lib/story/text";
 import type { TurnResult } from "@/lib/types";
@@ -29,8 +30,9 @@ async function turn(p: { token: string }, input: Parameters<typeof runTurn>[1]):
 }
 
 /** Name + story pick, with the pick's Gemini call answered by `pick`. */
-async function inCrow(name = "My name is Aarav"): Promise<{ token: string }> {
+async function inCrow(name = "My name is Aarav", lang: "en" | "hi" = "en"): Promise<{ token: string }> {
   const p = { token: startSession().sessionToken };
+  if (lang !== "en") p.token = sealSession({ ...openSession(p.token)!, lang });
   await turn(p, { text: name });
   fetchMock.mockResolvedValueOnce(new Response("busy", { status: 503 })).mockResolvedValueOnce(new Response("busy", { status: 503 }));
   await turn(p, { choiceId: "clever-crow" });
@@ -92,7 +94,7 @@ describe("Gemini narration through the engine (mocked fetch)", () => {
   });
 
   it("a Hindi turn accepts a Devanagari telling and rejects a romanized one", async () => {
-    const p = await inCrow();
+    const p = await inCrow("My name is Aarav", "hi");
     const hindi =
       "चलो देखते हैं! कौआ फुदककर पास गया और मटके में झाँका। हाँ, उसमें पानी था, पर बस थोड़ा सा, बिल्कुल नीचे। " +
       "उसने चोंच अंदर डाली, पर पानी तक नहीं पहुँच पाया। मटका बहुत गहरा था। तुम्हें क्या लगता है, तब कौए को कैसा लगा होगा?";

@@ -51,14 +51,11 @@ export const STRINGS = {
   recommendedNote: { en: "We'll only ask your child's age.", hi: "हम सिर्फ़ बच्चे की उम्र पूछेंगे।" },
 
   // ---- screen 1
-  q1: { en: "Which language should we tell stories in, and which others are also fine?", hi: "कहानियाँ किस भाषा में सुनाएँ, और कौन सी दूसरी भाषाएँ भी चलेंगी?" },
-  q1Placeholder: { en: "Hindi mostly, English also fine.", hi: "ज़्यादातर हिन्दी, अंग्रेज़ी भी चलेगी।" },
-  q1Helper: { en: "Stories are told in the main language. Your child can answer in any of the others.", hi: "कहानियाँ मुख्य भाषा में सुनाई जाती हैं। आपका बच्चा दूसरी भाषाओं में भी जवाब दे सकता है।" },
-  mainGroup: { en: "Main story language (pick one)", hi: "कहानी की मुख्य भाषा (एक चुनें)" },
-  alsoGroup: { en: "Also fine (pick any)", hi: "ये भी चलेंगी (कितनी भी चुनें)" },
-  isMain: { en: "main", hi: "मुख्य" },
+  q1: { en: "Which language should Nani tell stories in?", hi: "नानी कहानियाँ किस भाषा में सुनाएँ?" },
+  q1Placeholder: { en: "Hindi", hi: "हिन्दी" },
+  q1Helper: { en: "Nani speaks only this language for the whole story. Your child can still answer in any language.", hi: "पूरी कहानी में नानी सिर्फ़ यही भाषा बोलेंगी। आपका बच्चा किसी भी भाषा में जवाब दे सकता है।" },
+  mainGroup: { en: "Story language (pick one)", hi: "कहानी की भाषा (एक चुनें)" },
   whichMain: { en: "Which one is the main language?", hi: "मुख्य भाषा कौन सी है?" },
-  confirmLangs: { en: "Stories in {main}. Also fine: {also}.", hi: "कहानियाँ {main} में। ये भी चलेंगी: {also}।" },
   confirmLangsOnly: { en: "Stories in {main} only.", hi: "कहानियाँ सिर्फ़ {main} में।" },
 
   // ---- screen 2

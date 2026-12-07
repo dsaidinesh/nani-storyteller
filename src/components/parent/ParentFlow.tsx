@@ -123,7 +123,7 @@ export function ParentFlow({
       settings = {
         ...settings,
         mainLang: main,
-        alsoFine: main === "en" ? [] : ["en"],
+        alsoFine: [],
         priorities: ["calm"],
         lengthMin: suggestedLength(settings.age),
       };
@@ -359,7 +359,7 @@ function SummaryCard({
     {
       field: "languages",
       label: t(ui, "rowLanguage"),
-      value: settings.mainLang ? confirmLangsText(ui, settings.mainLang, settings.alsoFine ?? []) : "—",
+      value: settings.mainLang ? confirmLangsText(ui, settings.mainLang) : "—",
     },
     { field: "age", label: t(ui, "rowAge"), value: settings.age !== undefined ? t(ui, "confirmAge", { n: settings.age }) : "—" },
     {
