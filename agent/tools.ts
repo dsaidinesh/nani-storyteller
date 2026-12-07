@@ -105,12 +105,15 @@ export function makeTools(state: StoryState, ui: (m: UiMsg) => void, end: (reaso
     end_session: llm.tool({
       description: "End the session after you have said good night.",
       parameters: z.object({ reason: z.enum(["goodnight", "timeout", "silence"]) }),
-      execute: async ({ reason }) => {
+      execute: async ({ reason }, { ctx }) => {
         if (!ended) {
           ended = true;
+          // Let the good night said before this call finish playing: the page leaves on "ended".
+          await ctx.waitForPlayout().catch(() => undefined);
           await end(reason);
         }
-        return { ok: true };
+        // No output: the SDK then runs no further LLM step (which could say a second good night).
+        return undefined;
       },
     }),
   };

@@ -7,7 +7,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Room, RoomEvent, Track, type RemoteParticipant, type RemoteTrack } from "livekit-client";
-import { applyUiMsg, clearLiveRecap, loadLiveRecap, saveLiveRecap } from "@/lib/client/liveRecap";
+import { applyUiMsg, beginLiveRecap, loadLiveRecap, saveLiveRecap, worthShowing } from "@/lib/client/liveRecap";
 import { parseMsg, TAP_TOPIC, UI_TOPIC, type Choice, type StoryCard, type TapMsg } from "@/lib/live/protocol";
 import type { ParentSettings, Recap } from "@/lib/types";
 
@@ -18,6 +18,9 @@ export type Voice = "idle" | "listening" | "thinking" | "speaking";
 /** LiveKit's own topic and attribute names for agent transcriptions and state. */
 const TRANSCRIPTION_TOPIC = "lk.transcription";
 const AGENT_STATE_ATTR = "lk.agent.state";
+/** After "ended": how often to check that Nani has stopped speaking, and the longest to wait for it. */
+const LEAVE_CHECK_MS = 1_500;
+const LEAVE_MAX_MS = 20_000;
 
 const voiceOf = (agentState: string | undefined): Voice =>
   agentState === "listening" || agentState === "thinking" || agentState === "speaking" ? agentState : "idle";
@@ -50,11 +53,12 @@ export function useNaniLive(settings: ParentSettings | null): NaniLive {
   const recapRef = useRef<Recap | null>(null);
   const endedRef = useRef(false);
   const audioEls = useRef<HTMLMediaElement[]>([]);
+  const leaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // A reload after a session shows its recap (and any flag) again.
   useEffect(() => {
     const last = loadLiveRecap();
-    if (last) {
+    if (worthShowing(last)) {
       recapRef.current = last;
       // eslint-disable-next-line react-hooks/set-state-in-effect -- device storage is only readable after mount
       setRecap(last);
@@ -63,6 +67,8 @@ export function useNaniLive(settings: ParentSettings | null): NaniLive {
   }, []);
 
   const teardown = useCallback(() => {
+    if (leaveTimer.current) clearTimeout(leaveTimer.current);
+    leaveTimer.current = null;
     const room = roomRef.current;
     roomRef.current = null;
     for (const el of audioEls.current) el.remove();
@@ -76,9 +82,10 @@ export function useNaniLive(settings: ParentSettings | null): NaniLive {
     if (!settings) return;
     teardown();
     endedRef.current = false;
-    recapRef.current = null;
-    clearLiveRecap();
-    setRecap(null);
+    // Last session's recap goes, but a disclosure flag no parent has read yet stays (and shows in this recap).
+    const seeded = beginLiveRecap();
+    recapRef.current = seeded;
+    setRecap(seeded);
     setCaption("");
     setCards([]);
     setChoices([]);
@@ -88,6 +95,21 @@ export function useNaniLive(settings: ParentSettings | null): NaniLive {
     const room = new Room({ adaptiveStream: true, dynacast: true });
     roomRef.current = room;
     const isCurrent = () => roomRef.current === room;
+    let agentVoice: Voice = "idle";
+    const setAgentVoice = (v: Voice) => {
+      agentVoice = v;
+      setVoice(v);
+    };
+    /** After "ended": leave once Nani's good night has finished playing (mic off, room closed). */
+    const leaveWhenQuiet = (since: number) => {
+      leaveTimer.current = setTimeout(() => {
+        leaveTimer.current = null;
+        if (!isCurrent()) return;
+        if (agentVoice === "speaking" && Date.now() - since < LEAVE_MAX_MS) return leaveWhenQuiet(since);
+        teardown();
+        setVoice("idle");
+      }, LEAVE_CHECK_MS);
+    };
 
     room.on(RoomEvent.TrackSubscribed, (track: RemoteTrack) => {
       if (track.kind !== Track.Kind.Audio || !isCurrent()) return;
@@ -98,14 +120,16 @@ export function useNaniLive(settings: ParentSettings | null): NaniLive {
     });
     room.on(RoomEvent.AudioPlaybackStatusChanged, () => setNeedsTap(!room.canPlaybackAudio));
     room.on(RoomEvent.ParticipantAttributesChanged, (_changed: Record<string, string>, p) => {
-      if (p.identity !== room.localParticipant.identity) setVoice(voiceOf(p.attributes[AGENT_STATE_ATTR]));
+      if (p.identity !== room.localParticipant.identity) setAgentVoice(voiceOf(p.attributes[AGENT_STATE_ATTR]));
     });
-    room.on(RoomEvent.ParticipantConnected, (p: RemoteParticipant) => setVoice(voiceOf(p.attributes[AGENT_STATE_ATTR])));
+    room.on(RoomEvent.ParticipantConnected, (p: RemoteParticipant) =>
+      setAgentVoice(voiceOf(p.attributes[AGENT_STATE_ATTR])),
+    );
     room.on(RoomEvent.Disconnected, () => {
       if (!isCurrent()) return;
-      roomRef.current = null;
-      // Ended by Nani: the recap is already showing. Otherwise the line dropped.
-      if (!endedRef.current) setScreen(recapRef.current?.storyTitle ? "recap" : "resting");
+      teardown();
+      // Ended by Nani: the recap is already showing. Otherwise the line dropped: show any flag or progress.
+      if (!endedRef.current) setScreen(worthShowing(recapRef.current) ? "recap" : "resting");
       setVoice("idle");
     });
 
@@ -131,11 +155,12 @@ export function useNaniLive(settings: ParentSettings | null): NaniLive {
         setRecap(next);
         if (next) saveLiveRecap(next);
       }
-      if (m.type === "ended") {
+      if (m.type === "ended" && !endedRef.current) {
         endedRef.current = true;
         setCards([]);
         setChoices([]);
-        setScreen(recapRef.current ? "recap" : "welcome");
+        setScreen(worthShowing(recapRef.current) ? "recap" : m.reason === "error" ? "resting" : "welcome");
+        leaveWhenQuiet(Date.now());
       }
     });
 

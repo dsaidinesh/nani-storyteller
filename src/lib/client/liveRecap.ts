@@ -2,11 +2,18 @@
  * The live session's recap on the page: built up from the agent's record/flag messages while the story runs,
  * replaced by the agent's final recap at the end, and kept on the device so a reload still shows it (and any
  * safety flag) to the parent.
+ *
+ * Disclosure flags outlive the recap: they are also kept under their own key, a new session (which the child can
+ * start) carries them into its recap, and only the parent's "I've read this" on parent home clears them.
  */
 import type { UiMsg } from "@/lib/live/protocol";
 import type { Recap, Skill, SkillSummary } from "@/lib/types";
 
+type Flag = Recap["flags"][number];
+
 export const LIVE_RECAP_KEY = "nani.liveRecap";
+/** Disclosure flags no parent has acknowledged yet. */
+export const PENDING_FLAGS_KEY = "nani.pendingFlags";
 
 const empty = (): Recap => ({
   storyTitle: "",
@@ -22,7 +29,19 @@ const empty = (): Recap => ({
   progress: [],
 });
 
-const sameFlag = (a: Recap["flags"][number], b: Recap["flags"][number]) => a.kind === b.kind && a.words === b.words;
+const sameFlag = (a: Flag, b: Flag) => a.kind === b.kind && a.words === b.words;
+const mergeFlags = (a: Flag[], b: Flag[]) => [...a, ...b.filter((f) => !a.some((g) => sameFlag(f, g)))];
+
+/** Something a parent should see (a flag, progress, or a story): shown on a drop rather than "resting". */
+export const worthShowing = (r: Recap | null): r is Recap =>
+  !!r && (r.flags.length > 0 || (r.progress?.length ?? 0) > 0 || !!r.storyTitle);
+
+/** The recap's heading: the story, "N stories tonight", or a fallback while no story has started. */
+export function recapHeading(r: Recap): string {
+  const titles = r.storyTitles?.length ? r.storyTitles : [r.storyTitle];
+  if (titles.length > 1) return `${titles.length} stories tonight`;
+  return r.storyTitle.trim() || "Tonight's story";
+}
 
 /** The recap after message `m` (the same object's copy; `stored` is not changed). Null while there is nothing. */
 export function applyUiMsg(stored: Recap | null, m: UiMsg): Recap | null {
@@ -41,21 +60,26 @@ export function applyUiMsg(stored: Recap | null, m: UiMsg): Recap | null {
       return r.flags.some((f) => sameFlag(f, m.flag)) ? r : { ...r, flags: [...r.flags, m.flag] };
     }
     case "recap": {
-      const seen = stored?.flags ?? [];
-      const flags = [...m.recap.flags, ...seen.filter((f) => !m.recap.flags.some((g) => sameFlag(f, g)))];
-      return { ...m.recap, flags };
+      return { ...m.recap, flags: mergeFlags(m.recap.flags, stored?.flags ?? []) };
     }
     default:
       return stored;
   }
 }
 
-export function saveLiveRecap(r: Recap): void {
+const write = (key: string, value: unknown) => {
   try {
-    window.localStorage.setItem(LIVE_RECAP_KEY, JSON.stringify(r));
+    if (value === null) window.localStorage.removeItem(key);
+    else window.localStorage.setItem(key, JSON.stringify(value));
   } catch {
-    // Storage full or blocked: the recap still shows this time.
+    // Storage full or blocked: what is on screen still shows this time.
   }
+};
+
+/** Saves the recap; any flag in it is also kept as pending until a parent acknowledges it. */
+export function saveLiveRecap(r: Recap): void {
+  write(LIVE_RECAP_KEY, r);
+  if (r.flags.length > 0) write(PENDING_FLAGS_KEY, mergeFlags(loadPendingFlags(), r.flags));
 }
 
 export function loadLiveRecap(): Recap | null {
@@ -68,12 +92,35 @@ export function loadLiveRecap(): Recap | null {
   }
 }
 
-export function clearLiveRecap(): void {
+export function loadPendingFlags(): Flag[] {
   try {
-    window.localStorage.removeItem(LIVE_RECAP_KEY);
+    const o = JSON.parse(window.localStorage.getItem(PENDING_FLAGS_KEY) ?? "[]") as unknown;
+    return Array.isArray(o) ? o.filter((f): f is Flag => !!f && typeof f.words === "string" && typeof f.kind === "string") : [];
   } catch {
-    // nothing to clear
+    return [];
   }
+}
+
+/**
+ * A new session starts: last session's recap goes, but unacknowledged flags stay and seed the new recap (saved
+ * at once), so a child tapping "Start a new story" or "Try again" cannot erase one. Null when there are none.
+ */
+export function beginLiveRecap(): Recap | null {
+  const flags = mergeFlags(loadPendingFlags(), loadLiveRecap()?.flags ?? []);
+  if (flags.length === 0) {
+    write(LIVE_RECAP_KEY, null);
+    return null;
+  }
+  const r = { ...empty(), flags };
+  saveLiveRecap(r);
+  return r;
+}
+
+/** The parent has read the flags (parent home): clear them everywhere. */
+export function acknowledgeFlags(): void {
+  write(PENDING_FLAGS_KEY, null);
+  const r = loadLiveRecap();
+  if (r) write(LIVE_RECAP_KEY, { ...r, flags: [] });
 }
 
 const SKILL_LABEL: Record<Skill, string> = {

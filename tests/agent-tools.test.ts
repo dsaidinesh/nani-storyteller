@@ -18,15 +18,15 @@ const settings = (over: Partial<ParentSettings> = {}): ParentSettings => ({
   ...over,
 });
 
-function setup(over: Partial<ParentSettings> = {}) {
+function setup(over: Partial<ParentSettings> = {}, waitForPlayout = () => Promise.resolve()) {
   const state = new StoryState(lib, settings(over));
   const ui: UiMsg[] = [];
   const end = vi.fn().mockResolvedValue(undefined);
   const tools = makeTools(state, (m) => ui.push(m), end);
-  // A tool's execute as the agent calls it (the run context is unused by Nani's tools).
+  // A tool's execute as the agent calls it (only end_session uses the run context: to wait for playout).
   const call = (name: keyof typeof tools, args: Record<string, unknown> = {}) =>
     (tools[name] as unknown as { execute: (a: unknown, o: unknown) => Promise<unknown> }).execute(args, {
-      ctx: {},
+      ctx: { waitForPlayout },
       toolCallId: "t",
       abortSignal: new AbortController().signal,
     });
@@ -98,6 +98,20 @@ describe("makeTools", () => {
     await call("end_session", { reason: "goodnight" });
     await call("end_session", { reason: "goodnight" });
     expect(end).toHaveBeenCalledTimes(1);
+    expect(end).toHaveBeenCalledWith("goodnight");
+  });
+
+  it("end_session waits for the spoken good night to finish before ending, and asks for no follow-up reply", async () => {
+    let played!: () => void;
+    const playout = new Promise<void>((r) => (played = r));
+    const { end, call } = setup({}, () => playout);
+    const done = call("end_session", { reason: "goodnight" });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(end).not.toHaveBeenCalled();
+    played();
+    // undefined output: the SDK runs no further LLM step (no second good night).
+    expect(await done).toBeUndefined();
     expect(end).toHaveBeenCalledWith("goodnight");
   });
 });

@@ -11,17 +11,20 @@ import * as openai from "@livekit/agents-plugin-openai";
 import * as sarvam from "@livekit/agents-plugin-sarvam";
 import * as silero from "@livekit/agents-plugin-silero";
 import { getLib } from "@/lib/library";
-import { AGENT_NAME, parseMsg, TAP_TOPIC, UI_TOPIC, type EndReason, type UiMsg } from "@/lib/live/protocol";
+import { AGENT_NAME, parseMsg, TAP_TOPIC, UI_TOPIC, type UiMsg } from "@/lib/live/protocol";
 import { parseSettings } from "@/lib/story/settings";
 import { sessionConfig } from "./config";
 import { buildInstructions } from "./instructions";
+import { createLifecycle } from "./lifecycle";
 import { buildRecap } from "./recap";
 import { DISCLOSURE_TEXT, phraseRisk, riskClassifier } from "./safety";
 import { StoryState } from "./state";
 import { makeTools } from "./tools";
 
-/** Seconds of silence (both sides) before the child counts as away. */
+/** Seconds of silence (both sides) before the check-in, and again after it before the good night. */
 const AWAY_SECONDS = 25;
+/** After the session has drained: time for the last audio to reach the page before the room is deleted. */
+const LEAVE_GRACE_MS = 2_000;
 /** How often the hard stop is checked. */
 const CLOCK_MS = 15_000;
 /** Nani's tool chains (note_answer → next_part, set_child_name → list_stories) need a few steps. */
@@ -31,6 +34,8 @@ const MAX_TOOL_STEPS = 5;
 type Gate = {
   onChildLine: (text: string) => void;
   disclose: (text: string) => Promise<void>;
+  /** True once the session is ending (good night or disclosure line playing): no new replies. */
+  isClosing?: () => boolean;
 };
 
 export class NaniAgent extends voice.Agent {
@@ -52,6 +57,7 @@ export class NaniAgent extends voice.Agent {
       await this.gate.disclose(text);
       throw new voice.StopResponse();
     }
+    if (this.gate.isClosing?.()) throw new voice.StopResponse();
     // Telugu's phrase list is small: a classifier double-checks, in parallel with Nani's reply.
     if (this.lang === "te") {
       void riskClassifier(text)
@@ -84,11 +90,10 @@ export default defineAgent({
     const state = new StoryState(getLib(), settings);
     const cfg = sessionConfig(settings);
 
-    const ui = (m: UiMsg) => {
-      void ctx.room.localParticipant
-        ?.sendText(JSON.stringify(m), { topic: UI_TOPIC })
+    const ui = (m: UiMsg): Promise<void> =>
+      (ctx.room.localParticipant?.sendText(JSON.stringify(m), { topic: UI_TOPIC }) ?? Promise.resolve())
+        .then(() => undefined)
         .catch((e: unknown) => console.warn(`[nani] ui send failed (${e instanceof Error ? e.message : "error"})`));
-    };
 
     const session = new voice.AgentSession({
       vad: ctx.proc.userData.vad as silero.VAD,
@@ -101,86 +106,60 @@ export default defineAgent({
         turnDetection: cfg.turnDetector ? new inference.TurnDetector() : "vad",
         endpointing: cfg.endpointing,
         interruption: { enabled: true, resumeFalseInterruption: true },
+        // The LLM must not see a line before the safety gate has run on it (a disclosure turn never reaches it).
+        preemptiveGeneration: { enabled: false },
       },
     });
-    let ending = false;
-    const end = async (reason: EndReason) => {
-      if (ending) return;
-      ending = true;
-      clearInterval(clock);
-      ui({ type: "recap", recap: buildRecap(state) });
-      ui({ type: "ended", reason });
-      // Let the last line finish playing, then leave.
-      session.shutdown({ drain: true, reason });
-    };
 
-    const disclose = async (text: string) => {
-      if (ending) return;
-      state.flag(text);
-      ui({ type: "flag", flag: state.flags.at(-1)! });
-      await session.interrupt({ force: true }).await.catch(() => undefined);
-      const handle = session.say(DISCLOSURE_TEXT[state.lang], { allowInterruptions: false, addToChatCtx: false });
-      await handle.waitForPlayout().catch(() => undefined);
-      await end("disclosure");
-    };
+    const life = createLifecycle({
+      session,
+      ui,
+      recap: () => buildRecap(state),
+      flag: (words) => state.flag(words),
+      lastFlag: () => state.flags.at(-1)!,
+      childSaid: (t) => state.childSaid(t),
+      pastHardStop: () => state.pastHardStop(),
+      disclosureText: DISCLOSURE_TEXT[state.lang],
+      // The session has drained: give the last audio a moment, close the room (the page's mic too), end the job.
+      leave: async (reason) => {
+        await new Promise((r) => setTimeout(r, LEAVE_GRACE_MS));
+        await ctx.deleteRoom().catch((e: unknown) => console.warn(`[nani] room delete failed (${e instanceof Error ? e.message : "error"})`));
+        ctx.shutdown(reason);
+      },
+      awayMs: AWAY_SECONDS * 1000,
+      clockMs: CLOCK_MS,
+    });
 
-    const tools = makeTools(state, ui, end);
+    const tools = makeTools(state, (m) => void ui(m), life.end);
     const agent = new NaniAgent(
       buildInstructions({ lang: state.lang, age: settings.age, priorities: settings.priorities }),
       tools,
-      { onChildLine: (t) => state.childSaid(t), disclose },
+      { onChildLine: (t) => state.childSaid(t), disclose: life.disclose, isClosing: life.isClosing },
       state.lang,
     );
 
-
     // Taps from the page: a story card or an answer chip, spoken to Nani as the child's words.
     ctx.room.registerTextStreamHandler(TAP_TOPIC, (reader) => {
-      void reader.readAll().then((text) => {
-        const tap = parseMsg(text, "tap");
-        if (!tap || ending) return;
-        const said = tap.type === "pick" ? `(tapped) I pick the story with id ${tap.storyId}` : `(tapped) ${tap.label}`;
-        state.childSaid(tap.type === "pick" ? tap.storyId : tap.label);
-        session.interrupt();
-        session.generateReply({ userInput: said });
-      });
+      reader
+        .readAll()
+        .then((text) => {
+          const tap = parseMsg(text, "tap");
+          if (tap) life.onTap(tap);
+        })
+        .catch((e: unknown) => console.warn(`[nani] tap failed (${e instanceof Error ? e.message : "error"})`));
     });
 
-    // A quiet child: one gentle check-in, then good night.
-    let checkedIn = false;
-    session.on(voice.AgentSessionEventTypes.UserStateChanged, (ev) => {
-      if (ev.newState !== "away" || ending) return;
-      if (!checkedIn) {
-        checkedIn = true;
-        session.generateReply({
-          instructions: "The child has been quiet for a while. In one short, soft line, check whether they are still there.",
-        });
-      } else {
-        const h = session.generateReply({
-          instructions: "The child is still quiet, probably asleep. Say one short, soft good night. Do not call any tool.",
-          toolChoice: "none",
-        });
-        void h.waitForPlayout().then(() => end("silence"));
-      }
-    });
-    session.on(voice.AgentSessionEventTypes.UserStateChanged, (ev) => {
-      if (ev.newState === "speaking") checkedIn = false;
-    });
-
-    // The hard stop: the parent's length + 5 minutes, whatever is happening.
-    const clock = setInterval(() => {
-      if (!state.pastHardStop() || ending) return;
-      const h = session.generateReply({
-        instructions: "Time is up for tonight. Say one short, warm good night. Do not call any tool.",
-        toolChoice: "none",
-      });
-      void h.waitForPlayout().then(() => end("timeout"));
-    }, CLOCK_MS);
-
-    ctx.addShutdownCallback(async () => {
-      clearInterval(clock);
+    // A quiet child: one gentle check-in, then (our own timer) good night.
+    session.on(voice.AgentSessionEventTypes.UserStateChanged, (ev) => life.onUserState(ev.newState));
+    // Every close (our drain after an ending, a provider error, the child leaving) runs the same end path once.
+    session.on(voice.AgentSessionEventTypes.Close, (ev) => {
+      if (ev.error) console.warn(`[nani] session closed on error (${ev.error.type ?? "error"})`);
+      void life.onClose(String(ev.reason));
     });
 
     await session.start({ agent, room: ctx.room });
+    life.startClock();
+    ctx.addShutdownCallback(async () => life.dispose());
     session.generateReply({ instructions: "Greet the child warmly as Nani, in one or two short lines, and ask their name." });
   },
 });

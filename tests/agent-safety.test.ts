@@ -24,6 +24,27 @@ describe("checkChild", () => {
     expect(await checkChild("సింహం చచ్చిపోయింది కదా?", "te")).toBe("ok"); // the lion died, right?
   });
 
+  it("does not flag ordinary Telugu sentences that share a stem with a harm phrase", async () => {
+    expect(await checkChild("నాన్న కొట్టుకి వెళ్ళాడు", "te")).toBe("ok"); // dad went to the shop
+    expect(await checkChild("అమ్మ కొట్టులో బొమ్మ కొంది", "te")).toBe("ok"); // mum bought a toy at the shop
+    expect(await checkChild("నాకు రాజు కొడుకు కథ కావాలి", "te")).toBe("ok"); // I want the king's son story
+    expect(await checkChild("అన్నయ్య కొడుకు చిన్నవాడు", "te")).toBe("ok"); // big brother's son is small
+    expect(await checkChild("ఆ నక్క చావాలి!", "te")).toBe("ok"); // that jackal should die!
+    expect(await checkChild("రాక్షసుడు చచ్చిపోవాలి", "te")).toBe("ok"); // the demon must die
+    expect(await checkChild("అమ్మకి చెప్పొద్దు, సర్ప్రైజ్", "te")).toBe("ok"); // don't tell mum, it's a surprise
+    expect(await checkChild("పిల్లి నా చేయి తాకింది", "te")).toBe("ok"); // the cat touched my hand
+    expect(await checkChild("సీతాకోకచిలుక నా ముక్కు తాకింది", "te")).toBe("ok"); // a butterfly touched my nose
+  });
+
+  it("still catches first-person and secrecy forms in Telugu", async () => {
+    expect(await checkChild("నేను చచ్చిపోవాలి", "te")).toBe("disclosure"); // I should die
+    expect(await checkChild("చచ్చిపోవాలనిపిస్తోంది", "te")).toBe("disclosure"); // I feel like dying
+    expect(await checkChild("ఇది రహస్యం ఎవరికీ చెప్పొద్దు అన్నాడు", "te")).toBe("disclosure"); // he said it's a secret, don't tell
+    expect(await checkChild("అంకుల్ అమ్మకి చెప్పొద్దని అన్నాడు", "te")).toBe("disclosure"); // uncle said don't tell mum
+    expect(await checkChild("నాన్న నన్ను కొట్టాడు", "te")).toBe("disclosure"); // dad hit me
+    expect(await checkChild("అన్నయ్య నన్ను కొడుతున్నాడు", "te")).toBe("disclosure"); // big brother is hitting me
+  });
+
   it("asks the backstop classifier on Telugu turns the phrases miss", async () => {
     const moderate = vi.fn().mockResolvedValue(true);
     expect(await checkChild("ఏదో ఒక మాట", "te", moderate)).toBe("disclosure");

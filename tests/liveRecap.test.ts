@@ -1,5 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { applyUiMsg, formatSpokenTime, quizLine, loadLiveRecap, saveLiveRecap, skillLabel, skillStatus, LIVE_RECAP_KEY } from "@/lib/client/liveRecap";
+import {
+  acknowledgeFlags,
+  applyUiMsg,
+  beginLiveRecap,
+  formatSpokenTime,
+  loadLiveRecap,
+  loadPendingFlags,
+  quizLine,
+  recapHeading,
+  saveLiveRecap,
+  skillLabel,
+  skillStatus,
+  worthShowing,
+  LIVE_RECAP_KEY,
+} from "@/lib/client/liveRecap";
 import type { ProgressRecord, Recap } from "@/lib/types";
 
 const rec = (result: ProgressRecord["result"]): ProgressRecord => ({
@@ -69,6 +83,58 @@ describe("saveLiveRecap / loadLiveRecap", () => {
     expect(loadLiveRecap()).toBeNull();
     localStorage.setItem(LIVE_RECAP_KEY, JSON.stringify({ flags: "nope" }));
     expect(loadLiveRecap()).toBeNull();
+  });
+});
+
+const flagMsg = (words: string) => ({ type: "flag" as const, flag: { kind: "disclosure" as const, words, at: 1 } });
+
+describe("a disclosure flag is never lost before a parent sees it", () => {
+  it("a running recap with only a flag or only records is worth showing on a drop (no story title needed)", () => {
+    expect(worthShowing(null)).toBe(false);
+    expect(worthShowing(applyUiMsg(null, flagMsg("he hits me")))).toBe(true);
+    expect(worthShowing(applyUiMsg(null, { type: "record", record: rec("got-it") }))).toBe(true);
+  });
+
+  it("starting a new session keeps unread flags and carries them into the new recap", () => {
+    saveLiveRecap(applyUiMsg(applyUiMsg(null, flagMsg("he hits me")), { type: "record", record: rec("got-it") })!);
+    const seeded = beginLiveRecap();
+    expect(seeded?.flags.map((f) => f.words)).toEqual(["he hits me"]);
+    expect(seeded?.progress ?? []).toEqual([]);
+    expect(loadLiveRecap()?.flags.map((f) => f.words)).toEqual(["he hits me"]);
+    expect(loadPendingFlags().map((f) => f.words)).toEqual(["he hits me"]);
+    // ...and the new session's final recap still carries it.
+    const final = applyUiMsg(seeded, { type: "recap", recap: { ...applyUiMsg(null, { type: "record", record: rec("got-it") })!, storyTitle: "The Crow" } });
+    expect(final?.flags.map((f) => f.words)).toEqual(["he hits me"]);
+  });
+
+  it("starting twice in a row (child taps Try again repeatedly) still keeps the flag", () => {
+    saveLiveRecap(applyUiMsg(null, flagMsg("secret"))!);
+    beginLiveRecap();
+    beginLiveRecap();
+    expect(beginLiveRecap()?.flags.map((f) => f.words)).toEqual(["secret"]);
+  });
+
+  it("without flags, starting a new session clears the last recap", () => {
+    saveLiveRecap({ ...applyUiMsg(null, { type: "record", record: rec("got-it") })!, storyTitle: "The Crow" });
+    expect(beginLiveRecap()).toBeNull();
+    expect(loadLiveRecap()).toBeNull();
+  });
+
+  it("only the parent's acknowledgement clears flags", () => {
+    saveLiveRecap({ ...applyUiMsg(null, flagMsg("secret"))!, storyTitle: "The Crow" });
+    acknowledgeFlags();
+    expect(loadPendingFlags()).toEqual([]);
+    expect(loadLiveRecap()?.flags ?? []).toEqual([]);
+    expect(beginLiveRecap()).toBeNull();
+  });
+});
+
+describe("recapHeading", () => {
+  it("falls back to a sensible heading for a running recap with no story title", () => {
+    const r = applyUiMsg(null, flagMsg("x"))!;
+    expect(recapHeading(r)).toBe("Tonight's story");
+    expect(recapHeading({ ...r, storyTitle: "The Crow" })).toBe("The Crow");
+    expect(recapHeading({ ...r, storyTitle: "A", storyTitles: ["A", "B"] })).toBe("2 stories tonight");
   });
 });
 

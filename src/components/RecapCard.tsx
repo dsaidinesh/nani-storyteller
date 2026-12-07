@@ -13,7 +13,7 @@ import {
 import { Text } from "@astryxdesign/core/Text";
 import { Token } from "@astryxdesign/core/Token";
 import { VStack } from "@astryxdesign/core/VStack";
-import { formatSpokenTime, quizLine, skillLabel, skillStatus } from "@/lib/client/liveRecap";
+import { formatSpokenTime, quizLine, recapHeading, skillLabel, skillStatus } from "@/lib/client/liveRecap";
 import type { Recap } from "@/lib/types";
 
 export const RESTART_LABEL = "Start a new story";
@@ -79,7 +79,7 @@ export function RecapCard({
             textWrap="balance"
             className="mt-3"
           >
-            {several ? `${titles.length} stories tonight` : recap.storyTitle}
+            {recapHeading(recap)}
           </Heading>
           {recap.childName ? (
             <Text color="secondary" size="lg" justify="center">

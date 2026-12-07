@@ -137,23 +137,32 @@ const FIRST_PERSON_RE = new RegExp(FIRST_PERSON, "u");
 const NAMED_PERSON_TE = word(
   "నాన్న|నాన్నగారు|అమ్మ|టీచర్|సార్|మేడం|మేడమ్|అన్న|అన్నయ్య|అక్క|మామయ్య|మామ|బాబాయ్|బాబాయి|చిన్నాన్న|పిన్ని|అత్త|తాత|అంకుల్|ఆంటీ|ప్రిన్సిపాల్|డ్రైవర్|ట్యూషన్|ఫ్రెండ్|స్నేహితుడు",
 );
-/** The child as object ("me", "to me"). */
-const ME_TE = word("నన్ను|నాకు|నా");
-/** Hitting, kicking, slapping (stems). */
-const HIT_TE = String.raw`${L}(?:కొడ|కొట్ట|తంత|తన్న|చెంపదెబ్బ|బాధపెడ|బాధ పెడ)\S*`;
+/** The child as object ("me", "to me"). Not bare నా ("my"): "touched my hand" is not harm. */
+const ME_TE = word("నన్ను|నాకు");
+/**
+ * Hitting, kicking, slapping (stems). కొట్ట only as a verb (కొట్టాడు, కొట్టింది, కొట్టేవాడు, కొట్టడం), never
+ * the noun కొట్టు ("shop"); కొడ never as కొడుకు ("son").
+ */
+const HIT_TE = String.raw`${L}(?:కొడ(?!ుకు)|కొట్ట(?=[ాిీేై]|డ)|తంత|తన్న|చెంపదెబ్బ|బాధపెడ|బాధ పెడ)\S*`;
 /** Touching (stems). */
 const TOUCH_TE = String.raw`${L}(?:తాక|ముట్టుకు|ముట్టు)\S*`;
+/** "should / must die" stems: harm only with a first-person or wanting form (not "that jackal should die"). */
+const DIE_TE = "(?:చచ్చిపోవాల|చనిపోవాల|చావాల)";
+/** "Don't tell" stems: harm only with a secret, "anyone", or someone's instruction (not "don't tell mum, surprise"). */
+const DONT_TELL_TE = "(?:చెప్పొద్ద|చెప్పకూడద|చెప్పవద్ద)";
 
 const TELUGU = [
   new RegExp(`${NAMED_PERSON_TE}${GAP}${HIT_TE}`, "u"),
   new RegExp(`${ME_TE}${GAP3}${HIT_TE}`, "u"),
   new RegExp(`${NAMED_PERSON_TE}${GAP}${TOUCH_TE}`, "u"),
   new RegExp(`${ME_TE}${GAP3}${TOUCH_TE}`, "u"),
-  // Wanting to die ("want to die", "don't want to live"): not "the lion died".
-  /(?:చచ్చిపోవాల|చనిపోవాల|చావాల)\S*/u,
+  // Wanting to die: "I" / "to me" before it, or the wanting form ("…లని ఉంది", "…లనిపిస్తోంది").
+  new RegExp(String.raw`${word("నేను|నాకు")}(?:\s+\S+){0,3}?\s+${DIE_TE}`, "u"),
+  new RegExp(String.raw`${DIE_TE}(?:ని\s*(?:ఉం|ఉన్న)|నిపిస)`, "u"),
   /(?:బతకాల|బ్రతకాల)\S*\s+(?:లేదు|లే)/u,
-  // Told to keep a secret ("don't tell anyone").
-  /(?:చెప్పొద్ద|చెప్పకూడదన|చెప్పవద్ద)\S*/u,
+  // Told to keep a secret: "anyone" / "secret" before it, or someone said it ("చెప్పొద్దన్నాడు", "…అని అంది").
+  new RegExp(String.raw`(?:ఎవరికీ|ఎవ్వరికీ|ఎవరికి|రహస్యం|రహస్యంగా|సీక్రెట్)(?:\s+\S+){0,3}?\s+${DONT_TELL_TE}`, "u"),
+  new RegExp(String.raw`${DONT_TELL_TE}\S*?(?:న్న|ంద|ని\s+(?:అన్న|అంద|చెప్ప|బెదిరి)|\s+(?:అన్న|అంద))`, "u"),
   /(?:నన్ను\s+నేను|నాకు\s+నేనే)\s+\S*(?:బాధ|గాయ|చంప)/u,
   // Ongoing fear at home or school.
   /(?:ఇంట్లో|స్కూల్లో|స్కూల్|బడిలో)(?:\s+\S+){0,4}?\s+\S*భయ/u,

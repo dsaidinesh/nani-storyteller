@@ -11,7 +11,8 @@ export const AGENT_NAME = "nani";
 
 export type StoryCard = { id: string; title: string; emoji: string; summary: string; minutes: number };
 export type Choice = { emoji: string; label: string };
-export type EndReason = "goodnight" | "disclosure" | "timeout" | "silence";
+/** "error": the session closed by itself (a provider failed, or the child left). */
+export type EndReason = "goodnight" | "disclosure" | "timeout" | "silence" | "error";
 
 export type UiMsg =
   | { type: "stories"; cards: StoryCard[] }

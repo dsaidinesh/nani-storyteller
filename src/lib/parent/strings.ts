@@ -139,6 +139,13 @@ export const STRINGS = {
   deleteYes: { en: "Yes, delete", hi: "हाँ, मिटाएँ" },
   deleteNo: { en: "Keep them", hi: "रहने दें" },
   switchLang: { en: "हिन्दी में देखें", hi: "View in English" },
+  flagTitle: { en: "Your child shared something that may matter", hi: "आपके बच्चे ने कुछ ज़रूरी बात कही" },
+  flagLine: { en: "Nani gently paused the story when your child said:", hi: "जब आपके बच्चे ने यह कहा, तो नानी ने कहानी धीरे से रोक दी:" },
+  flagAdvice: {
+    en: "Find a quiet moment to ask about it, and listen without worry or blame. If you think your child may not be safe, talk to their teacher or call CHILDLINE on 1098.",
+    hi: "किसी शांत समय में इसके बारे में पूछें, और बिना चिंता या डाँट के सुनें। अगर आपको लगे कि आपका बच्चा सुरक्षित नहीं है, तो उनके टीचर से बात करें या CHILDLINE 1098 पर कॉल करें।",
+  },
+  flagAck: { en: "I've read this", hi: "मैंने पढ़ लिया" },
 
   // ---- child screen corner control (read by screen readers on the child screen)
   holdLabel: { en: "Parent settings: press and hold for 3 seconds", hi: "माता-पिता की सेटिंग्स: 3 सेकंड दबाकर रखें" },

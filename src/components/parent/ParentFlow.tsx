@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { NaniAvatar } from "@/components/NaniAvatar";
 import { fetchTtsSample } from "@/lib/client/api";
+import { acknowledgeFlags, loadPendingFlags } from "@/lib/client/liveRecap";
 import { playClip, primeAudio, stopNani } from "@/lib/client/playback";
 import {
   abortBrowserListen,
@@ -606,8 +607,33 @@ function Home({
   onSwitchLang: () => void;
 }) {
   const [asking, setAsking] = useState(false);
+  // Disclosure flags stay on the device until a parent reads them here (the child can't clear them).
+  const [flags, setFlags] = useState(loadPendingFlags);
   return (
     <section className="flex flex-col gap-6" aria-labelledby="home-title">
+      {flags.length > 0 ? (
+        <div className="p-confirm" role="alert" aria-labelledby="flag-title">
+          <p id="flag-title" className="p-body font-semibold">
+            {t(ui, "flagTitle")}
+          </p>
+          <p className="p-body pt-2">{t(ui, "flagLine")}</p>
+          {flags.map((f, i) => (
+            <blockquote key={i} className="p-body border-l-4 pl-3 my-2">
+              {f.words}
+            </blockquote>
+          ))}
+          <p className="p-small pb-3">{t(ui, "flagAdvice")}</p>
+          <PButton
+            label={t(ui, "flagAck")}
+            tone="secondary"
+            wide
+            onClick={() => {
+              acknowledgeFlags();
+              setFlags([]);
+            }}
+          />
+        </div>
+      ) : null}
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <NaniAvatar size={56} mood="idle" />
