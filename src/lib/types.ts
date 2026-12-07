@@ -188,3 +188,30 @@ export type ParentSettings = {
   priorities: Priority[]; // 1-2 items; defaults to ["calm"]
   lengthMin: 5 | 10 | 15;
 };
+
+// ---- Live (LiveKit) sessions: progress records and safety flags, shared by the agent and the page.
+
+/** What a question Nani asked was practising. */
+export type Skill = "recall" | "prediction" | "feelings" | "reasoning" | "new-words";
+
+/** One question Nani asked and how the child did: the unit of the parent's progress view. */
+export type ProgressRecord = {
+  storyId: string;
+  /** "p1", "p2", ...: the story part Nani had just told. */
+  partId: string;
+  skill: Skill;
+  level: "easy" | "medium" | "hard";
+  /** What Nani asked, in the session language. */
+  question: string;
+  /** The child's words, or the tapped choice. */
+  answer: string;
+  result: "got-it" | "with-hint" | "not-yet";
+  /** Milliseconds since the session started. */
+  at: number;
+  /** The story's quiz answer, when this was the quiz question. */
+  expected?: string;
+};
+
+export type SafetyFlag = { kind: "disclosure"; words: string; at: number };
+
+export type SkillTally = Record<Skill, { asked: number; gotIt: number; withHint: number; notYet: number }>;

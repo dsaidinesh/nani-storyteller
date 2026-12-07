@@ -1,0 +1,194 @@
+/**
+ * One live session's story state: what Nani may offer, where she is in the story, and what the child has
+ * done. Nani's tools are thin wrappers over this class; it never calls the network, so it is unit-tested.
+ */
+import { eligible, storyEmoji, type LibStory } from "@/lib/library";
+import type { ParentSettings, ProgressRecord, SafetyFlag, Skill, SkillTally, StoryLang } from "@/lib/types";
+
+export type { ProgressRecord, SafetyFlag, Skill, SkillTally } from "@/lib/types";
+
+export type StoryCard = { id: string; title: string; emoji: string; summary: string; minutes: number };
+
+export type PartOut = {
+  storyId: string;
+  /** In the session language where the library has it (Hindi); English otherwise. */
+  title: string;
+  part: number;
+  of: number;
+  /** English source text: Nani tells it in the session language, in her own words. */
+  text: string;
+  note?: string;
+  isLast: boolean;
+  tally: SkillTally;
+  timeLeftMin: number;
+};
+
+export type StoryEnd = {
+  done: true;
+  moral: string;
+  quiz: { question: string; answer: string };
+  canOfferAnother: boolean;
+};
+
+const SKILLS: readonly Skill[] = ["recall", "prediction", "feelings", "reasoning", "new-words"];
+/** Minutes past the parent's chosen length after which the session ends whatever happens. */
+export const HARD_STOP_EXTRA_MIN = 5;
+/** Another story is offered only with at least this much of the chosen length left. */
+export const OFFER_MARGIN_MS = 2 * 60_000;
+
+/** Request words that say nothing about which story ("tell me a story please"). */
+const FILLER = new Set(
+  "a an the me my one story stories tell please about with and some another kahani sunao".split(" "),
+);
+
+const emptyTally = (): SkillTally =>
+  Object.fromEntries(SKILLS.map((k) => [k, { asked: 0, gotIt: 0, withHint: 0, notYet: 0 }])) as SkillTally;
+
+export class StoryState {
+  readonly lang: StoryLang;
+  childName?: string;
+  readonly records: ProgressRecord[] = [];
+  readonly flags: SafetyFlag[] = [];
+  readonly told: string[] = [];
+  private readonly pool: LibStory[];
+  private readonly startedAt: number;
+  private story?: LibStory;
+  /** Parts told of the current story (0 before start). */
+  private told_parts = 0;
+  private finished = false;
+
+  constructor(
+    lib: LibStory[],
+    readonly settings: ParentSettings,
+    private readonly now: () => number = Date.now,
+    private readonly random: () => number = Math.random,
+    allStories = process.env.NANI_ALL_STORIES === "1",
+  ) {
+    this.lang = settings.mainLang;
+    this.pool = eligible(lib, { age: settings.age, allStories });
+    this.startedAt = now();
+  }
+
+  setChildName(name: string): void {
+    const n = name.trim().slice(0, 40);
+    if (n) this.childName = n;
+  }
+
+  /** Up to `count` untold stories, those matching the child's `request` first, the rest in random order. */
+  offer(request?: string, count = 5): StoryCard[] {
+    const words = (request ?? "")
+      .toLowerCase()
+      .split(/[^\p{L}\p{M}]+/u)
+      .filter((w) => w.length > 2 && !FILLER.has(w));
+    const score = (s: LibStory) => {
+      const hay = [s.title, s.title_hi, s.mood, s.collection, ...s.themes, ...s.characters].join(" ").toLowerCase();
+      return words.filter((w) => hay.includes(w)).length;
+    };
+    const left = this.pool
+      .filter((s) => !this.told.includes(s.id))
+      .map((s) => ({ s, score: score(s), r: this.random() }))
+      .sort((a, b) => b.score - a.score || a.r - b.r);
+    return left.slice(0, count).map(({ s }) => ({
+      id: s.id,
+      title: this.titleOf(s),
+      emoji: storyEmoji(s.id),
+      summary: s.summary,
+      minutes: s.minutes,
+    }));
+  }
+
+  start(id: string): PartOut {
+    if (this.story && !this.finished) throw new Error("story_in_progress");
+    const s = this.pool.find((x) => x.id === id);
+    if (!s || this.told.includes(id)) throw new Error("not_offered");
+    this.story = s;
+    this.told_parts = 0;
+    this.finished = false;
+    this.told.push(id);
+    return this.partOut();
+  }
+
+  next(): PartOut | StoryEnd {
+    const s = this.story;
+    if (!s) throw new Error("no_story");
+    if (this.finished) throw new Error("story_finished");
+    if (this.told_parts >= s.parts.length) {
+      this.finished = true;
+      return {
+        done: true,
+        moral: this.lang === "hi" ? s.moral_hi : s.moral,
+        quiz: s.quiz,
+        canOfferAnother: this.canOfferAnother(),
+      };
+    }
+    return this.partOut();
+  }
+
+  /** The story being told, if any (finished or not). */
+  get current(): LibStory | undefined {
+    return this.story;
+  }
+
+  note(r: Omit<ProgressRecord, "storyId" | "partId" | "at">): SkillTally {
+    this.records.push({
+      ...r,
+      storyId: this.story?.id ?? "",
+      partId: `p${Math.max(1, this.told_parts)}`,
+      at: this.now() - this.startedAt,
+    });
+    return this.tally();
+  }
+
+  flag(words: string): void {
+    this.flags.push({ kind: "disclosure", words, at: this.now() - this.startedAt });
+  }
+
+  tally(): SkillTally {
+    const t = emptyTally();
+    for (const r of this.records) {
+      const k = t[r.skill];
+      k.asked++;
+      if (r.result === "got-it") k.gotIt++;
+      else if (r.result === "with-hint") k.withHint++;
+      else k.notYet++;
+    }
+    return t;
+  }
+
+  elapsedMs(): number {
+    return this.now() - this.startedAt;
+  }
+
+  timeLeftMs(): number {
+    return this.settings.lengthMin * 60_000 - this.elapsedMs();
+  }
+
+  canOfferAnother(): boolean {
+    return this.timeLeftMs() >= OFFER_MARGIN_MS;
+  }
+
+  pastHardStop(): boolean {
+    return this.elapsedMs() > (this.settings.lengthMin + HARD_STOP_EXTRA_MIN) * 60_000;
+  }
+
+  titleOf(s: LibStory): string {
+    return this.lang === "hi" ? s.title_hi : s.title;
+  }
+
+  private partOut(): PartOut {
+    const s = this.story!;
+    const i = this.told_parts;
+    this.told_parts++;
+    return {
+      storyId: s.id,
+      title: this.titleOf(s),
+      part: i + 1,
+      of: s.parts.length,
+      text: s.parts[i],
+      ...(s.note ? { note: s.note } : {}),
+      isLast: i === s.parts.length - 1,
+      tally: this.tally(),
+      timeLeftMin: Math.max(0, Math.round(this.timeLeftMs() / 60_000)),
+    };
+  }
+}
