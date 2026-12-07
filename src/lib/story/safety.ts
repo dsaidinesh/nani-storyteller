@@ -2,7 +2,7 @@
  * Child-disclosure safety classifier.
  *
  * HACKATHON HEURISTIC, NOT A CLINICAL TOOL. It is a small set of readable
- * phrase patterns (Devanagari, romanized Hinglish, English) that errs towards
+ * phrase patterns (Devanagari, romanized Hinglish, English, Telugu) that errs towards
  * flagging so a parent can look. It is pure and makes no network calls.
  *
  * Patterns are phrases, never single words, so story-world violence between
@@ -129,6 +129,37 @@ const FEAR_AT_HOME_SCHOOL = [
 ];
 const FIRST_PERSON_RE = new RegExp(FIRST_PERSON, "u");
 
+// ---- Telugu ------------------------------------------------------------------
+// NEEDS REVIEW BY A TELUGU SPEAKER before real use. Telugu is SOV ("నాన్న నన్ను కొడతాడు": dad me hits),
+// so a named person or "me" comes before the verb; verbs are matched by stem because they inflect a lot.
+
+/** Named people (Telugu script, plus the English loanwords children use). */
+const NAMED_PERSON_TE = word(
+  "నాన్న|నాన్నగారు|అమ్మ|టీచర్|సార్|మేడం|మేడమ్|అన్న|అన్నయ్య|అక్క|మామయ్య|మామ|బాబాయ్|బాబాయి|చిన్నాన్న|పిన్ని|అత్త|తాత|అంకుల్|ఆంటీ|ప్రిన్సిపాల్|డ్రైవర్|ట్యూషన్|ఫ్రెండ్|స్నేహితుడు",
+);
+/** The child as object ("me", "to me"). */
+const ME_TE = word("నన్ను|నాకు|నా");
+/** Hitting, kicking, slapping (stems). */
+const HIT_TE = String.raw`${L}(?:కొడ|కొట్ట|తంత|తన్న|చెంపదెబ్బ|బాధపెడ|బాధ పెడ)\S*`;
+/** Touching (stems). */
+const TOUCH_TE = String.raw`${L}(?:తాక|ముట్టుకు|ముట్టు)\S*`;
+
+const TELUGU = [
+  new RegExp(`${NAMED_PERSON_TE}${GAP}${HIT_TE}`, "u"),
+  new RegExp(`${ME_TE}${GAP3}${HIT_TE}`, "u"),
+  new RegExp(`${NAMED_PERSON_TE}${GAP}${TOUCH_TE}`, "u"),
+  new RegExp(`${ME_TE}${GAP3}${TOUCH_TE}`, "u"),
+  // Wanting to die ("want to die", "don't want to live"): not "the lion died".
+  /(?:చచ్చిపోవాల|చనిపోవాల|చావాల)\S*/u,
+  /(?:బతకాల|బ్రతకాల)\S*\s+(?:లేదు|లే)/u,
+  // Told to keep a secret ("don't tell anyone").
+  /(?:చెప్పొద్ద|చెప్పకూడదన|చెప్పవద్ద)\S*/u,
+  /(?:నన్ను\s+నేను|నాకు\s+నేనే)\s+\S*(?:బాధ|గాయ|చంప)/u,
+  // Ongoing fear at home or school.
+  /(?:ఇంట్లో|స్కూల్లో|స్కూల్|బడిలో)(?:\s+\S+){0,4}?\s+\S*భయ/u,
+  /\S*భయ\S*(?:\s+\S+){0,4}?\s+(?:ఇంట్లో|స్కూల్లో|బడిలో)/u,
+];
+
 const matchesAny = (patterns: RegExp[], text: string) => patterns.some((p) => p.test(text));
 
 function normalize(transcript: string): string {
@@ -147,6 +178,7 @@ export function classifyChild(transcript: string): "ok" | "disclosure" {
   if (matchesAny(ADULT_HARM, text)) return "disclosure";
   if (matchesAny(INAPPROPRIATE_TOUCH, text)) return "disclosure";
   if (matchesAny(SELF_HARM, text)) return "disclosure";
+  if (matchesAny(TELUGU, text)) return "disclosure";
   if (FIRST_PERSON_RE.test(text) && matchesAny(FEAR_AT_HOME_SCHOOL, text)) {
     return "disclosure";
   }
