@@ -9,32 +9,25 @@ import { butterTheme } from "@astryxdesign/theme-butter/built";
 import { Captions } from "@/components/Captions";
 import { ChoiceRow } from "@/components/ChoiceRow";
 import { HoldToExit } from "@/components/HoldToExit";
-import { RecapCard, RESTART_LABEL } from "@/components/RecapCard";
-import { StatusPill } from "@/components/StatusPill";
-import { TalkButton } from "@/components/TalkButton";
+import { RecapCard } from "@/components/RecapCard";
 import { StoryCards } from "@/components/StoryCards";
 import { NaniAvatar, type NaniMood } from "@/components/NaniAvatar";
 import { ParentFlow } from "@/components/parent/ParentFlow";
-import { exposeDevRestart, installDevMock } from "@/lib/client/devMock";
-import { stopNani } from "@/lib/client/playback";
-import { abortBrowserListen } from "@/lib/client/speech";
-import { tapChoices, tapStories } from "@/lib/client/naniState";
-import { useNani } from "@/lib/client/useNani";
+import { useNaniLive } from "@/lib/client/useNaniLive";
 import { clearParentState, loadParentState, saveParentState, type ParentState } from "@/lib/parent/storage";
 import { t } from "@/lib/parent/strings";
+import { parseSettings } from "@/lib/story/settings";
+import type { ParentSettings } from "@/lib/types";
 
-if (process.env.NODE_ENV !== "production") installDevMock();
+/** Shown when Nani can't be reached (no LiveKit, network, or the line dropped). */
+const RESTING = "Nani is resting, try again";
 
-const NOTICE = {
-  tapHint: "Tap a picture to answer",
-  retry: "Nani couldn't hear you. Please say it again.",
-  tapRetry: "Please tap again",
+/** What the child sees under Nani: the mic is always open, so no button to press. */
+const HINT = {
+  listening: "Nani is listening. Just talk!",
+  speaking: "You can talk any time",
+  thinking: "Nani is thinking…",
 } as const;
-
-// The name step has nothing to tap; once it has gone wrong (no mic, silence,
-// STT failure, a re-ask) this card answers it.
-// The server takes "Friend" as the name ("What a lovely name, Friend! …"). Never send empty text.
-const NAME_CARD = { id: "name-friend", icon: "😊", label: "Friend" };
 
 const FRESH: ParentState = { v: 1, uiLang: "en", settings: {}, setupComplete: false, lastScreen: 0 };
 
@@ -78,10 +71,9 @@ export default function Page() {
       <Theme theme={butterTheme} mode="dark">
         <div className="night min-h-dvh">
           <ChildScreen
+            settings={parseSettings(parent.settings)}
             exitLabel={t(parent.uiLang, "holdLabel")}
             onExit={() => {
-              stopNani();
-              abortBrowserListen();
               setParent(loadParentState() ?? FRESH);
               setMode("parent");
             }}
@@ -107,21 +99,31 @@ export default function Page() {
   );
 }
 
-/** The child's night screen (the story UI). */
-function ChildScreen({ onExit, exitLabel }: { onExit: () => void; exitLabel: string }) {
-  const { state, status, start, talk, choose, sayByTap, ringRef, canAnswer } = useNani();
-  const { screen, turn, voice, notice } = state;
+/** The child's night screen: a live, full-duplex conversation with Nani. */
+function ChildScreen({
+  settings,
+  onExit,
+  exitLabel,
+}: {
+  settings: ParentSettings | null;
+  onExit: () => void;
+  exitLabel: string;
+}) {
+  const live = useNaniLive(settings);
+  const { screen, voice } = live;
   const mood: NaniMood =
     voice === "speaking" ? "speaking" : voice === "listening" ? "listening" : voice === "thinking" ? "thinking" : "idle";
-
-  useEffect(() => {
-    if (process.env.NODE_ENV !== "production") exposeDevRestart(start, stopNani);
-  }, [start]);
 
   // Press and hold 3 s: back to parent home.
   const exit = (
     <div className="fixed left-2 top-2 z-10">
-      <HoldToExit label={exitLabel} onExit={onExit} />
+      <HoldToExit
+        label={exitLabel}
+        onExit={() => {
+          live.stop();
+          onExit();
+        }}
+      />
     </div>
   );
 
@@ -142,100 +144,88 @@ function ChildScreen({ onExit, exitLabel }: { onExit: () => void; exitLabel: str
             variant="primary"
             size="lg"
             elevation="high"
-            onClick={() => void start()}
+            isDisabled={!settings}
+            onClick={() => void live.start()}
             className="h-16 rounded-full px-10 text-xl"
           />
-          <div className="fixed right-4 top-4">
-            <StatusPill status={status} />
-          </div>
         </div>
       </main>
     );
   }
 
-  const stories = tapStories(turn);
-  const choices = tapChoices(turn);
-  const tapOnly = state.inputMode === "tap";
-  const showNameCard = turn?.phase === "name" && (tapOnly || state.nameHelp);
-  const emphasize = tapOnly;
+  const stories = live.cards.map((c) => ({ id: c.id, icon: c.emoji, title: c.title }));
+  const choices = live.choices.map((c) => ({ id: c.label, icon: c.emoji, label: c.label }));
 
   return (
     <main className="min-h-dvh text-primary">
       {exit}
-      {/* The talk screen is exactly one viewport: the lyrics give up height so the talk button stays in view. */}
       <div
         className={`mx-auto flex w-full max-w-md flex-col px-4 pb-8 pt-3 ${screen === "talk" ? "h-dvh" : "min-h-dvh"}`}
       >
         <header className="flex items-center justify-between pl-14">
           <Wordmark />
-          <StatusPill status={status} sources={turn?.sources} />
         </header>
 
-        {screen === "recap" && state.recap ? (
+        {screen === "recap" && live.recap ? (
           <div className="pt-4">
-            <RecapCard recap={state.recap} onRestart={() => void start()} />
+            <RecapCard recap={live.recap} onRestart={() => void live.start()} />
           </div>
-        ) : screen === "lost" ? (
+        ) : screen === "resting" || screen === "recap" ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-6 text-center">
-            <Nani size={160} />
+            <Nani size={160} mood="idle" />
             <Text size="xl" justify="center">
-              This story stopped here.
+              {RESTING}
             </Text>
             <Button
-              label={RESTART_LABEL}
+              label="Try again"
               variant="primary"
               size="lg"
-              onClick={() => void start()}
+              onClick={() => void live.start()}
               className="h-14 rounded-full px-8 text-lg"
             />
           </div>
         ) : (
           <>
             <div className="flex min-h-0 flex-1 flex-col items-center gap-4 pt-1">
-              {/* Smaller when there are cards to tap, so the lyrics keep room and the talk button stays above the fold at 360×760. */}
               <div className="shrink-0">
-                <Nani size={stories.length > 0 || choices.length > 0 ? 72 : 112} mood={turn?.phase === "done" ? "happy" : mood} />
+                <Nani size={stories.length > 0 || choices.length > 0 ? 72 : 112} mood={mood} />
               </div>
-              <Captions naniLine={turn?.naniLine ?? null} speaking={voice === "speaking"} />
+              <Captions naniLine={live.caption || null} speaking={voice === "speaking"} />
             </div>
 
             <div className="flex flex-col items-center gap-3 pt-4">
               {choices.length > 0 ? (
-                <ChoiceRow choices={choices} isDisabled={!canAnswer} isEmphasized={emphasize} onPick={choose} />
+                <ChoiceRow
+                  choices={choices}
+                  isDisabled={false}
+                  isEmphasized={false}
+                  onPick={(c) => live.tap({ type: "choice", label: c.label })}
+                />
               ) : null}
               {stories.length > 0 ? (
                 <StoryCards
                   stories={stories}
-                  isDisabled={!canAnswer}
-                  isEmphasized={emphasize}
-                  onPick={(t) => choose({ id: t.id, icon: t.icon, label: t.title })}
+                  isDisabled={false}
+                  isEmphasized={false}
+                  onPick={(s) => live.tap({ type: "pick", storyId: s.id })}
                 />
-              ) : null}
-              {showNameCard ? (
-                <ChoiceRow
-                  choices={[NAME_CARD]}
-                  isDisabled={!canAnswer}
-                  isEmphasized
-                  onPick={(c) => sayByTap(c.label, `${c.icon} ${c.label}`)}
-                />
-              ) : null}
-              {notice ? (
-                <Text size="lg" weight="medium" justify="center" color={emphasize ? "primary" : "secondary"}>
-                  {NOTICE[notice]}
-                </Text>
               ) : null}
             </div>
 
-            <div className="mt-auto flex justify-center pt-4">
-              <TalkButton
-                voice={voice}
-                canTalk={canAnswer}
-                isStarting={state.micStarting}
-                handsFree={state.handsFree}
-                paused={state.paused}
-                ringRef={ringRef}
-                onPress={() => void talk()}
-              />
+            <div className="mt-auto flex flex-col items-center gap-3 pt-4">
+              {live.needsTap ? (
+                <Button
+                  label="Tap to hear Nani"
+                  variant="primary"
+                  size="lg"
+                  onClick={live.unlockAudio}
+                  className="h-14 rounded-full px-8 text-lg"
+                />
+              ) : (
+                <Text size="lg" color="secondary" justify="center" aria-live="polite">
+                  {voice === "listening" ? HINT.listening : voice === "speaking" ? HINT.speaking : HINT.thinking}
+                </Text>
+              )}
             </div>
           </>
         )}

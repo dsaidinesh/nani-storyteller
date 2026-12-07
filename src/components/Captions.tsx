@@ -3,8 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { Text } from "@astryxdesign/core/Text";
 import { VStack } from "@astryxdesign/core/VStack";
-import { lineAtChar, lineAtFraction, splitLyrics } from "@/lib/client/lyrics";
-import { useNaniProgress } from "./useNaniProgress";
+import { splitLyrics } from "@/lib/client/lyrics";
 
 /** Where the line being said sits in the lyrics area, from the top. */
 const ACTIVE_AT = 1 / 3;
@@ -15,7 +14,7 @@ function reducedMotion(): boolean {
 
 /**
  * Nani's line as lyrics: one sentence per line. While she speaks, the sentence
- * she is on is lit and scrolls to a third from the top; once she stops, every
+ * she is on (the newest) is lit and scrolls to a third from the top; once she stops, every
  * line is readable and her question (the last line) is in view. The child's own
  * words are not shown: the screen is Nani's story, not a chat.
  */
@@ -27,14 +26,8 @@ export function Captions({
   speaking?: boolean;
 }) {
   const lines = useMemo(() => splitLyrics(naniLine), [naniLine]);
-  const progress = useNaniProgress(naniLine, speaking);
-  const active = !speaking
-    ? -1
-    : !progress
-      ? 0
-      : "charIndex" in progress
-        ? lineAtChar(lines, progress.charIndex)
-        : lineAtFraction(lines, progress.fraction);
+  // Nani's line arrives word by word as she says it, so while she speaks the newest line is the one being said.
+  const active = speaking ? lines.length - 1 : -1;
 
   const boxRef = useRef<HTMLDivElement>(null);
   const lineRefs = useRef<(HTMLElement | null)[]>([]);
@@ -49,12 +42,13 @@ export function Captions({
     box.toggleAttribute("data-more-below", below);
   }, []);
 
-  // A new line starts from the top.
+  // A new line (not one growing word by word) starts from the top.
+  const firstLine = lines[0] ?? "";
   useLayoutEffect(() => {
     const box = boxRef.current;
     if (box) box.scrollTop = 0;
     updateEdges();
-  }, [naniLine, updateEdges]);
+  }, [firstLine, updateEdges]);
 
   useEffect(() => {
     const box = boxRef.current;

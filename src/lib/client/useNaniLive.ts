@@ -1,0 +1,185 @@
+"use client";
+
+/**
+ * The child's live session with Nani over LiveKit: one room per session, the mic always open (the child can
+ * talk over Nani any time), Nani's voice played from her audio track, her words as captions, and her story
+ * cards / answer chips / progress coming in on the nani.ui text stream.
+ */
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Room, RoomEvent, Track, type RemoteParticipant, type RemoteTrack } from "livekit-client";
+import { applyUiMsg, clearLiveRecap, loadLiveRecap, saveLiveRecap } from "@/lib/client/liveRecap";
+import type { Voice } from "@/lib/client/naniState";
+import { parseMsg, TAP_TOPIC, UI_TOPIC, type Choice, type StoryCard, type TapMsg } from "@/lib/live/protocol";
+import type { ParentSettings, Recap } from "@/lib/types";
+
+export type LiveScreen = "welcome" | "talk" | "recap" | "resting";
+
+/** LiveKit's own topic and attribute names for agent transcriptions and state. */
+const TRANSCRIPTION_TOPIC = "lk.transcription";
+const AGENT_STATE_ATTR = "lk.agent.state";
+
+const voiceOf = (agentState: string | undefined): Voice =>
+  agentState === "listening" || agentState === "thinking" || agentState === "speaking" ? agentState : "idle";
+
+export type NaniLive = {
+  screen: LiveScreen;
+  voice: Voice;
+  /** Nani's line so far (grows while she speaks). */
+  caption: string;
+  cards: StoryCard[];
+  choices: Choice[];
+  recap: Recap | null;
+  /** The browser blocked audio until another tap (iOS / autoplay rules). */
+  needsTap: boolean;
+  start: () => Promise<void>;
+  tap: (m: TapMsg) => void;
+  unlockAudio: () => void;
+  stop: () => void;
+};
+
+export function useNaniLive(settings: ParentSettings | null): NaniLive {
+  const [screen, setScreen] = useState<LiveScreen>("welcome");
+  const [voice, setVoice] = useState<Voice>("idle");
+  const [caption, setCaption] = useState("");
+  const [cards, setCards] = useState<StoryCard[]>([]);
+  const [choices, setChoices] = useState<Choice[]>([]);
+  const [recap, setRecap] = useState<Recap | null>(null);
+  const [needsTap, setNeedsTap] = useState(false);
+  const roomRef = useRef<Room | null>(null);
+  const recapRef = useRef<Recap | null>(null);
+  const endedRef = useRef(false);
+  const audioEls = useRef<HTMLMediaElement[]>([]);
+
+  // A reload after a session shows its recap (and any flag) again.
+  useEffect(() => {
+    const last = loadLiveRecap();
+    if (last) {
+      recapRef.current = last;
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- device storage is only readable after mount
+      setRecap(last);
+      setScreen("recap");
+    }
+  }, []);
+
+  const teardown = useCallback(() => {
+    const room = roomRef.current;
+    roomRef.current = null;
+    for (const el of audioEls.current) el.remove();
+    audioEls.current = [];
+    if (room) void room.disconnect();
+  }, []);
+
+  useEffect(() => teardown, [teardown]);
+
+  const start = useCallback(async () => {
+    if (!settings) return;
+    teardown();
+    endedRef.current = false;
+    recapRef.current = null;
+    clearLiveRecap();
+    setRecap(null);
+    setCaption("");
+    setCards([]);
+    setChoices([]);
+    setVoice("thinking");
+    setScreen("talk");
+
+    const room = new Room({ adaptiveStream: true, dynacast: true });
+    roomRef.current = room;
+    const isCurrent = () => roomRef.current === room;
+
+    room.on(RoomEvent.TrackSubscribed, (track: RemoteTrack) => {
+      if (track.kind !== Track.Kind.Audio || !isCurrent()) return;
+      const el = track.attach();
+      el.style.display = "none";
+      document.body.appendChild(el);
+      audioEls.current.push(el);
+    });
+    room.on(RoomEvent.AudioPlaybackStatusChanged, () => setNeedsTap(!room.canPlaybackAudio));
+    room.on(RoomEvent.ParticipantAttributesChanged, (_changed: Record<string, string>, p) => {
+      if (p.identity !== room.localParticipant.identity) setVoice(voiceOf(p.attributes[AGENT_STATE_ATTR]));
+    });
+    room.on(RoomEvent.ParticipantConnected, (p: RemoteParticipant) => setVoice(voiceOf(p.attributes[AGENT_STATE_ATTR])));
+    room.on(RoomEvent.Disconnected, () => {
+      if (!isCurrent()) return;
+      roomRef.current = null;
+      // Ended by Nani: the recap is already showing. Otherwise the line dropped.
+      if (!endedRef.current) setScreen(recapRef.current?.storyTitle ? "recap" : "resting");
+      setVoice("idle");
+    });
+
+    // Nani's words, streamed as she says them. The child's own transcript is not shown.
+    room.registerTextStreamHandler(TRANSCRIPTION_TOPIC, async (reader, from) => {
+      if (from.identity === room.localParticipant.identity) return;
+      let text = "";
+      for await (const chunk of reader) {
+        if (!isCurrent()) return;
+        text += chunk;
+        setCaption(text);
+      }
+    });
+
+    room.registerTextStreamHandler(UI_TOPIC, async (reader) => {
+      const m = parseMsg(await reader.readAll(), "ui");
+      if (!m || !isCurrent()) return;
+      if (m.type === "stories") setCards(m.cards);
+      else if (m.type === "choices") setChoices(m.options);
+      const next = applyUiMsg(recapRef.current, m);
+      if (next !== recapRef.current) {
+        recapRef.current = next;
+        setRecap(next);
+        if (next) saveLiveRecap(next);
+      }
+      if (m.type === "ended") {
+        endedRef.current = true;
+        setCards([]);
+        setChoices([]);
+        setScreen(recapRef.current ? "recap" : "welcome");
+      }
+    });
+
+    try {
+      const res = await fetch("/api/livekit-token", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ settings }),
+      });
+      if (!res.ok) throw new Error(`token ${res.status}`);
+      const { serverUrl, token } = (await res.json()) as { serverUrl: string; token: string };
+      if (!isCurrent()) return;
+      await room.connect(serverUrl, token);
+      await room.localParticipant.setMicrophoneEnabled(true, { echoCancellation: true, noiseSuppression: true });
+      // start() runs from the Start tap, so audio may play now.
+      await room.startAudio().catch(() => undefined);
+      setNeedsTap(!room.canPlaybackAudio);
+    } catch (e) {
+      console.warn("[nani] could not start", e instanceof Error ? e.message : e);
+      if (!isCurrent()) return;
+      teardown();
+      setVoice("idle");
+      setScreen("resting");
+    }
+  }, [settings, teardown]);
+
+  const tap = useCallback((m: TapMsg) => {
+    const room = roomRef.current;
+    if (!room) return;
+    if (m.type === "pick") setCards([]);
+    else setChoices([]);
+    void room.localParticipant.sendText(JSON.stringify(m), { topic: TAP_TOPIC }).catch(() => undefined);
+  }, []);
+
+  const unlockAudio = useCallback(() => {
+    const room = roomRef.current;
+    if (room) void room.startAudio().then(() => setNeedsTap(!room.canPlaybackAudio));
+  }, []);
+
+  const stop = useCallback(() => {
+    endedRef.current = true;
+    teardown();
+    setVoice("idle");
+    setScreen("welcome");
+  }, [teardown]);
+
+  return { screen, voice, caption, cards, choices, recap, needsTap, start, tap, unlockAudio, stop };
+}
