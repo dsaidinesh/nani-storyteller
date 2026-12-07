@@ -22,7 +22,7 @@ anywhere. The same backend must later serve a small ESP32 audio device a colleag
 - Every question and answer is recorded as a structured progress record, so the parent recap gets richer now
   and per-child progress tracking can be added later without changing the record.
 - Keep Nani's Indian grandmother voice (Sarvam Bulbul) and the existing look: avatar, captions, story cards.
-- One language per session (Hindi or English, chosen by the parent at setup), as on `main` today.
+- One language per session, chosen by the parent at setup: **English, Hindi or Telugu** (Telugu is new in this build).
 
 ## Non-goals (this build)
 
@@ -112,6 +112,24 @@ retellings of Panchatantra, Jataka and Indian folk tales. Shape per story: `id`,
 - The README mentions a Python `scripts/build_library.py` that isn't in the repo; the JSON files are the
   source of truth here. A small TS loader validates them at agent start (fields present, 4–8 parts).
 - **Grown-up review:** per the README, someone should read every story once before parents see it.
+
+## Telugu (new language)
+
+- Parent setup's language question gets a third choice, Telugu. `StoryLang` becomes `"en" | "hi" | "te"`; the
+  parent settings validation, the session language and the recap accept it. UI copy stays as it is (English,
+  and the existing Hindi UI option); only the story language list grows.
+- Sarvam STT `languageCode: "te-IN"` (codemix, since children mix English words in), TTS
+  `targetLanguageCode: "te-IN"`, same "ritu" voice. Verified 2026-12-07: `gpt-6-luna` replies in natural simple
+  Telugu script and Bulbul v3 "ritu" speaks it.
+- Stories have no Telugu text: Nani tells the parts, titles and morals in Telugu herself (as for Hindi parts).
+  Story cards show the English title.
+- **Turn detection:** LiveKit's turn detector does not support Telugu. Telugu sessions use VAD + STT endpointing
+  with a tuned silence delay (start around 0.8–1 s) instead; Hindi and English use the turn detector. Acceptance
+  is "doesn't regularly cut the child off or leave long gaps", tuned by testing.
+- Safety: `classifyChild` has English/Hindi phrase lists only. A Telugu disclosure must also be caught: add a
+  Telugu phrase list (reviewed by a Telugu speaker) **and** an LLM-independent fallback: the agent asks OpenAI's
+  moderation endpoint on each Telugu child turn. *(Builder's call on the exact mechanism; the requirement is that
+  Telugu gets the same deterministic stop-and-say-the-fixed-line behaviour, with a Telugu `DISCLOSURE_LINE`.)*
 
 ## Nani's tools
 
@@ -238,13 +256,14 @@ Cloud hosting is the last step and is checked against the free tier's limits the
 
 ## Acceptance
 
-- A sample of at least 8 stories (covering each mood, including one with a `note`), in Hindi and English: Nani
+- A sample of at least 8 stories (covering each mood, including one with a `note`), in Hindi and English (Telugu below): Nani
   tells the whole story, plot unchanged, ending not spoiled, `note` respected. All 43 load and validate.
 - Interrupting mid-story with a question: Nani stops within ~0.5 s, answers, and resumes from where she stopped.
 - Nani doesn't interrupt herself on laptop speakers (no headphones).
 - Replies start in ~1.5 s or less on a normal connection (measured from end of child speech).
 - Tapping alone (no speaking) can pick a story and answer questions.
-- A disclosure phrase ends the session with the fixed line, in both languages.
+- A disclosure phrase ends the session with the fixed line, in all three languages.
+- Telugu: at least 3 stories told end to end in Telugu, with an interruption and questions.
 - The recap shows per-skill results that match what happened.
 - Unit tests for the tools/story state, the record/recap builder and the safety hook; the existing safety and
   story-validation tests keep passing.
