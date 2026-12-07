@@ -6,6 +6,8 @@ import type { ProgressRecord, Recap, SafetyFlag } from "@/lib/types";
 
 export const UI_TOPIC = "nani.ui";
 export const TAP_TOPIC = "nani.tap";
+/** The agent the page's token dispatches (agent/main.ts registers under it). */
+export const AGENT_NAME = "nani";
 
 export type StoryCard = { id: string; title: string; emoji: string; summary: string; minutes: number };
 export type Choice = { emoji: string; label: string };

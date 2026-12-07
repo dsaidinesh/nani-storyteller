@@ -11,7 +11,7 @@ import * as openai from "@livekit/agents-plugin-openai";
 import * as sarvam from "@livekit/agents-plugin-sarvam";
 import * as silero from "@livekit/agents-plugin-silero";
 import { getLib } from "@/lib/library";
-import { parseMsg, TAP_TOPIC, UI_TOPIC, type EndReason, type UiMsg } from "@/lib/live/protocol";
+import { AGENT_NAME, parseMsg, TAP_TOPIC, UI_TOPIC, type EndReason, type UiMsg } from "@/lib/live/protocol";
 import { parseSettings } from "@/lib/story/settings";
 import { sessionConfig } from "./config";
 import { buildInstructions } from "./instructions";
@@ -187,5 +187,5 @@ export default defineAgent({
 
 // Run as a worker only when executed directly (tests import NaniAgent without starting one).
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  cli.runApp(new ServerOptions({ agent: fileURLToPath(import.meta.url), agentName: "nani" }));
+  cli.runApp(new ServerOptions({ agent: fileURLToPath(import.meta.url), agentName: AGENT_NAME }));
 }
