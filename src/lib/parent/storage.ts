@@ -1,6 +1,7 @@
 // Parent setup state, kept on this device only (localStorage "nani.parent.v1").
 // Only confirmed answers are written: a field lands here after the parent's "Yes".
 import { isChildAge } from "@/lib/story/settings";
+import type { UiLang } from "@/lib/parent/strings";
 import type { AgeBand, ParentSettings, Priority, StoryLang } from "@/lib/types";
 
 export const STORAGE_KEY = "nani.parent.v1";
@@ -10,14 +11,14 @@ export type SetupScreen = 0 | 1 | 2 | 3 | 4 | 5;
 
 export type ParentState = {
   v: 1;
-  uiLang: StoryLang;
+  uiLang: UiLang;
   /** Confirmed answers so far. */
   settings: Partial<ParentSettings>;
   setupComplete: boolean;
   lastScreen: SetupScreen;
 };
 
-const LANGS: StoryLang[] = ["en", "hi"];
+const LANGS: StoryLang[] = ["en", "hi", "te"];
 const PRIORITIES: Priority[] = ["calm", "values", "learning"];
 
 function isLang(v: unknown): v is StoryLang {
@@ -67,7 +68,7 @@ export function loadParentState(): ParentState | null {
     const setupComplete = p.setupComplete === true && completeSettings(settings) !== null;
     return {
       v: 1,
-      uiLang: isLang(p.uiLang) ? p.uiLang : "en",
+      uiLang: p.uiLang === "hi" ? "hi" : "en",
       settings,
       setupComplete,
       lastScreen: last as SetupScreen,

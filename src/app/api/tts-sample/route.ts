@@ -1,4 +1,5 @@
 import { SAMPLE_LINES } from "@/lib/parent/strings";
+import type { StoryLang } from "@/lib/types";
 import { ttsStream, ttsWav } from "@/lib/services/sarvam";
 
 // The parent's "Hear the narrator" check. Only the fixed sample lines are voiced: not an open TTS proxy.
@@ -15,14 +16,14 @@ const FAIL_TTL_MS = 60_000;
  * One entry per language; holds the in-flight synthesis too, so parallel requests share it.
  * `failedAt` is set when it resolved to null; the entry is retried after FAIL_TTL_MS.
  */
-const clips = new Map<"en" | "hi", { p: Promise<Clip | null>; failedAt?: number }>();
+const clips = new Map<StoryLang, { p: Promise<Clip | null>; failedAt?: number }>();
 
 async function readAll(stream: ReadableStream<Uint8Array>): Promise<Uint8Array> {
   const buf = await new Response(stream).arrayBuffer();
   return new Uint8Array(buf);
 }
 
-async function synthesise(lang: "en" | "hi"): Promise<Clip | null> {
+async function synthesise(lang: StoryLang): Promise<Clip | null> {
   const text = SAMPLE_LINES[lang];
   try {
     const stream = await ttsStream(text, lang);
@@ -42,7 +43,7 @@ async function synthesise(lang: "en" | "hi"): Promise<Clip | null> {
   return null;
 }
 
-function clipFor(lang: "en" | "hi"): Promise<Clip | null> {
+function clipFor(lang: StoryLang): Promise<Clip | null> {
   const hit = clips.get(lang);
   if (hit && (hit.failedAt === undefined || Date.now() - hit.failedAt < FAIL_TTL_MS)) return hit.p;
   const entry: { p: Promise<Clip | null>; failedAt?: number } = { p: synthesise(lang) };
@@ -57,7 +58,7 @@ function clipFor(lang: "en" | "hi"): Promise<Clip | null> {
 // Reading request.url makes this GET request-time under Cache Components.
 export async function GET(request: Request) {
   const lang = new URL(request.url).searchParams.get("lang");
-  if (lang !== "en" && lang !== "hi") return Response.json({ error: "bad_lang" }, { status: 400 });
+  if (lang !== "en" && lang !== "hi" && lang !== "te") return Response.json({ error: "bad_lang" }, { status: 400 });
   // No key: the client falls back to the browser's own voice.
   if (!process.env.SARVAM_API_KEY) return new Response(null, { status: 204 });
 

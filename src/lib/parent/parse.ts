@@ -55,6 +55,7 @@ const set = (...words: string[]) => new Set(words);
 const LANG_WORDS: Record<StoryLang, Set<string>> = {
   en: set("english", "eng", "angrezi", "angreji", "angrezee", "inglish", "अंग्रेजी", "अंगरेजी", "इंग्लिश", "इंगलिश"),
   hi: set("hindi", "hindee", "हिंदी", "हिन्दी"),
+  te: set("telugu", "telgu", "तेलुगु", "तेलगु", "తెలుగు"),
 };
 /** "also fine" markers. */
 const ALSO_WORDS = set("also", "too", "sometimes", "well", "bhi", "bi", "chalega", "chalegi", "भी", "चलेगा", "चलेगी", "कभी");
@@ -70,6 +71,7 @@ const NEGATION_WORDS = set("no", "not", "nahi", "nahin", "nai", "mat", "never", 
 function langOf(tok: string): StoryLang | null {
   if (LANG_WORDS.en.has(tok)) return "en";
   if (LANG_WORDS.hi.has(tok)) return "hi";
+  if (LANG_WORDS.te.has(tok)) return "te";
   return null;
 }
 

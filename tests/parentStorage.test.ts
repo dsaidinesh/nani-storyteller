@@ -52,7 +52,7 @@ describe("parent storage", () => {
   it("drops bad fields and refuses 'complete' with missing settings", () => {
     window.localStorage.setItem(
       STORAGE_KEY,
-      JSON.stringify({ uiLang: "te", settings: { mainLang: "te", age: "nine", lengthMin: 7 }, setupComplete: true, lastScreen: 9 }),
+      JSON.stringify({ uiLang: "te", settings: { mainLang: "ta", age: "nine", lengthMin: 7 }, setupComplete: true, lastScreen: 9 }),
     );
     expect(loadParentState()).toEqual({ v: 1, uiLang: "en", settings: {}, setupComplete: false, lastScreen: 0 });
     window.localStorage.setItem(STORAGE_KEY, "not json");

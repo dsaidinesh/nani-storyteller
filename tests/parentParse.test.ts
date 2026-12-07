@@ -199,3 +199,11 @@ describe("helpers", () => {
     for (const s of ["hello", "glory dime", ""]) expect(isStoryTime(s), s).toBe(false);
   });
 });
+
+describe("parseSetupAnswer: Telugu", () => {
+  it("recognises Telugu in English, Hindi and Telugu script", () => {
+    expect(parseSetupAnswer("Telugu").mainLang).toBe("te");
+    expect(parseSetupAnswer("तेलुगु").mainLang).toBe("te");
+    expect(parseSetupAnswer("తెలుగు").mainLang).toBe("te");
+  });
+});

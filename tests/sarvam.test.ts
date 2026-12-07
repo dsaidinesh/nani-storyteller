@@ -209,3 +209,9 @@ describe("voiced lines", () => {
     }
   });
 });
+
+describe("Telugu voice", () => {
+  it("Telugu lines use the te-IN voice", () => {
+    expect(ttsLanguage("te")).toBe("te-IN");
+  });
+});

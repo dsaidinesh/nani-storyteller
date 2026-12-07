@@ -12,7 +12,8 @@ export function createSession(settings?: ParentSettings | null): Session {
     id: crypto.randomUUID(),
     phase: "name",
     segmentIndex: 0,
-    lang: settings?.mainLang ?? "en",
+    // The old turn pipeline speaks en/hi only; Telugu is served by the LiveKit agent.
+    lang: settings?.mainLang === "hi" ? "hi" : "en",
     pauseSilences: 0,
     answered: 0,
     pausesAsked: 0,

@@ -3,12 +3,14 @@
 // `{x}` marks a value filled in at runtime (see fill()).
 import type { Priority, StoryLang } from "@/lib/types";
 
-export type UiLang = StoryLang;
+/** Languages of the parent screens (story languages may be more). */
+export type UiLang = "en" | "hi";
 
 /** The narrator sample for "Hear the narrator" (also voiced by /api/tts-sample). */
-export const SAMPLE_LINES: Record<UiLang, string> = {
+export const SAMPLE_LINES: Record<StoryLang, string> = {
   en: "Come, little one, let's have a story.",
   hi: "आओ मेरे बच्चे, एक कहानी सुनते हैं।",
+  te: "రా చిన్నారీ, ఒక కథ విందాం.",
 };
 
 export const STRINGS = {
@@ -41,6 +43,7 @@ export const STRINGS = {
   suggested: { en: "Suggested", hi: "सुझाया गया" },
   langName_en: { en: "English", hi: "अंग्रेज़ी" },
   langName_hi: { en: "Hindi", hi: "हिन्दी" },
+  langName_te: { en: "Telugu", hi: "तेलुगु" },
   none: { en: "none", hi: "कोई नहीं" },
 
   // ---- screen 0
@@ -149,7 +152,7 @@ export function t(lang: UiLang, key: StringKey, vars: Record<string, string | nu
 }
 
 export function langName(ui: UiLang, lang: StoryLang): string {
-  return t(ui, lang === "en" ? "langName_en" : "langName_hi");
+  return t(ui, `langName_${lang}`);
 }
 
 export function priorityName(ui: UiLang, p: Priority): string {
@@ -161,6 +164,6 @@ export function priorityDesc(ui: UiLang, p: Priority): string {
 }
 
 /** BCP-47 tag for the browser's speech recognition and voices. */
-export function speechTag(lang: StoryLang): "en-IN" | "hi-IN" {
-  return lang === "hi" ? "hi-IN" : "en-IN";
+export function speechTag(lang: StoryLang): "en-IN" | "hi-IN" | "te-IN" {
+  return lang === "hi" ? "hi-IN" : lang === "te" ? "te-IN" : "en-IN";
 }

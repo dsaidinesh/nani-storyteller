@@ -1,6 +1,6 @@
 // Thin fetch wrappers for the Nani API routes.
 import { savedSettingsForSession } from "@/lib/parent/storage";
-import type { Recap, ServiceStatus, TurnResult } from "@/lib/types";
+import type { Recap, ServiceStatus, StoryLang, TurnResult } from "@/lib/types";
 
 export class SessionLostError extends Error {
   constructor() {
@@ -31,7 +31,7 @@ export async function startSession(): Promise<TurnResult> {
  * The narrator sample for the parent's "Hear the narrator" check.
  * Returns the audio, or null when the server has no voice (204) or fails.
  */
-export async function fetchTtsSample(lang: "en" | "hi"): Promise<Blob | null> {
+export async function fetchTtsSample(lang: StoryLang): Promise<Blob | null> {
   try {
     // A cold synthesis can be slow; never leave the parent's button busy for ever.
     const signal = typeof AbortSignal !== "undefined" && "timeout" in AbortSignal ? AbortSignal.timeout(15000) : undefined;

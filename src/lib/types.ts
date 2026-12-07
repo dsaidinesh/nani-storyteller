@@ -175,7 +175,7 @@ export type ServiceStatus = {
 };
 
 // ---- Parent setup (saved on the device only; sent with POST /api/session as { settings })
-export type StoryLang = "en" | "hi";
+export type StoryLang = "en" | "hi" | "te";
 export type Priority = "calm" | "values" | "learning";
 export type AgeBand = "8-9" | "10-12";
 

@@ -4,7 +4,7 @@
  */
 import type { AgeBand, Lang, ParentSettings, Priority, Session, StoryLang } from "@/lib/types";
 
-const STORY_LANGS: readonly StoryLang[] = ["en", "hi"];
+const STORY_LANGS: readonly StoryLang[] = ["en", "hi", "te"];
 const PRIORITIES: readonly Priority[] = ["calm", "values", "learning"];
 const AGE_BANDS: readonly AgeBand[] = ["8-9", "10-12"];
 const LENGTHS = [5, 10, 15] as const;
@@ -84,7 +84,7 @@ export const valuesOn = (s: Session) => has(s, "values");
 export const calmOn = (s: Session) => has(s, "calm");
 
 /** Characters per second Nani speaks at the default pace (estimate for the time budget). */
-const CHARS_PER_SECOND: Record<StoryLang, number> = { en: 14, hi: 11 };
+const CHARS_PER_SECOND: Record<StoryLang, number> = { en: 14, hi: 11, te: 11 };
 
 /** Estimated milliseconds Nani takes to say `line` in `lang` at `pace`. */
 export function speakMs(line: string, lang: Lang, pace = DEFAULT_TTS_PACE): number {

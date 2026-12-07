@@ -61,11 +61,11 @@ describe("parseSettings", () => {
       [],
       42,
       {},
-      { ...valid, mainLang: "te" },
+      { ...valid, mainLang: "ta" },
       { ...valid, mainLang: "mix" },
       { ...valid, alsoFine: "en" },
       { ...valid, alsoFine: ["en", "en"] },
-      { ...valid, alsoFine: ["te"] },
+      { ...valid, alsoFine: ["ta"] },
       { ...valid, age: "9" },
       { ...valid, age: 9.5 },
       { ...valid, age: 0 },
@@ -307,5 +307,11 @@ describe("prompts with settings", () => {
     expect(checkNarration({ intent: "answer", reaction: "x".repeat(250) }, c)).toHaveProperty("problems");
     expect(checkNarration({ intent: "answer", reaction: "हाँ, पत्थर!" }, c)).toHaveProperty("problems");
     expect(checkNarration({ intent: "answer" }, c)).toHaveProperty("problems");
+  });
+});
+
+describe("Telugu", () => {
+  it("is a valid main story language", () => {
+    expect(parseSettings({ ...valid, mainLang: "te", alsoFine: [] })?.mainLang).toBe("te");
   });
 });

@@ -135,5 +135,7 @@ export function nextAllowedLang(current: Lang, text: string | null | undefined, 
     const lean: StoryLang | null = hi > en ? "hi" : en > hi ? "en" : null;
     if (lean && langAllowed(lean, allowed)) return lean;
   }
-  return langAllowed(current, allowed) ? current : (allowed[0] ?? current);
+  // The old turn pipeline speaks en/hi only (Telugu is served by the LiveKit agent).
+  const first = allowed.find((l): l is "en" | "hi" => l !== "te");
+  return langAllowed(current, allowed) ? current : (first ?? current);
 }

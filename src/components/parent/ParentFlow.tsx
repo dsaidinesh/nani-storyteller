@@ -288,7 +288,8 @@ function Welcome({
     const out = await mic.listen();
     if ("text" in out) {
       const lang = parseSetupAnswer(out.text, "language").mainLang;
-      if (lang) onPick(lang);
+      // The parent screens are English or Hindi; naming Telugu here keeps them in English.
+      if (lang) onPick(lang === "hi" ? "hi" : "en");
       else setNotice(t(ui, "notUnderstood"));
     } else if (out.problem === "silence") setNotice(t(ui, "silence"));
     else if (out.problem === "error" || out.problem === "lang") setNotice(t(ui, "micError"));

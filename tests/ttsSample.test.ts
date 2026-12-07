@@ -32,9 +32,9 @@ afterEach(() => {
 });
 
 describe("GET /api/tts-sample", () => {
-  it("rejects anything but en / hi", async () => {
+  it("rejects anything but en / hi / te", async () => {
     const GET = await route();
-    expect((await GET(req("?lang=te"))).status).toBe(400);
+    expect((await GET(req("?lang=ta"))).status).toBe(400);
     expect((await GET(req(""))).status).toBe(400);
   });
 
@@ -108,5 +108,15 @@ describe("GET /api/tts-sample", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("GET /api/tts-sample Telugu", () => {
+  it("voices the Telugu sample line in Telugu", async () => {
+    vi.stubEnv("SARVAM_API_KEY", "k");
+    const GET = await route();
+    const res = await GET(req("?lang=te"));
+    expect(res.status).toBe(200);
+    expect(ttsStream).toHaveBeenCalledWith(SAMPLE_LINES.te, "te");
   });
 });

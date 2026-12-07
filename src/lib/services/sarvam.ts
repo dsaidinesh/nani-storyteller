@@ -29,9 +29,12 @@ export function voice(pace?: number) {
   };
 }
 
-/** English lines use the Indian English voice; Hindi and Hinglish lines the Hindi one. */
-export function ttsLanguage(lang: Lang): "en-IN" | "hi-IN" {
-  return lang === "en" ? "en-IN" : "hi-IN";
+/** A language Sarvam voices: the per-turn Lang, or Telugu. */
+export type VoiceLang = Lang | "te";
+
+/** English lines use the Indian English voice, Telugu the Telugu one; Hindi and Hinglish the Hindi one. */
+export function ttsLanguage(lang: VoiceLang): "en-IN" | "hi-IN" | "te-IN" {
+  return lang === "en" ? "en-IN" : lang === "te" ? "te-IN" : "hi-IN";
 }
 
 /** Bulbul v3 accepts up to 2,500 characters per request (docs.sarvam.ai, text-to-speech). */
@@ -99,7 +102,7 @@ export async function transcribe(audio: Blob, mimeType: string, lang: Lang = "hi
  */
 export async function ttsStream(
   text: string,
-  lang: Lang = "hi",
+  lang: VoiceLang = "hi",
   pace?: number,
 ): Promise<ReadableStream<Uint8Array> | null> {
   const key = process.env.SARVAM_API_KEY;
@@ -132,7 +135,7 @@ export async function ttsStream(
 }
 
 /** Non-streaming fallback: POST /text-to-speech, returns the decoded WAV bytes. */
-export async function ttsWav(text: string, lang: Lang = "hi", pace?: number): Promise<Uint8Array | null> {
+export async function ttsWav(text: string, lang: VoiceLang = "hi", pace?: number): Promise<Uint8Array | null> {
   const key = process.env.SARVAM_API_KEY;
   if (!key) return null;
   const ctrl = new AbortController();

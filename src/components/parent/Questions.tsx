@@ -22,7 +22,7 @@ export type QuestionProps = {
   onBack: () => void;
 };
 
-const LANGS: StoryLang[] = ["hi", "en"];
+const LANGS: StoryLang[] = ["hi", "en", "te"];
 const AGES = [8, 9, 10, 11, 12];
 const LENGTHS = [5, 10, 15] as const;
 const PRIORITIES: Priority[] = ["calm", "values", "learning"];
