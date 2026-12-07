@@ -42,7 +42,7 @@ export function makeTools(state: StoryState, ui: (m: UiMsg) => void, end: (reaso
       description:
         "Get stories you may tell this child (and show them as cards). Pass the child's request if they asked for a kind of story.",
       parameters: z.object({
-        request: z.string().optional().describe("What the child asked for, e.g. 'a funny one' or 'a lion story'"),
+        request: z.string().nullable().describe("What the child asked for, e.g. 'a funny one' or 'a lion story'"),
       }),
       execute: async ({ request }) => {
         const cards = state.offer(request ?? undefined);
@@ -92,7 +92,7 @@ export function makeTools(state: StoryState, ui: (m: UiMsg) => void, end: (reaso
         question: z.string(),
         answer: z.string(),
         result: z.enum(["got-it", "with-hint", "not-yet"]),
-        expected: z.string().optional().describe("Only for the story's quiz question: its answer"),
+        expected: z.string().nullable().describe("Only for the story's quiz question: its answer; otherwise null"),
       }),
       execute: async (r) => {
         const tally = state.note({ ...r, expected: r.expected ?? undefined });

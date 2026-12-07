@@ -101,3 +101,19 @@ describe("makeTools", () => {
     expect(end).toHaveBeenCalledWith("goodnight");
   });
 });
+
+describe("tool schemas", () => {
+  it("have no optional fields (OpenAI strict schemas need every field required, nullable instead)", () => {
+    const { tools } = (() => {
+      const state = new StoryState(lib, settings());
+      return { tools: makeTools(state, () => {}, async () => {}) };
+    })();
+    for (const [name, t] of Object.entries(tools)) {
+      const params = (t as unknown as { parameters?: { shape?: Record<string, { isOptional(): boolean; isNullable(): boolean }> } })
+        .parameters;
+      for (const [field, schema] of Object.entries(params?.shape ?? {})) {
+        expect(schema.isOptional(), `${name}.${field}`).toBe(false);
+      }
+    }
+  });
+});

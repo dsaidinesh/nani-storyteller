@@ -127,6 +127,11 @@ export class StoryState {
     return this.partOut();
   }
 
+  /** Parts of the current story told so far (0 before a story). */
+  get partsTold(): number {
+    return this.told_parts;
+  }
+
   /** The stories started this session, in order. */
   storiesTold(): LibStory[] {
     return this.told.map((id) => this.pool.find((s) => s.id === id)!);

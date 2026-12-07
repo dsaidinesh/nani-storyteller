@@ -62,6 +62,7 @@ describe("StoryState.start / next", () => {
       r = s.next();
     }
     expect(parts).toHaveLength(6);
+    expect(s.partsTold).toBe(6);
     expect(parts[5].isLast).toBe(true);
     expect(r).toMatchObject({ done: true, moral: "When we think calmly and keep trying, we can find a way." });
     expect(r.quiz.answer).toBe("Pebbles.");
