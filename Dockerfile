@@ -1,20 +1,24 @@
-FROM node:22-alpine AS deps
+# The Nani voice agent (LiveKit Agents worker). `lk agent create` / `lk agent deploy` build this file
+# (it must be the root Dockerfile). The web app's image is Dockerfile.web.
+#   docker build -t nani-agent .
+# glibc base (not alpine): Silero VAD and the turn detector run on onnxruntime-node.
+FROM node:22-slim AS base
 WORKDIR /app
+ENV NODE_ENV=production
+
+FROM base AS deps
 COPY package.json package-lock.json ./
-RUN npm ci
+RUN npm ci --include=dev
 
-FROM node:22-alpine AS build
-WORKDIR /app
-COPY --from=deps /app/node_modules ./node_modules
-COPY . .
-RUN npm run build
-
-FROM node:22-alpine AS run
-WORKDIR /app
-ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0
-COPY --from=build --chown=node:node /app/.next/standalone ./
-COPY --from=build --chown=node:node /app/.next/static ./.next/static
-COPY --from=build --chown=node:node /app/public ./public
+FROM base AS run
+# Everything belongs to the "node" user, who also downloads the model files, so the running agent can read them.
+COPY --chown=node:node --from=deps /app/node_modules ./node_modules
+COPY --chown=node:node package.json tsconfig.json ./
+COPY --chown=node:node agent ./agent
+COPY --chown=node:node src/lib ./src/lib
+COPY --chown=node:node src/data ./src/data
+RUN chown node:node /app
 USER node
-EXPOSE 3000
-CMD ["node", "server.js"]
+# Fetch the VAD and turn-detector model files into the image, so a job starts without downloading them.
+RUN npx tsx agent/main.ts download-files
+CMD ["npx", "tsx", "agent/main.ts", "start"]

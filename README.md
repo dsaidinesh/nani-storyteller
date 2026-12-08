@@ -129,8 +129,8 @@ These need LiveKit keys, a real browser and a microphone:
 
 ## Deploy
 
-- **Page:** Vercel (or any Next.js host, or `docker compose up` with the web `Dockerfile`). Set `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` (and `SARVAM_API_KEY` only for the narrator sample).
-- **Agent:** LiveKit Cloud runs it for you. Install the `lk` CLI, run `lk cloud auth`, then `lk agent create` from the repo root (it uses `livekit.toml` and `agent/Dockerfile`). Set the secrets with `lk agent update-secrets`. You can also run `agent/Dockerfile` on any server that can reach `LIVEKIT_URL`; the `nani-agent` service in `docker-compose.yml` does this.
+- **Page:** Vercel (or any Next.js host, or `docker compose up` with `Dockerfile.web`). Set `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` (and `SARVAM_API_KEY` only for the narrator sample).
+- **Agent:** LiveKit Cloud runs it. Install the `lk` CLI and add the project (`lk cloud auth`, or `lk project add` with the API key), then `lk agent create --region <region> --secrets OPENAI_API_KEY=...` from the repo root the first time (it builds the root `Dockerfile` and writes `livekit.toml`), and `lk agent deploy` after that. The web app's image is `Dockerfile.web` (`docker compose up` runs both).
 
 ## Stack
 

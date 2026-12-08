@@ -1,6 +1,8 @@
 services:
   nani:
-    build: .
+    build:
+      context: .
+      dockerfile: Dockerfile.web
     ports:
       - "3000:3000"
     env_file:
@@ -10,7 +12,7 @@ services:
   nani-agent:
     build:
       context: .
-      dockerfile: agent/Dockerfile
+      dockerfile: Dockerfile
     env_file:
       - path: .env
         required: false
