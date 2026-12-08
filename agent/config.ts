@@ -4,35 +4,79 @@ import type { ParentSettings } from "@/lib/types";
 export const DEFAULT_PACE = 0.85;
 export const CALM_PACE = 0.75;
 export const DEFAULT_MODEL = "gpt-6-luna";
+/** How much the model thinks before its first word (NANI_LLM_EFFORT overrides): less thinking, faster first word. */
+export type Effort = "none" | "minimal" | "low" | "medium";
+export const DEFAULT_EFFORT: Effort = "low";
+export const llmEffort = (env: Record<string, string | undefined> = process.env): Effort =>
+  (["none", "minimal", "low", "medium"] as const).find((e) => e === env.NANI_LLM_EFFORT) ?? DEFAULT_EFFORT;
 
 /** Telugu has no LiveKit turn-detector model: end of turn is silence-based, a little patient for children. */
 const TELUGU_ENDPOINTING = { minDelay: 800, maxDelay: 3000 };
 /** With the turn detector: its own judgement, bounded. */
 const MODEL_ENDPOINTING = { minDelay: 500, maxDelay: 3000 };
 
-export type SessionConfig = {
+/** English: everything through LiveKit Inference, billed to the LiveKit project (no other speech keys). */
+export const EN_STT = { model: "deepgram/nova-3", language: "en-IN" } as const;
+/** Inworld TTS 2, "Ashley": warm, natural female (LiveKit's Inworld docs). Override with NANI_TTS="model:voice". */
+export const EN_TTS = "inworld/inworld-tts-2:Ashley";
+/** For a voice that takes a spoken delivery direction (Google Gemini TTS). */
+const NANI_STYLE =
+  "A warm, gentle Indian grandmother telling a bedtime story to a small child: soft, smiling, unhurried, " +
+  "with natural pauses and expression. Indian English accent.";
+const CALM_STYLE = " Slow and sleepy, very soothing.";
+
+/** Provider options for Nani's delivery: a little slower than normal, slower still for Calm sleep. */
+function ttsOptions(model: string, calm: boolean): Record<string, unknown> {
+  if (model.startsWith("inworld/")) return { speaking_rate: calm ? 0.85 : 0.95 };
+  if (model.startsWith("google/")) return { style: NANI_STYLE + (calm ? CALM_STYLE : "") };
+  if (model.startsWith("cartesia/")) return { speed: calm ? "slow" : "normal" };
+  return {};
+}
+
+type SarvamSpeech = {
+  kind: "sarvam";
   stt: { model: "saaras:v3"; languageCode: "en-IN" | "hi-IN" | "te-IN"; mode: "transcribe" | "codemix" };
   tts: { model: "bulbul:v3"; speaker: string; targetLanguageCode: "en-IN" | "hi-IN" | "te-IN"; pace: number };
+};
+type LiveKitSpeech = {
+  kind: "livekit";
+  stt: { model: string; language: string };
+  tts: { model: string; voice: string; sampleRate: number; options: Record<string, unknown> };
+};
+
+export type SessionConfig = {
+  /** English runs on LiveKit Inference; Hindi and Telugu (hidden in the parent setup for now) on Sarvam. */
+  speech: SarvamSpeech | LiveKitSpeech;
   llm: { model: string };
   /** true: LiveKit's turn-detector model (English, Hindi); false: VAD/STT endpointing (Telugu). */
   turnDetector: boolean;
   endpointing: { minDelay: number; maxDelay: number };
 };
 
-export function sessionConfig(s: ParentSettings, env: NodeJS.ProcessEnv = process.env): SessionConfig {
-  const code = s.mainLang === "en" ? "en-IN" : s.mainLang === "hi" ? "hi-IN" : "te-IN";
+export function sessionConfig(s: ParentSettings, env: Record<string, string | undefined> = process.env): SessionConfig {
   const calm = s.priorities.includes("calm");
-  return {
-    stt: { model: "saaras:v3", languageCode: code, mode: s.mainLang === "en" ? "transcribe" : "codemix" },
-    tts: {
-      model: "bulbul:v3",
-      speaker: env.NANI_TTS_VOICE || "ritu",
-      targetLanguageCode: code,
-      pace: calm ? CALM_PACE : DEFAULT_PACE,
-    },
+  const common = {
     llm: { model: env.NANI_LLM_MODEL || DEFAULT_MODEL },
     turnDetector: s.mainLang !== "te",
     endpointing: s.mainLang === "te" ? TELUGU_ENDPOINTING : MODEL_ENDPOINTING,
+  };
+  if (s.mainLang === "en") {
+    const spec = env.NANI_TTS || EN_TTS;
+    const cut = spec.indexOf(":");
+    const tts = { model: cut < 0 ? spec : spec.slice(0, cut), voice: cut < 0 ? "" : spec.slice(cut + 1) };
+    return {
+      ...common,
+      speech: { kind: "livekit", stt: { ...EN_STT }, tts: { ...tts, sampleRate: 24000, options: ttsOptions(tts.model, calm) } },
+    };
+  }
+  const code = s.mainLang === "hi" ? "hi-IN" : "te-IN";
+  return {
+    ...common,
+    speech: {
+      kind: "sarvam",
+      stt: { model: "saaras:v3", languageCode: code, mode: "codemix" },
+      tts: { model: "bulbul:v3", speaker: env.NANI_TTS_VOICE || "ritu", targetLanguageCode: code, pace: calm ? CALM_PACE : DEFAULT_PACE },
+    },
   };
 }
 

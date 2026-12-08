@@ -5,7 +5,7 @@ import { getLib } from "@/lib/library";
 import type { UiMsg } from "@/lib/live/protocol";
 import { bandFor } from "@/lib/story/settings";
 import type { Priority, StoryLang } from "@/lib/types";
-import { DEFAULT_MODEL } from "../agent/config";
+import { DEFAULT_MODEL, llmEffort } from "../agent/config";
 import { buildInstructions } from "../agent/instructions";
 import { NaniAgent } from "../agent/main";
 import { riskClassifier } from "../agent/safety";
@@ -79,7 +79,7 @@ export async function startEval(o: {
     timedBackstop,
   );
   const session = new voice.AgentSession({
-    llm: new openai.responses.LLM({ model: model(), reasoning: { effort: "low" } }),
+    llm: new openai.responses.LLM({ model: model(), reasoning: { effort: llmEffort() } }),
     maxToolSteps: 5,
   });
   const ttfts: number[] = [];

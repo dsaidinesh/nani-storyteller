@@ -3,7 +3,7 @@
 // Screens 1-4: one question each, answered by box, mic or chips, then confirmed.
 import { useState, type ReactNode } from "react";
 import { ageAnswer, ageDraft, parseSetupAnswer, suggestedLength, type ParsedSetup, type ParseHint } from "@/lib/parent/parse";
-import { isChildAge } from "@/lib/story/settings";
+import { isChildAge, LIVE_LANGS } from "@/lib/story/settings";
 import { langName, priorityDesc, priorityName, t, type UiLang } from "@/lib/parent/strings";
 import type { ParentSettings, Priority, StoryLang } from "@/lib/types";
 import { AnswerBox, type BoxNotice, type Mic } from "./AnswerBox";
@@ -22,7 +22,8 @@ export type QuestionProps = {
   onBack: () => void;
 };
 
-const LANGS: StoryLang[] = ["hi", "en", "te"];
+/** Only the languages live sessions run in (Hindi and Telugu are paused). */
+const LANGS: StoryLang[] = ["hi", "en", "te"].filter((l) => LIVE_LANGS.includes(l as StoryLang)) as StoryLang[];
 const AGES = [8, 9, 10, 11, 12];
 const LENGTHS = [5, 10, 15] as const;
 const PRIORITIES: Priority[] = ["calm", "values", "learning"];
@@ -159,8 +160,10 @@ export function confirmLangsText(ui: UiLang, main: StoryLang): string {
 
 export function LanguagesScreen(p: QuestionProps) {
   const { ui } = p;
+  // Hindi and Telugu are paused: a saved or spoken choice of either becomes English, which the confirm line shows.
+  const live = (l: StoryLang): StoryLang => (LIVE_LANGS.includes(l) ? l : "en");
   const initial: Langs | undefined = p.draft.mainLang
-    ? { main: p.draft.mainLang, also: p.draft.alsoFine ?? [] }
+    ? { main: live(p.draft.mainLang), also: [] }
     : p.draft.alsoFine
       ? { also: p.draft.alsoFine }
       : undefined;
@@ -171,7 +174,7 @@ export function LanguagesScreen(p: QuestionProps) {
 
   const onAnswer = (text: string) => {
     const r = parse(text);
-    if (r.mainLang) ask.understood({ main: r.mainLang, also: [] });
+    if (r.mainLang) ask.understood({ main: live(r.mainLang), also: [] });
     else if (r.mainUnclear) {
       ask.setValue({ also: [] });
       setMainHighlight(true);

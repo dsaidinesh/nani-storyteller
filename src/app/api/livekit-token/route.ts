@@ -3,7 +3,7 @@ import { AccessToken, RoomAgentDispatch, RoomConfiguration } from "livekit-serve
 import { readBounded } from "@/lib/http";
 import { AGENT_NAME } from "@/lib/live/protocol";
 import { clientIp, sameOrigin, takeSession } from "@/lib/live/tokenLimits";
-import { parseSettings } from "@/lib/story/settings";
+import { liveSettings, parseSettings } from "@/lib/story/settings";
 
 // One child session = one fresh LiveKit room. The token lets the page join it and dispatches the "nani"
 // agent into it with the parent's settings as job metadata (agent/main.ts reads them). Every token starts a
@@ -25,8 +25,9 @@ export async function POST(request: Request) {
   } catch {
     return json({ error: "settings_required" }, 400);
   }
-  const settings = parseSettings((body as { settings?: unknown } | null)?.settings);
-  if (!settings) return json({ error: "settings_required" }, 400);
+  const parsed = parseSettings((body as { settings?: unknown } | null)?.settings);
+  if (!parsed) return json({ error: "settings_required" }, 400);
+  const settings = liveSettings(parsed);
 
   const { LIVEKIT_URL: serverUrl, LIVEKIT_API_KEY: key, LIVEKIT_API_SECRET: secret } = process.env;
   if (!serverUrl || !key || !secret) return json({ error: "livekit_not_configured" }, 503);

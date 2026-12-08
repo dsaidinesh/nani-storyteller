@@ -14,7 +14,7 @@ import * as silero from "@livekit/agents-plugin-silero";
 import { getLib } from "@/lib/library";
 import { AGENT_NAME, parseMsg, TAP_TOPIC, UI_TOPIC, type UiMsg } from "@/lib/live/protocol";
 import { parseSettings } from "@/lib/story/settings";
-import { jobLoad, sessionConfig } from "./config";
+import { jobLoad, llmEffort, sessionConfig, type SessionConfig } from "./config";
 import { buildInstructions } from "./instructions";
 import { createLifecycle } from "./lifecycle";
 import { buildRecap } from "./recap";
@@ -81,6 +81,18 @@ export class NaniAgent extends voice.Agent {
   }
 }
 
+/** English: LiveKit Inference (billed to the LiveKit project). Hindi/Telugu: Sarvam. */
+function speechToText(sp: SessionConfig["speech"]) {
+  return sp.kind === "livekit"
+    ? new inference.STT({ model: sp.stt.model, language: sp.stt.language })
+    : new sarvam.STT(sp.stt);
+}
+function textToSpeech(sp: SessionConfig["speech"]) {
+  if (sp.kind === "sarvam") return new sarvam.TTS(sp.tts);
+  const { model, voice, sampleRate, options } = sp.tts;
+  return new inference.TTS({ model, voice: voice || undefined, sampleRate, modelOptions: options });
+}
+
 export default defineAgent({
   prewarm: async (proc: JobProcess) => {
     proc.userData.vad = await silero.VAD.load();
@@ -111,9 +123,9 @@ export default defineAgent({
 
     const session = new voice.AgentSession({
       vad: ctx.proc.userData.vad as silero.VAD,
-      stt: new sarvam.STT(cfg.stt),
-      llm: new openai.responses.LLM({ model: cfg.llm.model, reasoning: { effort: "low" } }),
-      tts: new sarvam.TTS(cfg.tts),
+      stt: speechToText(cfg.speech),
+      llm: new openai.responses.LLM({ model: cfg.llm.model, reasoning: { effort: llmEffort() } }),
+      tts: textToSpeech(cfg.speech),
       maxToolSteps: MAX_TOOL_STEPS,
       userAwayTimeout: AWAY_SECONDS,
       turnHandling: {

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/livekit-token/route";
 import { resetTokenLimits } from "@/lib/live/tokenLimits";
 
-const settings = { mainLang: "te", alsoFine: [], age: 8, ageBand: "8-9", priorities: ["values"], lengthMin: 10 };
+const settings = { mainLang: "en", alsoFine: [], age: 8, ageBand: "8-9", priorities: ["values"], lengthMin: 10 };
 let n = 0;
 /** A same-origin browser request, each from its own IP unless one is given. */
 const req = (body: unknown, headers: Record<string, string> = {}) =>
@@ -113,5 +113,14 @@ describe("POST /api/livekit-token", () => {
     expect(await res.json()).toEqual({ error: "too_many" });
     expect(Number(res.headers.get("retry-after"))).toBeGreaterThan(0);
     expect((await POST(req({ settings }))).status).toBe(200);
+  });
+
+  it("Hindi and Telugu are paused: a saved Telugu or Hindi setup gets an English session", async () => {
+    configured();
+    for (const mainLang of ["te", "hi"]) {
+      const body = await (await POST(req({ settings: { ...settings, mainLang, alsoFine: ["en"] } }))).json();
+      const meta = JSON.parse(claims(body.token).roomConfig.agents[0].metadata);
+      expect(meta).toMatchObject({ mainLang: "en", alsoFine: [] });
+    }
   });
 });

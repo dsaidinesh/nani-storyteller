@@ -34,24 +34,38 @@ function setup(over: Partial<ParentSettings> = {}, waitForPlayout = () => Promis
 }
 
 describe("sessionConfig", () => {
-  it("Telugu: te-IN codemix STT, Telugu voice, VAD endpointing (no turn detector)", () => {
-    const c = sessionConfig(settings({ mainLang: "te" }));
-    expect(c.stt).toMatchObject({ languageCode: "te-IN", mode: "codemix" });
-    expect(c.tts).toMatchObject({ targetLanguageCode: "te-IN", model: "bulbul:v3" });
-    expect(c.turnDetector).toBe(false);
-    expect(c.endpointing.minDelay).toBeGreaterThanOrEqual(700);
+  it("English: LiveKit Inference (Deepgram Nova-3 in Indian English, Inworld TTS 2 'Ashley' at 24 kHz)", () => {
+    const c = sessionConfig(settings());
+    expect(c.speech.kind).toBe("livekit");
+    if (c.speech.kind !== "livekit") return;
+    expect(c.speech.stt).toEqual({ model: "deepgram/nova-3", language: "en-IN" });
+    expect(c.speech.tts).toMatchObject({ model: "inworld/inworld-tts-2", voice: "Ashley", sampleRate: 24000 });
+    expect(c.turnDetector).toBe(true);
   });
 
-  it("Hindi: codemix and the turn detector; English: transcribe", () => {
+  it("English: NANI_TTS swaps the voice in one line (model:voice)", () => {
+    const c = sessionConfig(settings(), { NANI_TTS: "cartesia/sonic-3:abc-123" });
+    if (c.speech.kind !== "livekit") throw new Error("expected livekit");
+    expect(c.speech.tts).toMatchObject({ model: "cartesia/sonic-3", voice: "abc-123" });
+  });
+
+  it("Calm slows the Inworld voice; a Gemini voice gets a spoken style instead", () => {
+    const calm = sessionConfig(settings({ priorities: ["calm"] }));
+    const normal = sessionConfig(settings());
+    if (calm.speech.kind !== "livekit" || normal.speech.kind !== "livekit") throw new Error("expected livekit");
+    expect(calm.speech.tts.options).toEqual({ speaking_rate: 0.85 });
+    expect(normal.speech.tts.options).toEqual({ speaking_rate: 0.95 });
+    const g = sessionConfig(settings(), { NANI_TTS: "google/gemini-3.8-flash-tts:Sulafat" });
+    if (g.speech.kind !== "livekit") throw new Error("expected livekit");
+    expect(String(g.speech.tts.options.style)).toMatch(/grandmother/);
+  });
+
+  it("Telugu and Hindi (hidden for now) keep Sarvam", () => {
+    const te = sessionConfig(settings({ mainLang: "te" }));
+    expect(te.speech).toMatchObject({ kind: "sarvam", stt: { languageCode: "te-IN", mode: "codemix" } });
+    expect(te.turnDetector).toBe(false);
     const hi = sessionConfig(settings({ mainLang: "hi" }));
-    expect(hi.stt).toMatchObject({ languageCode: "hi-IN", mode: "codemix" });
-    expect(hi.turnDetector).toBe(true);
-    expect(sessionConfig(settings()).stt).toMatchObject({ languageCode: "en-IN", mode: "transcribe" });
-  });
-
-  it("Calm slows Nani down", () => {
-    expect(sessionConfig(settings({ priorities: ["calm"] })).tts.pace).toBe(0.75);
-    expect(sessionConfig(settings()).tts.pace).toBe(0.85);
+    expect(hi.speech).toMatchObject({ kind: "sarvam", stt: { languageCode: "hi-IN" } });
   });
 });
 

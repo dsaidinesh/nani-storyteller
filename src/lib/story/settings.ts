@@ -5,6 +5,13 @@
 import type { AgeBand, ParentSettings, Priority, StoryLang } from "@/lib/types";
 
 const STORY_LANGS: readonly StoryLang[] = ["en", "hi", "te"];
+/**
+ * Languages live sessions run in right now. Hindi and Telugu are paused while English is perfected (their code
+ * stays): the parent setup offers only these, and a saved Hindi/Telugu setup gets an English session.
+ */
+export const LIVE_LANGS: readonly StoryLang[] = ["en"];
+export const liveSettings = (s: ParentSettings): ParentSettings =>
+  LIVE_LANGS.includes(s.mainLang) ? s : { ...s, mainLang: "en", alsoFine: [] };
 const PRIORITIES: readonly Priority[] = ["calm", "values", "learning"];
 const AGE_BANDS: readonly AgeBand[] = ["8-9", "10-12"];
 const LENGTHS = [5, 10, 15] as const;
