@@ -17,8 +17,11 @@ const MODEL_ENDPOINTING = { minDelay: 500, maxDelay: 3000 };
 
 /** English: everything through LiveKit Inference, billed to the LiveKit project (no other speech keys). */
 export const EN_STT = { model: "deepgram/nova-3", language: "en-IN" } as const;
-/** Inworld TTS 2, "Ashley": warm, natural female (LiveKit's Inworld docs). Override with NANI_TTS="model:voice". */
-export const EN_TTS = "inworld/inworld-tts-2:Ashley";
+/**
+ * Inworld TTS 2, "Priya": female, Indian English accent (Inworld voice lists). Other Indian female voices there:
+ * Anjali, Saanvi; "Ashley" is the warm American one. Override with NANI_TTS="model:voice".
+ */
+export const EN_TTS = "inworld/inworld-tts-2:Priya";
 /** For a voice that takes a spoken delivery direction (Google Gemini TTS). */
 const NANI_STYLE =
   "A warm, gentle Indian grandmother telling a bedtime story to a small child: soft, smiling, unhurried, " +

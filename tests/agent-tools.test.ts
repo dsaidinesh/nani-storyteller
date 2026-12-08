@@ -34,12 +34,12 @@ function setup(over: Partial<ParentSettings> = {}, waitForPlayout = () => Promis
 }
 
 describe("sessionConfig", () => {
-  it("English: LiveKit Inference (Deepgram Nova-3 in Indian English, Inworld TTS 2 'Ashley' at 24 kHz)", () => {
+  it("English: LiveKit Inference (Deepgram Nova-3 in Indian English, Inworld TTS 2 'Priya' (Indian English) at 24 kHz)", () => {
     const c = sessionConfig(settings());
     expect(c.speech.kind).toBe("livekit");
     if (c.speech.kind !== "livekit") return;
     expect(c.speech.stt).toEqual({ model: "deepgram/nova-3", language: "en-IN" });
-    expect(c.speech.tts).toMatchObject({ model: "inworld/inworld-tts-2", voice: "Ashley", sampleRate: 24000 });
+    expect(c.speech.tts).toMatchObject({ model: "inworld/inworld-tts-2", voice: "Priya", sampleRate: 24000 });
     expect(c.turnDetector).toBe(true);
   });
 
