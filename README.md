@@ -79,6 +79,7 @@ Nani needs all of `SARVAM_API_KEY`, `OPENAI_API_KEY` and a LiveKit project (`LIV
 | `NANI_ALL_STORIES` | `1` offers every age-appropriate story, not only the bedtime-friendly ones |
 | `NANI_ALLOWED_ORIGINS` | Extra page origins allowed to ask for a token, comma-separated (when the page is served from another host than the API) |
 | `NANI_MAX_JOBS` | Sessions one agent worker runs at once (default 10) |
+| `NANI_TRUSTED_PROXIES` | Proxies in front of the app that append to `x-forwarded-for` (default 1), so the per-IP limit uses the caller's real IP |
 
 Keys stay on the servers and are never sent to the browser. `/api/status` reports which are set (never their values).
 
@@ -86,7 +87,7 @@ Keys stay on the servers and are never sent to the browser. `/api/status` report
 
 - **Closed story world.** Nani tells only the library's stories, part by part from the tools. Her instructions forbid adding events or inventing stories, and the evals check it.
 - **Disclosure gate, the same in every language.** Every final turn the child speaks is checked before Nani answers it (`onUserTurnCompleted`). First a phrase list (English, Hindi, Telugu), which is instant. If it misses, a small classifier (`gpt-5.4-mini`, about 1 s) reads the line. The classifier runs alongside Nani's reply, and her reply is held until it answers, so nothing she says reaches the child before the line is cleared (this adds about 0.2 s at the median). If either check flags the line, Nani says one gentle line in the session language and ends the session. The parent's recap then shows the words, with CHILDLINE 1098. If the classifier fails or takes over 2.5 s, the phrase check alone stands, so a network problem doesn't stop a bedtime story.
-- **Who can start a session.** Every token starts a paid agent job. `/api/livekit-token` answers only this app's own page (the `Origin` must match the host, or be listed in `NANI_ALLOWED_ORIGINS`). It allows 10 sessions per IP and 100 overall per 10 minutes, counted per server instance. Each agent worker runs at most `NANI_MAX_JOBS` sessions at once (default 10).
+- **Who can start a session.** Every token starts a paid agent job. `/api/livekit-token` answers only this app's own page (the `Origin` must match the `Host` header, or be listed in `NANI_ALLOWED_ORIGINS`; set that when the app runs behind a proxy that changes `Host`). It allows 10 sessions per IP and 100 overall per 10 minutes, counted per server instance. Each agent worker runs at most `NANI_MAX_JOBS` sessions at once (default 10).
 - **No accounts, no ads, no analytics, no audio stored.** The recap (and any flag) is kept on the device, so a reload still shows it to the parent.
 - **Honest limits.**
   - The child's audio goes to Sarvam (speech) through LiveKit, and the transcripts go to OpenAI.

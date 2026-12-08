@@ -91,9 +91,22 @@ describe("POST /api/livekit-token", () => {
     expect((await POST(req({ settings }, { origin: "https://nani.example.com" }))).status).toBe(200);
   });
 
+  it("a caller can't dodge the IP limit by writing fake IPs at the front of x-forwarded-for", async () => {
+    configured();
+    for (let i = 0; i < 10; i++)
+      expect((await POST(req({ settings }, { "x-forwarded-for": `1.2.3.${i}, 198.51.100.9` }))).status).toBe(200);
+    expect((await POST(req({ settings }, { "x-forwarded-for": "9.9.9.9, 198.51.100.9" }))).status).toBe(429);
+  });
+
+  it("ignores x-forwarded-host when checking the origin (only Host or NANI_ALLOWED_ORIGINS count)", async () => {
+    configured();
+    const res = await POST(req({ settings }, { origin: "https://evil.example", "x-forwarded-host": "evil.example" }));
+    expect(res.status).toBe(403);
+  });
+
   it("429 after 10 sessions in 10 minutes from one IP, with Retry-After; other IPs still get in", async () => {
     configured();
-    const ip = { "x-forwarded-for": "203.0.113.7, 10.0.0.1" };
+    const ip = { "x-forwarded-for": "203.0.113.7" };
     for (let i = 0; i < 10; i++) expect((await POST(req({ settings }, ip))).status).toBe(200);
     const res = await POST(req({ settings }, ip));
     expect(res.status).toBe(429);
