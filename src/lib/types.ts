@@ -43,9 +43,10 @@ export type SkillSummary = { skill: Skill; asked: number; strong: boolean; needs
 
 export type ServiceStatus = {
   stt: "live" | "key not set";
-  llm: "live" | "key not set";
   tts: "live" | "key not set";
   livekit: "live" | "key not set";
+  /** Hindi/Telugu (paused) and the parent's narrator sample. */
+  sarvam: "live" | "key not set";
 };
 
 // ---- Parent setup (saved on the device only; sent with POST /api/livekit-token as { settings })

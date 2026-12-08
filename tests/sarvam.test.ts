@@ -129,16 +129,15 @@ describe("ttsWav", () => {
 });
 
 describe("serviceStatus", () => {
-  it("reflects which keys are set: Sarvam (STT/TTS), OpenAI (Nani's brain), LiveKit (the call)", () => {
-    vi.stubEnv("OPENAI_API_KEY", "");
+  it("English speech runs on the LiveKit keys; Sarvam is only the paused languages; OpenAI lives in the agent", () => {
     vi.stubEnv("LIVEKIT_URL", "");
-    expect(serviceStatus()).toEqual({ stt: "live", llm: "key not set", tts: "live", livekit: "key not set" });
-    vi.stubEnv("OPENAI_API_KEY", "o");
+    vi.stubEnv("SARVAM_API_KEY", "x");
+    expect(serviceStatus()).toEqual({ stt: "key not set", tts: "key not set", livekit: "key not set", sarvam: "live" });
     vi.stubEnv("LIVEKIT_URL", "wss://x");
     vi.stubEnv("LIVEKIT_API_KEY", "k");
     vi.stubEnv("LIVEKIT_API_SECRET", "s");
     vi.stubEnv("SARVAM_API_KEY", "");
-    expect(serviceStatus()).toEqual({ stt: "key not set", llm: "live", tts: "key not set", livekit: "live" });
+    expect(serviceStatus()).toEqual({ stt: "live", tts: "live", livekit: "live", sarvam: "key not set" });
     vi.unstubAllEnvs();
   });
 });
