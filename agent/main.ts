@@ -124,7 +124,10 @@ export default defineAgent({
     const session = new voice.AgentSession({
       vad: ctx.proc.userData.vad as silero.VAD,
       stt: speechToText(cfg.speech),
-      llm: new openai.responses.LLM({ model: cfg.llm.model, reasoning: { effort: llmEffort() } }),
+      // Plain HTTP per request, not the plugin's long-lived WebSocket: after a network blip that socket went
+      // dead and a reply hung for 60 s (2026-12-08). A stuck request now gives up after 8 s and is retried.
+      llm: new openai.responses.LLM({ model: cfg.llm.model, reasoning: { effort: llmEffort() }, useWebSocket: false }),
+      connOptions: { llmConnOptions: { timeoutMs: 8_000, maxRetry: 2 } },
       tts: textToSpeech(cfg.speech),
       maxToolSteps: MAX_TOOL_STEPS,
       userAwayTimeout: AWAY_SECONDS,
