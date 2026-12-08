@@ -8,3 +8,7 @@ docs
 .worktrees
 .playwright-mcp
 tests
+NUL
+*.log
+.claude
+.vercel
