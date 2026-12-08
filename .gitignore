@@ -49,3 +49,7 @@ next-env.d.ts
 # browser VAD runtime, copied from node_modules by scripts/copy-vad-assets.mjs
 /public/vad/
 evals/results-*.json
+
+# local run logs
+*.log
+.al.txt

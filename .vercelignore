@@ -1,0 +1,12 @@
+# Only the web app goes to Vercel: no agent logs, scratch files, local tooling or secrets.
+.env
+.env.local
+NUL
+*.log
+.al.txt
+.claude
+.superpowers
+.worktrees
+.playwright-mcp
+docs/pitch
+evals/results-*.json

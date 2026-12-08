@@ -1,6 +1,6 @@
 # Nani
 
-A voice bedtime storyteller for Indian kids. Nani is a grandmother who tells stories from a library of 43 Panchatantra and folk tales, in English, Hindi or Telugu. The child can talk over her at any time, ask her anything mid-story, and answer her questions. Her questions adapt to how the child is doing, and the parent gets a recap with a per-skill summary. Built for the Scaler x Wispr Flow hackathon (Round 2, voice-first prototype for India).
+A voice bedtime storyteller for Indian kids. Nani is a grandmother who tells stories from a library of 43 Panchatantra and folk tales, in English (Hindi and Telugu are built but paused while English is perfected). The child can talk over her at any time, ask her anything mid-story, and answer her questions. Her questions adapt to how the child is doing, and the parent gets a recap with a per-skill summary. Built for the Scaler x Wispr Flow hackathon (Round 2, voice-first prototype for India).
 
 ## The problem
 
@@ -17,14 +17,15 @@ Nani speaks simply, never corrects the child, and lets them interrupt like a rea
 ```
 browser (Next.js page)                      LiveKit Cloud room                     Nani agent (Node worker)
   mic, always open  ───────────── audio ──────────────────────────▶  Silero VAD + turn detector
-                                                                      Sarvam Saaras v3 (speech-to-text)
+                                                                      Deepgram Nova-3, en-IN (speech-to-text)
                                                                       safety gate on the child's words
                                                                       OpenAI gpt-6-luna + story tools
-  Nani's voice + captions ◀────── audio + transcript ─────────────── Sarvam Bulbul v3 "ritu" (voice)
+  Nani's voice + captions ◀────── audio + transcript ─────────────── Inworld TTS 2 "Priya" (voice)     
   story cards, answer chips, recap ◀── nani.ui text stream ───────── tools: list_stories, start_story, ...
   taps ──────────────────────────── nani.tap text stream ─────────▶
 ```
 
+- **Speech runs on LiveKit Inference.** Deepgram (hearing) and Inworld (voice) are reached through the LiveKit key and billed to the LiveKit project, so English needs no other speech accounts. `NANI_TTS="model:voice"` swaps the voice in one line (e.g. `inworld/inworld-tts-2:Anjali`). Hindi and Telugu still use Sarvam in the code; the parent setup hides them, and a saved Hindi or Telugu choice gets an English session.
 - **One room per session.** "Start story" asks `POST /api/livekit-token` for a token to a fresh room. The token also dispatches the `nani` agent into that room, with the parent's settings as job metadata.
 - **Full duplex.** The mic stays open, so the child can cut in any time. LiveKit stops Nani's audio and keeps only what she actually said in her history, so she answers the child and then picks the story up from there. English and Hindi use LiveKit's turn-detector model to judge when the child has finished speaking. Telugu has no such model, so it uses silence (800 ms, patient for children).
 - **The model tells, the tools protect the story.** Nani never makes up a story. `list_stories` offers only stories the child is old enough for (and bedtime-friendly ones unless `NANI_ALL_STORIES=1`). `start_story` and `next_part` hand her the story one part at a time, so she can't spoil what comes next. Each part comes in English and she tells it in the session language, in her own warm words.
@@ -46,7 +47,7 @@ Settings are stored on the device only (localStorage key `nani.parent.v1`) and s
 
 What the settings change in the agent:
 
-- **Language:** speech-to-text and voice in en-IN, hi-IN or te-IN (Hindi and Telugu in codemix mode, so English words the child mixes in are kept).
+- **Language:** English for now (Deepgram in Indian English, Nani in an Indian-English voice). Hindi and Telugu (Sarvam, codemix) are paused.
 - **Age:** simpler or richer words, and which stories can be offered.
 - **Calm sleep:** a slower voice (pace 0.75 instead of 0.85), soft and soothing lines.
 - **Learning:** a quiz question at the end of each story, scored in the recap.
@@ -64,17 +65,17 @@ npm run agent:dev        # the Nani agent, in a second terminal
 
 The first time, run `npm run agent:download` to fetch the VAD and turn-detector model files.
 
-Nani needs all of `SARVAM_API_KEY`, `OPENAI_API_KEY` and a LiveKit project (`LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`; the free LiveKit Cloud tier is enough). Without LiveKit the page shows "Nani is resting, try again", and the parent setup still works.
+Nani needs `OPENAI_API_KEY` and a LiveKit project (`LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`; the free LiveKit Cloud tier is enough to try it, with $2.50 of speech credit a month, about 15 ten-minute stories). Without LiveKit the page shows "Nani is resting, try again", and the parent setup still works.
 
 ## Environment variables
 
 | Variable | Used for |
 |---|---|
-| `SARVAM_API_KEY` | Speech-to-text (Saaras v3) and Nani's voice (Bulbul v3); also the parent's narrator sample |
+| `SARVAM_API_KEY` | Optional: Hindi/Telugu speech (paused) and the parent's "Hear the narrator" sample |
 | `OPENAI_API_KEY` | Nani's conversation (default `gpt-6-luna`) and the safety classifier (`gpt-5.4-mini`) |
 | `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | The token route (Next) and the agent worker |
-| `NANI_TTS_VOICE` | Bulbul speaker (default `ritu`) |
-| `NANI_TTS_PACE` | Pace of the parent's narrator sample (default `0.85`) |
+| `NANI_TTS` | English voice as `model:voice` (default `inworld/inworld-tts-2:Priya`) |
+| `NANI_TTS_VOICE`, `NANI_TTS_PACE` | Sarvam speaker and pace (Hindi/Telugu and the narrator sample) |
 | `NANI_LLM_MODEL` | Nani's model (default `gpt-6-luna`) |
 | `NANI_ALL_STORIES` | `1` offers every age-appropriate story, not only the bedtime-friendly ones |
 | `NANI_ALLOWED_ORIGINS` | Extra page origins allowed to ask for a token, comma-separated (when the page is served from another host than the API) |
@@ -90,7 +91,7 @@ Keys stay on the servers and are never sent to the browser. `/api/status` report
 - **Who can start a session.** Every token starts a paid agent job. `/api/livekit-token` answers only this app's own page (the `Origin` must match the `Host` header, or be listed in `NANI_ALLOWED_ORIGINS`; set that when the app runs behind a proxy that changes `Host`). It allows 10 sessions per IP and 100 overall per 10 minutes, counted per server instance. Each agent worker runs at most `NANI_MAX_JOBS` sessions at once (default 10).
 - **No accounts, no ads, no analytics, no audio stored.** The recap (and any flag) is kept on the device, so a reload still shows it to the parent.
 - **Honest limits.**
-  - The child's audio goes to Sarvam (speech) through LiveKit, and the transcripts go to OpenAI.
+  - The child's audio goes through LiveKit to Deepgram (speech-to-text), Nani's lines to Inworld (voice), and the transcripts to OpenAI.
   - The safety checks are a heuristic, not a clinical tool. The Telugu phrases need review by a Telugu speaker.
 
 ## Measured latency
@@ -102,7 +103,7 @@ Text-mode evals against the real model, 30+ child turns per run (`npm run eval`)
 | `gpt-6-luna` (default) | 0.61 s / 1.28 s | 10 / 10 |
 | `gpt-6.2-sol` | 0.92 s / 1.31 s | 10 / 10 |
 
-Voice adds Sarvam's speech-to-text and the first audio from Bulbul (each about 0.3 s, measured earlier). The live audio path still needs a LiveKit project to measure end to end.
+Measured in a live session (2026-12-08): speech-to-text is fast; most of the wait is OpenAI writing the reply, plus up to about 2 s while the turn detector decides the child has finished.
 
 ## Tests
 
@@ -120,7 +121,7 @@ These need LiveKit keys, a real browser and a microphone:
 
 - [ ] Start a story; talk over Nani mid-sentence: she stops at once, answers you, then carries on.
 - [ ] Speakers, not headphones: Nani's own voice should not cut her off (echo cancellation).
-- [ ] Telugu session: Nani waits for the child to finish (silence-based turn end) without long gaps.
+- [ ] Ask for a story by name; interrupt Nani with a question in the middle of a part.
 - [ ] Tap a story card and an answer chip.
 - [ ] Stay silent: one check-in, then good night and the recap.
 - [ ] Reload on the recap: it is still there, with any safety flag.
@@ -128,9 +129,9 @@ These need LiveKit keys, a real browser and a microphone:
 
 ## Deploy
 
-- **Page:** any Next.js host (Vercel works as is), or `docker compose up` (the web image is `Dockerfile`). Set `LIVEKIT_*` and `SARVAM_API_KEY`.
+- **Page:** Vercel (or any Next.js host, or `docker compose up` with the web `Dockerfile`). Set `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` (and `SARVAM_API_KEY` only for the narrator sample).
 - **Agent:** LiveKit Cloud runs it for you. Install the `lk` CLI, run `lk cloud auth`, then `lk agent create` from the repo root (it uses `livekit.toml` and `agent/Dockerfile`). Set the secrets with `lk agent update-secrets`. You can also run `agent/Dockerfile` on any server that can reach `LIVEKIT_URL`; the `nani-agent` service in `docker-compose.yml` does this.
 
 ## Stack
 
-Next.js 16, React, TypeScript, Tailwind; LiveKit Agents for Node 1.11 (Silero VAD, the turn detector, Sarvam and OpenAI plugins); `livekit-client` and `livekit-server-sdk`; Vitest.
+Next.js 16, React, TypeScript, Tailwind; LiveKit Agents for Node 1.11 (Silero VAD, the turn detector, LiveKit Inference for Deepgram and Inworld, the OpenAI plugin; Sarvam for the paused languages); `livekit-client` and `livekit-server-sdk`; Vitest.
