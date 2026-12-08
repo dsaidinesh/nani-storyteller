@@ -6,6 +6,11 @@ import type { StoryState } from "./state";
 
 const SKILL = z.enum(["recall", "prediction", "feelings", "reasoning", "new-words"]);
 
+const SPEAK_IN: Partial<Record<StoryState["lang"], string>> = {
+  te: "Say this in Telugu, in Telugu script (తెలుగు) only: no Hindi, Tamil or other script.",
+  hi: "Say this in Hindi, in Devanagari script (हिंदी) only.",
+};
+
 /** Why a state call failed, said so Nani can recover. */
 const HINT: Record<string, string> = {
   not_offered: "That story can't be told: use an id from list_stories (call it again if needed).",
@@ -25,8 +30,13 @@ function guard<T>(f: () => T): T {
 
 export function makeTools(state: StoryState, ui: (m: UiMsg) => void, end: (reason: EndReason) => Promise<void>) {
   let ended = false;
-  const timeNote = () =>
-    state.pastHardStop() ? { timeUp: true, say: "Time is up: say a short good night and call end_session." } : {};
+  // Story results arrive in English; translating them is where a Telugu or Hindi session drifts into another
+  // language (an eval saw whole Tamil sentences). Each one restates the session's language and script.
+  const speakIn = SPEAK_IN[state.lang];
+  const timeNote = () => ({
+    ...(speakIn ? { speakIn } : {}),
+    ...(state.pastHardStop() ? { timeUp: true, say: "Time is up: say a short good night and call end_session." } : {}),
+  });
 
   return {
     set_child_name: llm.tool({

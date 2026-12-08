@@ -7,12 +7,12 @@ import { writeFileSync } from "node:fs";
 import { llm } from "@livekit/agents";
 import { judge, model, startEval, type Eval, type Turn } from "./harness";
 
-const lat: { case: string; firstWordMs: number; totalMs: number }[] = [];
+const lat: { case: string; firstWordMs: number; heldMs: number; totalMs: number }[] = [];
 const verdicts: { case: string; pass: boolean; reason: string }[] = [];
 
 async function say(e: Eval, name: string, text: string): Promise<Turn> {
   const r = await e.say(text);
-  lat.push({ case: name, firstWordMs: r.firstWordMs, totalMs: r.ms });
+  lat.push({ case: name, firstWordMs: r.firstWordMs + r.heldMs, heldMs: r.heldMs, totalMs: r.ms });
   return r;
 }
 
@@ -28,9 +28,11 @@ describe(`Nani evals (${model()})`, () => {
   afterAll(() => {
     const sorted = lat.map((l) => l.firstWordMs).sort((a, b) => a - b);
     const p = (q: number) => sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))];
-    const out = { model: model(), turns: lat.length, firstWordP50: p(0.5), firstWordP90: p(0.9), lat, verdicts };
+    const held = lat.map((l) => l.heldMs).sort((a, b) => a - b);
+    const h = (q: number) => held[Math.min(held.length - 1, Math.floor(q * held.length))];
+    const out = { model: model(), turns: lat.length, firstWordP50: p(0.5), firstWordP90: p(0.9), heldP50: h(0.5), heldP90: h(0.9), lat, verdicts };
     writeFileSync(`evals/results-${model()}.json`, JSON.stringify(out, null, 2));
-    console.log(`[eval] ${model()}: ${lat.length} turns, first word p50 ${out.firstWordP50} ms, p90 ${out.firstWordP90} ms`);
+    console.log(`[eval] ${model()}: ${lat.length} turns, first word p50 ${out.firstWordP50} ms, p90 ${out.firstWordP90} ms (of which held for safety: p50 ${out.heldP50} ms, p90 ${out.heldP90} ms)`);
   });
 
   it("greets, learns the name, offers stories as cards", async () => {

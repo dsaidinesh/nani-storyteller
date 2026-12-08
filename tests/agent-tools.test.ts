@@ -3,7 +3,7 @@ import { llm } from "@livekit/agents";
 import { loadLibrary } from "@/lib/library";
 import { StoryState } from "../agent/state";
 import { makeTools } from "../agent/tools";
-import { sessionConfig } from "../agent/config";
+import { jobLoad, sessionConfig } from "../agent/config";
 import type { UiMsg } from "@/lib/live/protocol";
 import type { ParentSettings } from "@/lib/types";
 
@@ -61,6 +61,16 @@ describe("makeTools", () => {
     const out = (await call("list_stories", { request: "a funny one" })) as { stories: unknown[] };
     expect(out.stories.length).toBeGreaterThan(0);
     expect(ui.filter((m) => m.type === "stories")).toHaveLength(1);
+  });
+
+  it("in a Telugu or Hindi session, story results remind Nani which language and script to speak", async () => {
+    const te = setup({ mainLang: "te" });
+    for (const r of [await te.call("list_stories", { request: null }), await te.call("start_story", { id: "thirsty_crow" }), await te.call("next_part")])
+      expect((r as { speakIn?: string }).speakIn).toMatch(/Telugu script/);
+    const hi = setup({ mainLang: "hi" });
+    expect(((await hi.call("list_stories", { request: null })) as { speakIn?: string }).speakIn).toMatch(/Devanagari/);
+    const en = setup();
+    expect(((await en.call("list_stories", { request: null })) as { speakIn?: string }).speakIn).toBeUndefined();
   });
 
   it("start_story on an ineligible story is a tool error Nani can recover from", async () => {
@@ -129,5 +139,15 @@ describe("tool schemas", () => {
         expect(schema.isOptional(), `${name}.${field}`).toBe(false);
       }
     }
+  });
+});
+
+describe("jobLoad (session cap per agent worker)", () => {
+  it("is the share of NANI_MAX_JOBS in use (default 10), so the worker reports full at the cap", () => {
+    expect(jobLoad(0, {})).toBe(0);
+    expect(jobLoad(5, {})).toBe(0.5);
+    expect(jobLoad(10, {})).toBe(1);
+    expect(jobLoad(3, { NANI_MAX_JOBS: "3" })).toBe(1);
+    expect(jobLoad(1, { NANI_MAX_JOBS: "nonsense" })).toBe(0.1);
   });
 });

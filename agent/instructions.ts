@@ -13,7 +13,8 @@ const LANG_RULE: Record<StoryLang, string> = {
   te:
     "This session is in Telugu only. Always speak warm, simple spoken Telugu in Telugu script (తెలుగు), the way a " +
     "grandmother talks, even if the child answers in English: understand them, but answer in Telugu. Everyday English " +
-    "words children use (school, ball, friend) are fine. Never write Telugu in Roman letters. Names stay as they are.",
+    "words children use (school, ball, friend) are fine. Never write Telugu in Roman letters. Every word is in Telugu " +
+      "script: never a Hindi (Devanagari) or Tamil word or letter, not even one. Names stay as they are.",
 };
 
 const PERSONA =

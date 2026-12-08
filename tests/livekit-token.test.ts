@@ -1,12 +1,21 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/livekit-token/route";
+import { resetTokenLimits } from "@/lib/live/tokenLimits";
 
 const settings = { mainLang: "te", alsoFine: [], age: 8, ageBand: "8-9", priorities: ["values"], lengthMin: 10 };
-const req = (body: unknown) =>
-  new Request("http://x/api/livekit-token", {
+let n = 0;
+/** A same-origin browser request, each from its own IP unless one is given. */
+const req = (body: unknown, headers: Record<string, string> = {}) =>
+  new Request("http://nani.app/api/livekit-token", {
     method: "POST",
     body: typeof body === "string" ? body : JSON.stringify(body),
-    headers: { "content-type": "application/json" },
+    headers: {
+      "content-type": "application/json",
+      host: "nani.app",
+      origin: "http://nani.app",
+      "x-forwarded-for": `10.0.0.${++n % 250}`,
+      ...headers,
+    },
   });
 const claims = (jwt: string) => JSON.parse(Buffer.from(jwt.split(".")[1], "base64url").toString("utf8"));
 
@@ -16,7 +25,10 @@ function configured() {
   vi.stubEnv("LIVEKIT_API_SECRET", "secret-secret-secret-secret-secret-secret");
 }
 
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.unstubAllEnvs();
+  resetTokenLimits();
+});
 
 describe("POST /api/livekit-token", () => {
   it("400 without valid settings", async () => {
@@ -61,5 +73,32 @@ describe("POST /api/livekit-token", () => {
     const a = await (await POST(req({ settings }))).json();
     const b = await (await POST(req({ settings }))).json();
     expect(a.room).not.toBe(b.room);
+  });
+
+  it("403 from another site, or with no Origin at all", async () => {
+    configured();
+    const evil = await POST(req({ settings }, { origin: "https://evil.example" }));
+    expect(evil.status).toBe(403);
+    expect(await evil.json()).toEqual({ error: "bad_origin" });
+    const bare = req({ settings });
+    bare.headers.delete("origin");
+    expect((await POST(bare)).status).toBe(403);
+  });
+
+  it("allows an origin listed in NANI_ALLOWED_ORIGINS (app behind a proxy on another host)", async () => {
+    configured();
+    vi.stubEnv("NANI_ALLOWED_ORIGINS", "https://nani.example.com, https://other.example");
+    expect((await POST(req({ settings }, { origin: "https://nani.example.com" }))).status).toBe(200);
+  });
+
+  it("429 after 10 sessions in 10 minutes from one IP, with Retry-After; other IPs still get in", async () => {
+    configured();
+    const ip = { "x-forwarded-for": "203.0.113.7, 10.0.0.1" };
+    for (let i = 0; i < 10; i++) expect((await POST(req({ settings }, ip))).status).toBe(200);
+    const res = await POST(req({ settings }, ip));
+    expect(res.status).toBe(429);
+    expect(await res.json()).toEqual({ error: "too_many" });
+    expect(Number(res.headers.get("retry-after"))).toBeGreaterThan(0);
+    expect((await POST(req({ settings }))).status).toBe(200);
   });
 });

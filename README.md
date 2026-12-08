@@ -71,19 +71,22 @@ Nani needs all of `SARVAM_API_KEY`, `OPENAI_API_KEY` and a LiveKit project (`LIV
 | Variable | Used for |
 |---|---|
 | `SARVAM_API_KEY` | Speech-to-text (Saaras v3) and Nani's voice (Bulbul v3); also the parent's narrator sample |
-| `OPENAI_API_KEY` | Nani's conversation (default `gpt-6-luna`) and the Telugu safety backstop (`gpt-5.4-mini`) |
+| `OPENAI_API_KEY` | Nani's conversation (default `gpt-6-luna`) and the safety classifier (`gpt-5.4-mini`) |
 | `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | The token route (Next) and the agent worker |
 | `NANI_TTS_VOICE` | Bulbul speaker (default `ritu`) |
 | `NANI_TTS_PACE` | Pace of the parent's narrator sample (default `0.85`) |
 | `NANI_LLM_MODEL` | Nani's model (default `gpt-6-luna`) |
 | `NANI_ALL_STORIES` | `1` offers every age-appropriate story, not only the bedtime-friendly ones |
+| `NANI_ALLOWED_ORIGINS` | Extra page origins allowed to ask for a token, comma-separated (when the page is served from another host than the API) |
+| `NANI_MAX_JOBS` | Sessions one agent worker runs at once (default 10) |
 
 Keys stay on the servers and are never sent to the browser. `/api/status` reports which are set (never their values).
 
 ## Safety and privacy
 
 - **Closed story world.** Nani tells only the library's stories, part by part from the tools. Her instructions forbid adding events or inventing stories, and the evals check it.
-- **Disclosure gate.** Every final turn the child speaks is checked before Nani replies (`onUserTurnCompleted`). A phrase list covers English, Hindi and Telugu. If the child says something that suggests they are being hurt or are in danger, Nani stops, says one gentle line in the session language, and ends the session. The parent's recap then shows the words, with CHILDLINE 1098. OpenAI's moderation model does not understand Telugu, so Telugu turns also go to a small classifier, running in parallel with Nani's reply. If it flags the turn, Nani is interrupted the same way.
+- **Disclosure gate, the same in every language.** Every final turn the child speaks is checked before Nani answers it (`onUserTurnCompleted`). First a phrase list (English, Hindi, Telugu), which is instant. If it misses, a small classifier (`gpt-5.4-mini`, about 1 s) reads the line. The classifier runs alongside Nani's reply, and her reply is held until it answers, so nothing she says reaches the child before the line is cleared (this adds about 0.2 s at the median). If either check flags the line, Nani says one gentle line in the session language and ends the session. The parent's recap then shows the words, with CHILDLINE 1098. If the classifier fails or takes over 2.5 s, the phrase check alone stands, so a network problem doesn't stop a bedtime story.
+- **Who can start a session.** Every token starts a paid agent job. `/api/livekit-token` answers only this app's own page (the `Origin` must match the host, or be listed in `NANI_ALLOWED_ORIGINS`). It allows 10 sessions per IP and 100 overall per 10 minutes, counted per server instance. Each agent worker runs at most `NANI_MAX_JOBS` sessions at once (default 10).
 - **No accounts, no ads, no analytics, no audio stored.** The recap (and any flag) is kept on the device, so a reload still shows it to the parent.
 - **Honest limits.**
   - The child's audio goes to Sarvam (speech) through LiveKit, and the transcripts go to OpenAI.

@@ -5,19 +5,20 @@
  * Dev:   npm run agent:dev     (needs LIVEKIT_URL / LIVEKIT_API_KEY / LIVEKIT_API_SECRET, OPENAI_API_KEY, SARVAM_API_KEY)
  * Prod:  npm run agent:start
  */
+import type { ReadableStream } from "node:stream/web";
 import { fileURLToPath } from "node:url";
-import { cli, defineAgent, inference, ServerOptions, voice, type JobContext, type JobProcess } from "@livekit/agents";
+import { cli, defineAgent, inference, llm, ServerOptions, voice, type JobContext, type JobProcess } from "@livekit/agents";
 import * as openai from "@livekit/agents-plugin-openai";
 import * as sarvam from "@livekit/agents-plugin-sarvam";
 import * as silero from "@livekit/agents-plugin-silero";
 import { getLib } from "@/lib/library";
 import { AGENT_NAME, parseMsg, TAP_TOPIC, UI_TOPIC, type UiMsg } from "@/lib/live/protocol";
 import { parseSettings } from "@/lib/story/settings";
-import { sessionConfig } from "./config";
+import { jobLoad, sessionConfig } from "./config";
 import { buildInstructions } from "./instructions";
 import { createLifecycle } from "./lifecycle";
 import { buildRecap } from "./recap";
-import { DISCLOSURE_TEXT, phraseRisk, riskClassifier } from "./safety";
+import { type Backstop, checkChild, DISCLOSURE_TEXT, holdUntilSafe, phraseRisk, riskClassifier } from "./safety";
 import { StoryState } from "./state";
 import { makeTools } from "./tools";
 
@@ -39,16 +40,23 @@ type Gate = {
 };
 
 export class NaniAgent extends voice.Agent {
+  /** The safety verdict on the child's latest line. Nani's next reply is held until it is in. */
+  private verdict: Promise<"ok" | "disclosure"> = Promise.resolve("ok");
+
   constructor(
     instructions: string,
-    tools: ReturnType<typeof makeTools>,
+    tools: ReturnType<typeof makeTools> | Record<string, never>,
     private readonly gate: Gate,
-    private readonly lang: StoryState["lang"],
+    private readonly backstop: Backstop = riskClassifier,
   ) {
     super({ instructions, tools });
   }
 
-  /** The safety gate: runs on every final child turn before the LLM replies. */
+  /**
+   * The safety gate, the same in every language: runs on every final child turn before the LLM replies.
+   * A phrase hit stops the turn at once. Otherwise the classifier runs alongside the LLM, and llmNode holds
+   * Nani's reply until it answers, so a risky line is never answered with story talk.
+   */
   override async onUserTurnCompleted(_chatCtx: unknown, newMessage: { textContent?: string }): Promise<void> {
     const text = newMessage.textContent?.trim() ?? "";
     if (!text) return;
@@ -58,12 +66,18 @@ export class NaniAgent extends voice.Agent {
       throw new voice.StopResponse();
     }
     if (this.gate.isClosing?.()) throw new voice.StopResponse();
-    // Telugu's phrase list is small: a classifier double-checks, in parallel with Nani's reply.
-    if (this.lang === "te") {
-      void riskClassifier(text)
-        .then((risk) => (risk ? this.gate.disclose(text) : undefined))
-        .catch((e) => console.warn(`[nani] safety backstop failed (${e instanceof Error ? e.message : "error"})`));
-    }
+    const verdict = checkChild(text, this.backstop);
+    this.verdict = verdict;
+    void verdict.then((v) => (v === "disclosure" ? this.gate.disclose(text) : undefined));
+  }
+
+  override async llmNode(
+    chatCtx: llm.ChatContext,
+    toolCtx: llm.ToolContext,
+    modelSettings: voice.ModelSettings,
+  ): Promise<ReadableStream<llm.ChatChunk | string> | null> {
+    const reply = await voice.Agent.default.llmNode(this, chatCtx, toolCtx, modelSettings);
+    return reply && holdUntilSafe(this.verdict, reply);
   }
 }
 
@@ -135,7 +149,6 @@ export default defineAgent({
       buildInstructions({ lang: state.lang, age: settings.age, priorities: settings.priorities }),
       tools,
       { onChildLine: (t) => state.childSaid(t), disclose: life.disclose, isClosing: life.isClosing },
-      state.lang,
     );
 
     // Taps from the page: a story card or an answer chip, spoken to Nani as the child's words.
@@ -166,5 +179,13 @@ export default defineAgent({
 
 // Run as a worker only when executed directly (tests import NaniAgent without starting one).
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  cli.runApp(new ServerOptions({ agent: fileURLToPath(import.meta.url), agentName: AGENT_NAME }));
+  cli.runApp(
+    new ServerOptions({
+      agent: fileURLToPath(import.meta.url),
+      agentName: AGENT_NAME,
+      // A cap on concurrent sessions (each one is paid speech, model and voice time).
+      loadFunc: async (worker) => jobLoad(worker.activeJobs.length),
+      loadThreshold: 1,
+    }),
+  );
 }

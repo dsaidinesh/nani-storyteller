@@ -8,6 +8,7 @@ import type { Priority, StoryLang } from "@/lib/types";
 import { DEFAULT_MODEL } from "../agent/config";
 import { buildInstructions } from "../agent/instructions";
 import { NaniAgent } from "../agent/main";
+import { riskClassifier } from "../agent/safety";
 import { StoryState } from "../agent/state";
 import { makeTools } from "../agent/tools";
 
@@ -32,6 +33,8 @@ export type Turn = {
   tools: { name: string; args: Record<string, unknown> }[];
   ms: number;
   firstWordMs: number;
+  /** How much later Nani's first word comes because her reply waits for the safety classifier (ms). */
+  heldMs: number;
 };
 
 export const model = () => process.env.NANI_LLM_MODEL || DEFAULT_MODEL;
@@ -60,11 +63,20 @@ export async function startEval(o: {
     ui.push({ type: "flag", flag: state.flags.at(-1)! });
     ended.push("disclosure");
   };
+  let checkMs = 0;
+  const timedBackstop = async (t: string) => {
+    const t0 = performance.now();
+    try {
+      return await riskClassifier(t);
+    } finally {
+      checkMs = performance.now() - t0;
+    }
+  };
   const agent = new NaniAgent(
     buildInstructions({ lang: o.lang, age, priorities: settings.priorities }),
     makeTools(state, (m) => ui.push(m), async (r) => void ended.push(r)),
     { onChildLine: (t) => state.childSaid(t), disclose },
-    o.lang,
+    timedBackstop,
   );
   const session = new voice.AgentSession({
     llm: new openai.responses.LLM({ model: model(), reasoning: { effort: "low" } }),
@@ -86,13 +98,15 @@ export async function startEval(o: {
     try {
       await agent.onUserTurnCompleted(null, { textContent: text });
     } catch (e) {
-      if (e instanceof voice.StopResponse) return { text: "", tools: [], ms: 0, firstWordMs: 0 };
+      if (e instanceof voice.StopResponse) return { text: "", tools: [], ms: 0, firstWordMs: 0, heldMs: 0 };
       throw e;
     }
     const r = await session.run({ userInput: text }).wait();
     const ms = Math.round(performance.now() - t0);
     const firstWordMs = Math.round(ttfts[before] ?? ms);
-    const out: Turn = { text: "", tools: [], ms, firstWordMs };
+    // The classifier and the LLM start together; the first word waits for whichever is slower.
+    const heldMs = Math.max(0, Math.round(checkMs) - firstWordMs);
+    const out: Turn = { text: "", tools: [], ms, firstWordMs, heldMs };
     for (const e of r.events) {
       if (e.type === "message" && e.item.role === "assistant") out.text += `${e.item.textContent ?? ""} `;
       if (e.type === "function_call") out.tools.push({ name: e.item.name, args: JSON.parse(e.item.args || "{}") });

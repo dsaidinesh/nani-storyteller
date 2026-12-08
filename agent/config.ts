@@ -35,3 +35,15 @@ export function sessionConfig(s: ParentSettings, env: NodeJS.ProcessEnv = proces
     endpointing: s.mainLang === "te" ? TELUGU_ENDPOINTING : MODEL_ENDPOINTING,
   };
 }
+
+/** Sessions one agent worker runs at once, unless NANI_MAX_JOBS says otherwise. */
+export const DEFAULT_MAX_JOBS = 10;
+
+/**
+ * The worker's load as the share of its session cap in use; the worker stops taking jobs at 1 (self-hosted,
+ * loadThreshold 1). LiveKit Cloud fixes the threshold at 0.7, so there it is full at 70% of the cap.
+ */
+export function jobLoad(active: number, env: Record<string, string | undefined> = process.env): number {
+  const max = Number(env.NANI_MAX_JOBS);
+  return active / (Number.isInteger(max) && max > 0 ? max : DEFAULT_MAX_JOBS);
+}
