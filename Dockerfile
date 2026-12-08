@@ -3,6 +3,9 @@
 #   docker build -t nani-agent .
 # glibc base (not alpine): Silero VAD and the turn detector run on onnxruntime-node.
 FROM node:22-slim AS base
+# The slim image has no system CA bundle; LiveKit's native room client needs it for TLS ("no native root CA
+# certificates found" on the first Cloud deploy).
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 ENV NODE_ENV=production
 
