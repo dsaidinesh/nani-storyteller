@@ -186,6 +186,9 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
       // A cap on concurrent sessions (each one is paid speech, model and voice time).
       loadFunc: async (worker) => jobLoad(worker.activeJobs.length),
       loadThreshold: 1,
+      // A session process loads the story library and the voice models; on a cold or small machine that
+      // passed LiveKit's 10 s default (seen 2026-12-08), which failed the first try of the job.
+      initializeProcessTimeout: 60_000,
     }),
   );
 }

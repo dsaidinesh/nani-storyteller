@@ -21,6 +21,11 @@ const AGENT_STATE_ATTR = "lk.agent.state";
 /** After "ended": how often to check that Nani has stopped speaking, and the longest to wait for it. */
 const LEAVE_CHECK_MS = 1_500;
 const LEAVE_MAX_MS = 20_000;
+/**
+ * How long to wait for Nani to join the room. A deployed agent on LiveKit Cloud's free plan sleeps when idle
+ * and takes 10-20 s to wake; past this, the child sees "Nani is resting, try again" instead of waiting forever.
+ */
+const JOIN_MAX_MS = 45_000;
 
 const voiceOf = (agentState: string | undefined): Voice =>
   agentState === "listening" || agentState === "thinking" || agentState === "speaking" ? agentState : "idle";
@@ -54,6 +59,7 @@ export function useNaniLive(settings: ParentSettings | null): NaniLive {
   const endedRef = useRef(false);
   const audioEls = useRef<HTMLMediaElement[]>([]);
   const leaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const joinTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // A reload after a session shows its recap (and any flag) again.
   useEffect(() => {
@@ -69,6 +75,8 @@ export function useNaniLive(settings: ParentSettings | null): NaniLive {
   const teardown = useCallback(() => {
     if (leaveTimer.current) clearTimeout(leaveTimer.current);
     leaveTimer.current = null;
+    if (joinTimer.current) clearTimeout(joinTimer.current);
+    joinTimer.current = null;
     const room = roomRef.current;
     roomRef.current = null;
     for (const el of audioEls.current) el.remove();
@@ -122,9 +130,11 @@ export function useNaniLive(settings: ParentSettings | null): NaniLive {
     room.on(RoomEvent.ParticipantAttributesChanged, (_changed: Record<string, string>, p) => {
       if (p.identity !== room.localParticipant.identity) setAgentVoice(voiceOf(p.attributes[AGENT_STATE_ATTR]));
     });
-    room.on(RoomEvent.ParticipantConnected, (p: RemoteParticipant) =>
-      setAgentVoice(voiceOf(p.attributes[AGENT_STATE_ATTR])),
-    );
+    room.on(RoomEvent.ParticipantConnected, (p: RemoteParticipant) => {
+      if (joinTimer.current) clearTimeout(joinTimer.current);
+      joinTimer.current = null;
+      setAgentVoice(voiceOf(p.attributes[AGENT_STATE_ATTR]));
+    });
     room.on(RoomEvent.Disconnected, () => {
       if (!isCurrent()) return;
       teardown();
@@ -174,6 +184,16 @@ export function useNaniLive(settings: ParentSettings | null): NaniLive {
       const { serverUrl, token } = (await res.json()) as { serverUrl: string; token: string };
       if (!isCurrent()) return;
       await room.connect(serverUrl, token);
+      // Nani joins on her own once the room exists; if she never does, don't leave the child waiting.
+      if (room.remoteParticipants.size === 0)
+        joinTimer.current = setTimeout(() => {
+          joinTimer.current = null;
+          if (!isCurrent() || room.remoteParticipants.size > 0) return;
+          console.warn("[nani] Nani did not join in time");
+          teardown();
+          setVoice("idle");
+          setScreen(worthShowing(recapRef.current) ? "recap" : "resting");
+        }, JOIN_MAX_MS);
       await room.localParticipant.setMicrophoneEnabled(true, { echoCancellation: true, noiseSuppression: true });
       // start() runs from the Start tap, so audio may play now.
       await room.startAudio().catch(() => undefined);

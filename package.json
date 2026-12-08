@@ -10,10 +10,10 @@
     "lint": "eslint",
     "test": "vitest run",
     "sarvam:hello": "node --env-file-if-exists=.env scripts/sarvam-hello.mts",
-    "agent:dev": "tsx agent/main.ts dev",
-    "agent:start": "tsx agent/main.ts start",
+    "agent:dev": "tsx --env-file-if-exists=.env agent/main.ts dev",
+    "agent:start": "tsx --env-file-if-exists=.env agent/main.ts start",
     "agent:download": "tsx agent/main.ts download-files",
-    "eval": "vitest run --config vitest.eval.config.ts"
+    "eval": "node --env-file-if-exists=.env node_modules/vitest/vitest.mjs run --config vitest.eval.config.ts"
   },
   "dependencies": {
     "@astryxdesign/core": "^0.7.17",
