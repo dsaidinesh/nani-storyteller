@@ -132,6 +132,7 @@ These need LiveKit keys, a real browser and a microphone:
 
 - **Page:** Vercel (or any Next.js host, or `docker compose up` with `Dockerfile.web`). Set `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` (and `SARVAM_API_KEY` only for the narrator sample).
 - **Agent:** LiveKit Cloud runs it. Install the `lk` CLI and add the project (`lk cloud auth`, or `lk project add` with the API key), then `lk agent create --region <region> --secrets OPENAI_API_KEY=...` from the repo root the first time (it builds the root `Dockerfile` and writes `livekit.toml`), and `lk agent deploy` after that. The web app's image is `Dockerfile.web` (`docker compose up` runs both).
+- **Backup project:** a second LiveKit project (`livekit.backup.toml`, added to `lk` as `nani-backup`) runs the same agent, asleep until used. If the main project's free inference credit runs out, put the backup's URL, key and secret in Vercel's `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` and redeploy the page. After a code change, deploy the agent to both: `lk agent deploy` and `lk agent deploy --project nani-backup --config livekit.backup.toml`.
 
 ## Stack
 
