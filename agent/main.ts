@@ -129,6 +129,8 @@ export default defineAgent({
       llm: new openai.responses.LLM({ model: cfg.llm.model, reasoning: { effort: llmEffort() }, useWebSocket: false }),
       connOptions: { llmConnOptions: { timeoutMs: 8_000, maxRetry: 2 } },
       tts: textToSpeech(cfg.speech),
+      // Only LiveKit Inference voices can act out delivery; Sarvam (Hindi/Telugu) speaks the plain text.
+      expressive: cfg.speech.kind === "livekit" ? cfg.speech.expressive : false,
       maxToolSteps: MAX_TOOL_STEPS,
       userAwayTimeout: AWAY_SECONDS,
       turnHandling: {

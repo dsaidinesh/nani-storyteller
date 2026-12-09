@@ -16,6 +16,7 @@ const HINT: Record<string, string> = {
   not_offered: "That story can't be told: use an id from list_stories (call it again if needed).",
   story_in_progress: "A story is already being told: carry on with next_part.",
   no_story: "No story has started yet: call start_story first.",
+  ask_first: "This is a question point: ask the child your one question now and wait. Call next_part after they answer.",
   story_finished: "The story is over: say its moral, then offer another story or say good night.",
 };
 
@@ -72,7 +73,7 @@ export function makeTools(state: StoryState, ui: (m: UiMsg) => void, end: (reaso
     }),
 
     next_part: llm.tool({
-      description: "Get the next part of the story (call when the child is ready to go on).",
+      description: "Get the next part of the story. Call it right after telling a part whose askHere is false, or once the child has answered your question.",
       execute: async () => {
         const out = guard(() => state.next());
         ui({ type: "choices", options: [] });

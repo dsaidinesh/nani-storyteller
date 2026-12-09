@@ -1,5 +1,8 @@
 /** What a session needs from its speech services, decided from the parent's settings (pure, unit-tested). */
+import type { voice } from "@livekit/agents";
 import type { ParentSettings } from "@/lib/types";
+
+type ExpressiveOptions = voice.ExpressiveOptions;
 
 export const DEFAULT_PACE = 0.85;
 export const CALM_PACE = 0.75;
@@ -29,6 +32,23 @@ const NANI_STYLE =
 const CALM_STYLE = " Slow and sleepy, very soothing.";
 
 /** Provider options for Nani's delivery: a little slower than normal, slower still for Calm sleep. */
+const STORYTELLER_DELIVERY =
+  "You are a grandmother telling a bedtime story to a small child. Sound warm and alive: let your voice follow the " +
+  "story (curious, excited, hushed for a secret, a soft chuckle at something funny), and give characters a little " +
+  "voice of their own. Stay gentle: never scary, sarcastic or loud.";
+
+/** Expressive delivery for a storyteller: no "um"s, no crying or coughs, slower at bedtime. */
+export function expressiveOptions(calm: boolean): ExpressiveOptions {
+  return {
+    speechSteering: {
+      disfluencies: false,
+      nonverbalSounds: { crying: false, reflexSounds: false },
+      pace: calm ? "slow" : "normal",
+    },
+    ttsInstructionsAppend: STORYTELLER_DELIVERY,
+  };
+}
+
 function ttsOptions(model: string, calm: boolean): Record<string, unknown> {
   if (model.startsWith("inworld/")) return { speaking_rate: calm ? 0.85 : 0.95 };
   if (model.startsWith("google/")) return { style: NANI_STYLE + (calm ? CALM_STYLE : "") };
@@ -45,6 +65,8 @@ type LiveKitSpeech = {
   kind: "livekit";
   stt: { model: string; language: string };
   tts: { model: string; voice: string; sampleRate: number; options: Record<string, unknown> };
+  /** LiveKit's expressive mode: the model marks each line's delivery (playful, hushed, a chuckle) and the TTS acts it. */
+  expressive: ExpressiveOptions;
 };
 
 export type SessionConfig = {
@@ -69,7 +91,12 @@ export function sessionConfig(s: ParentSettings, env: Record<string, string | un
     const tts = { model: cut < 0 ? spec : spec.slice(0, cut), voice: cut < 0 ? "" : spec.slice(cut + 1) };
     return {
       ...common,
-      speech: { kind: "livekit", stt: { ...EN_STT }, tts: { ...tts, sampleRate: 24000, options: ttsOptions(tts.model, calm) } },
+      speech: {
+        kind: "livekit",
+        stt: { ...EN_STT },
+        tts: { ...tts, sampleRate: 24000, options: ttsOptions(tts.model, calm) },
+        expressive: expressiveOptions(calm),
+      },
     };
   }
   const code = s.mainLang === "hi" ? "hi-IN" : "te-IN";

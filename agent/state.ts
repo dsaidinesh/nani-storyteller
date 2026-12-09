@@ -20,6 +20,11 @@ export type PartOut = {
   text: string;
   note?: string;
   isLast: boolean;
+  /**
+   * A good place to stop and ask the child one question. Otherwise Nani tells the next part straight on, so the
+   * story flows (stopping after every 3-sentence part felt choppy). Never on the first or last part.
+   */
+  askHere: boolean;
   tally: SkillTally;
   timeLeftMin: number;
 };
@@ -100,6 +105,9 @@ export class StoryState {
     }));
   }
 
+  /** The last part was a question point and the child hasn't spoken since. */
+  private waitingForChild = false;
+
   start(id: string): PartOut {
     if (this.story && !this.finished) throw new Error("story_in_progress");
     const s = this.pool.find((x) => x.id === id);
@@ -115,6 +123,8 @@ export class StoryState {
     const s = this.story;
     if (!s) throw new Error("no_story");
     if (this.finished) throw new Error("story_finished");
+    // A question point: the story goes on once the child has answered (said or tapped anything).
+    if (this.waitingForChild) throw new Error("ask_first");
     if (this.told_parts >= s.parts.length) {
       this.finished = true;
       return {
@@ -154,7 +164,9 @@ export class StoryState {
 
   childSaid(text: string): void {
     const t = text.trim();
-    if (t) this.childLines.push(t);
+    if (!t) return;
+    this.childLines.push(t);
+    this.waitingForChild = false;
   }
 
   flag(words: string): void {
@@ -193,6 +205,13 @@ export class StoryState {
     return this.lang === "hi" ? s.title_hi : s.title;
   }
 
+  /** Every third part by default, every other part for Learning, never mid-story for Calm sleep. */
+  private asksAfter(part: number, of: number): boolean {
+    const p = this.settings.priorities;
+    if (p.includes("calm") || part === of) return false;
+    return part % (p.includes("learning") ? 2 : 3) === 0;
+  }
+
   private partOut(): PartOut {
     const s = this.story!;
     const i = this.told_parts;
@@ -205,6 +224,7 @@ export class StoryState {
       text: s.parts[i],
       ...(s.note ? { note: s.note } : {}),
       isLast: i === s.parts.length - 1,
+      askHere: (this.waitingForChild = this.asksAfter(i + 1, s.parts.length)),
       tally: this.tally(),
       timeLeftMin: Math.max(0, Math.round(this.timeLeftMs() / 60_000)),
     };

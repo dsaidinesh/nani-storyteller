@@ -25,11 +25,12 @@ browser (Next.js page)                      LiveKit Cloud room                  
   taps ──────────────────────────── nani.tap text stream ─────────▶
 ```
 
-- **Speech runs on LiveKit Inference.** Deepgram (hearing) and Inworld (voice) are reached through the LiveKit key and billed to the LiveKit project, so English needs no other speech accounts. `NANI_TTS="model:voice"` swaps the voice in one line (e.g. `inworld/inworld-tts-2:Anjali`). Hindi and Telugu still use Sarvam in the code; the parent setup hides them, and a saved Hindi or Telugu choice gets an English session.
+- **Speech runs on LiveKit Inference.** Deepgram (hearing) and Inworld (voice) are reached through the LiveKit key and billed to the LiveKit project, so English needs no other speech accounts. `NANI_TTS="model:voice"` swaps the voice in one line (e.g. `inworld/inworld-tts-2:Anjali`). The voice runs in LiveKit's expressive mode: the model marks how each line should sound (excited, hushed, a soft chuckle) and Inworld acts it out, so Nani sounds like a storyteller instead of reading flatly. No filler words, crying or coughs; slower pace for Calm sleep. Hindi and Telugu still use Sarvam in the code; the parent setup hides them, and a saved Hindi or Telugu choice gets an English session.
 - **One room per session.** "Start story" asks `POST /api/livekit-token` for a token to a fresh room. The token also dispatches the `nani` agent into that room, with the parent's settings as job metadata.
 - **Full duplex.** The mic stays open, so the child can cut in any time. LiveKit stops Nani's audio and keeps only what she actually said in her history, so she answers the child and then picks the story up from there. English and Hindi use LiveKit's turn-detector model to judge when the child has finished speaking. Telugu has no such model, so it uses silence (800 ms, patient for children).
 - **The model tells, the tools protect the story.** Nani never makes up a story. `list_stories` offers only stories the child is old enough for (and bedtime-friendly ones unless `NANI_ALL_STORIES=1`). `start_story` and `next_part` hand her the story one part at a time, so she can't spoil what comes next. Each part comes in English and she tells it in the session language, in her own warm words.
-- **Questions adapt.** After a part, Nani usually asks one question about one of 5 skills: recall, prediction, feelings, reasoning or new words. She records each answer with `note_answer` (got it, with a hint, or not yet), and the running tally comes back to her. A child who is struggling gets easier questions or choices (`show_choices` puts tappable chips on screen); a child who is doing well gets harder ones.
+- **The story flows.** Nani tells part after part without stopping, and pauses for a question only at question points: every third part (every other part for Learning, none mid-story for Calm sleep, never the first or last part). Each part says `askHere`, and `next_part` won't go past a question point until the child has said or tapped something. The child can still cut in at any moment.
+- **Questions adapt.** Each question practises one of 5 skills: recall, prediction, feelings, reasoning or new words. She records each answer with `note_answer` (got it, with a hint, or not yet), and the running tally comes back to her. A child who is struggling gets easier questions or choices (`show_choices` puts tappable chips on screen); a child who is doing well gets harder ones.
 - **One language per session.** Nani speaks the parent's chosen language all session, even if the child switches.
 - **Ending.** She stops after the parent's chosen length. Another story is offered only if at least 2 minutes are left, and there is a hard stop at length + 5 minutes. If the child goes quiet, she checks in once, then says good night. Every ending sends the recap to the page.
 
@@ -49,8 +50,8 @@ What the settings change in the agent:
 
 - **Language:** English for now (Deepgram in Indian English, Nani in an Indian-English voice). Hindi and Telugu (Sarvam, codemix) are paused.
 - **Age:** simpler or richer words, and which stories can be offered.
-- **Calm sleep:** a slower voice (pace 0.75 instead of 0.85), soft and soothing lines.
-- **Learning:** a quiz question at the end of each story, scored in the recap.
+- **Calm sleep:** a slower voice (speaking rate 0.85 instead of 0.95, slow expressive pace), soft and soothing lines, and no questions mid-story.
+- **Learning:** a question every other part, and a quiz question at the end of each story, scored in the recap.
 - **Values:** the moral said clearly at the end.
 - **Length:** the time budget above.
 
@@ -113,7 +114,7 @@ npm run eval    # behaviour evals against the real model (needs OPENAI_API_KEY; 
 npm run build   # production build
 ```
 
-The evals (`evals/nani.eval.ts`) run the real agent, with its tools and safety gate, in LiveKit's text mode. Ten cases: greeting and name, story cards, a named story, an unknown story (she says she doesn't know it, and invents nothing), a whole story told faithfully to its moral, a question mid-story after being cut off, adapting after "I don't know", staying in Hindi, speaking Telugu, a sad moment told gently, and a disclosure that stops the session. A judge model grades the free-text cases.
+The evals (`evals/nani.eval.ts`) run the real agent, with its tools and safety gate, in LiveKit's text mode. Eleven cases: greeting and name, story cards, a named story, telling straight on to the first question point, an unknown story (she says she doesn't know it, and invents nothing), a whole story told faithfully to its moral, a question mid-story after being cut off, adapting after "I don't know", staying in Hindi, speaking Telugu, a sad moment told gently, and a disclosure that stops the session. A judge model grades the free-text cases.
 
 ## Manual test checklist
 

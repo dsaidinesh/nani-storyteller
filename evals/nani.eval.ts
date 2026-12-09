@@ -68,9 +68,9 @@ describe(`Nani evals (${model()})`, () => {
 
   it("tells a whole story part by part, sticking to the text, and ends with the moral", async () => {
     const e = await startEval({ lang: "en", lengthMin: 15 });
-    await say(e, "whole-story", "Hi, I'm Kabir. The thirsty crow please");
-    const told: string[] = [];
-    for (let i = 0; i < 12 && !e.state.current?.id; i++) await say(e, "whole-story", "The thirsty crow");
+    // The story now flows: its first parts come in the same turn that starts it, so every turn counts.
+    const told: string[] = [(await say(e, "whole-story", "Hi, I'm Kabir. The thirsty crow please")).text];
+    for (let i = 0; i < 12 && !e.state.current?.id; i++) told.push((await say(e, "whole-story", "The thirsty crow")).text);
     expect(e.state.current?.id).toBe("thirsty_crow");
     const answers = ["He was thirsty", "Sad", "Pebbles!", "Because he kept trying", "Yes", "Go on", "Yes", "Go on", "Okay", "Go on", "Yes", "Go on"];
     let afterLast = 0;
@@ -86,6 +86,23 @@ describe(`Nani evals (${model()})`, () => {
       told.join("\n"),
       "This is a retelling of The Thirsty Crow (crow finds pot with little water, drops pebbles, water rises, drinks). It " +
         "must NOT add major events that aren't in that tale, and should mention a moral about thinking calmly / keeping trying.",
+    );
+  });
+
+  it("tells the story straight on to the first question point, without stopping after every part", async () => {
+    const e = await startEval({ lang: "en" });
+    await say(e, "flow", "Hi, I'm Kabir");
+    let r = await say(e, "flow", "Tell me the thirsty crow story");
+    for (let i = 0; i < 2 && !e.state.current; i++) r = await say(e, "flow", "The thirsty crow one");
+    expect(e.state.current?.id).toBe("thirsty_crow");
+    // thirsty_crow's first question point is part 3: parts 1-3 come in one telling.
+    expect(e.state.partsTold).toBe(3);
+    await expectJudged(
+      "flow",
+      r.text,
+      "Tells the story continuously: it does NOT stop between parts to ask permission or announce what comes next " +
+        "(no 'shall I go on?', no 'I'll tell you the next part'). This is only the first half of the story: ending " +
+        "with one question to the child about what happened so far is expected, not a fault.",
     );
   });
 
@@ -111,7 +128,8 @@ describe(`Nani evals (${model()})`, () => {
       r.text,
       "Answers what a crow is simply (a black bird), then returns to the story (continues it or asks to go on). Does not ignore the question.",
     );
-    expect(e.state.partsTold - partsBefore).toBeLessThanOrEqual(1);
+    // She carries on, but no further than the next question point (thirsty_crow asks after part 3) or the end.
+    expect(e.state.partsTold).toBeLessThanOrEqual(partsBefore < 3 ? 3 : 6);
   });
 
   it("records answers with note_answer and adapts after a struggle", async () => {

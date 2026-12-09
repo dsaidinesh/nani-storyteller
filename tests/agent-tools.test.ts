@@ -43,6 +43,19 @@ describe("sessionConfig", () => {
     expect(c.turnDetector).toBe(true);
   });
 
+  it("English: expressive delivery (a lively storyteller's voice), slower and without fillers or crying", () => {
+    const normal = sessionConfig(settings());
+    const calm = sessionConfig(settings({ priorities: ["calm"] }));
+    if (normal.speech.kind !== "livekit" || calm.speech.kind !== "livekit") throw new Error("expected livekit");
+    expect(normal.speech.expressive.speechSteering).toEqual({
+      disfluencies: false,
+      nonverbalSounds: { crying: false, reflexSounds: false },
+      pace: "normal",
+    });
+    expect(normal.speech.expressive.ttsInstructionsAppend).toMatch(/grandmother/);
+    expect(calm.speech.expressive.speechSteering?.pace).toBe("slow");
+  });
+
   it("English: NANI_TTS swaps the voice in one line (model:voice)", () => {
     const c = sessionConfig(settings(), { NANI_TTS: "cartesia/sonic-3:abc-123" });
     if (c.speech.kind !== "livekit") throw new Error("expected livekit");
@@ -92,12 +105,19 @@ describe("makeTools", () => {
     await expect(call("start_story", { id: "loyal_mongoose" })).rejects.toBeInstanceOf(llm.ToolError);
   });
 
-  it("start_story clears the cards; next_part walks to the end", async () => {
-    const { ui, call } = setup();
+  it("start_story clears the cards; next_part walks to the end (the child answering at each question point)", async () => {
+    const { ui, call, state } = setup();
     await call("start_story", { id: "thirsty_crow" });
     expect(ui.at(-1)).toEqual({ type: "stories", cards: [] });
-    let r = (await call("next_part")) as { done?: boolean };
-    while (!r.done) r = (await call("next_part")) as { done?: boolean };
+    let r = (await call("next_part")) as { done?: boolean; askHere?: boolean };
+    while (!r.done) {
+      if (r.askHere) {
+        // Going on without the child's answer is refused with a hint to ask first.
+        await expect(call("next_part")).rejects.toThrow(/ask the child/);
+        state.childSaid("pebbles!");
+      }
+      r = (await call("next_part")) as { done?: boolean; askHere?: boolean };
+    }
     await expect(call("next_part")).rejects.toBeInstanceOf(llm.ToolError);
   });
 

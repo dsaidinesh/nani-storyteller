@@ -26,7 +26,7 @@ describe("StoryState.offer", () => {
       expect(c.emoji).not.toBe("");
     }
     s.start(cards[0].id);
-    while (!("done" in s.next())) {}
+    while (!("done" in s.next())) s.childSaid("go on");
     expect(s.offer(undefined, 40).map((c) => c.id)).not.toContain(cards[0].id);
   });
 
@@ -59,6 +59,7 @@ describe("StoryState.start / next", () => {
     let r = s.next();
     while (!("done" in r)) {
       parts.push(r);
+      s.childSaid("go on");
       r = s.next();
     }
     expect(parts).toHaveLength(6);
@@ -80,13 +81,45 @@ describe("StoryState.start / next", () => {
     const s = new StoryState(lib, settings({ mainLang: "hi" }));
     expect(s.start("thirsty_crow").title).toBe("प्यासा कौवा");
     let r = s.next();
-    while (!("done" in r)) r = s.next();
+    while (!("done" in r)) {
+      s.childSaid("go on");
+      r = s.next();
+    }
     expect(r.moral).toBe("कोशिश करने वालों की हार नहीं होती।");
   });
 
   it("passes the story's note along", () => {
     const s = new StoryState(lib, settings({ age: 12 }));
     expect(s.start("tortoise_geese").note).toMatch(/fell/);
+  });
+});
+
+describe("StoryState question pauses", () => {
+  /** Which parts of the 6-part thirsty_crow mark a good place to stop and ask the child something. */
+  const pauses = (over: Partial<ParentSettings>) => {
+    const s = new StoryState(lib, settings(over));
+    const out = [s.start("thirsty_crow")];
+    for (let r = s.next(); !("done" in r); s.childSaid("go on"), r = s.next()) out.push(r);
+    return out.filter((p) => p.askHere).map((p) => p.part);
+  };
+
+  it("the story flows: a question only every third part, never on the first or last", () => {
+    expect(pauses({})).toEqual([3]);
+  });
+
+  it("after a question point, the next part waits until the child has said something", () => {
+    const s = new StoryState(lib, settings());
+    s.start("thirsty_crow");
+    s.next();
+    expect(s.next()).toMatchObject({ part: 3, askHere: true });
+    expect(() => s.next()).toThrow("ask_first");
+    s.childSaid("he was thirsty");
+    expect(s.next()).toMatchObject({ part: 4 });
+  });
+
+  it("Learning asks every other part; Calm sleep never stops the story to ask", () => {
+    expect(pauses({ priorities: ["learning"] })).toEqual([2, 4]);
+    expect(pauses({ priorities: ["calm", "learning"] })).toEqual([]);
   });
 });
 
