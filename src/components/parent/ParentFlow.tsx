@@ -14,7 +14,7 @@ import {
   isMicBlocked,
   stopBrowserListen,
 } from "@/lib/client/speech";
-import { isStoryTime, suggestedLength, type ParsedSetup } from "@/lib/parent/parse";
+import { isStoryTime, suggestedLength } from "@/lib/parent/parse";
 import { completeSettings, type ParentState, type SetupScreen } from "@/lib/parent/storage";
 import { langName, priorityName, SAMPLE_LINES, speechTag, t, type UiLang } from "@/lib/parent/strings";
 import type { ParentSettings, StoryLang } from "@/lib/types";
@@ -95,12 +95,6 @@ export function ParentFlow({
     if (!state.setupComplete) save({ lastScreen: screen });
   };
 
-  const onParsed = (p: ParsedSetup) => {
-    const { mainUnclear: _unclear, ...fields } = p;
-    void _unclear;
-    setPrefill((old) => ({ ...old, ...fields }));
-  };
-
   const confirm = (field: Field, fields: Partial<ParentSettings>) => {
     let settings = { ...state.settings, ...fields };
     // This field is settled; drop its pending pre-fill.
@@ -175,7 +169,6 @@ export function ParentFlow({
       ui,
       draft: { ...state.settings, ...prefill },
       prefilled: pending,
-      onParsed,
       onConfirm: (f) => confirm(field, f),
       onBack: () => back(FIELD_SCREEN[field]),
     };

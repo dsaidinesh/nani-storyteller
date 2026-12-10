@@ -1,12 +1,11 @@
 "use client";
 
-// Screens 1-4: one question each, answered by typing or chips, then confirmed.
+// Screens 1-4: one question each, answered by tapping, then confirmed.
 import { useState, type ReactNode } from "react";
-import { ageAnswer, ageDraft, parseSetupAnswer, suggestedLength, type ParsedSetup, type ParseHint } from "@/lib/parent/parse";
+import { ageDraft, suggestedLength } from "@/lib/parent/parse";
 import { cleanChildName, isChildAge, LIVE_LANGS } from "@/lib/story/settings";
 import { langName, priorityDesc, priorityName, t, type UiLang } from "@/lib/parent/strings";
 import type { ParentSettings, Priority, StoryLang } from "@/lib/types";
-import { AnswerBox, type BoxNotice } from "./AnswerBox";
 import { BackIcon, Chip, Note, ProgressDots, PButton, TickIcon } from "./ui";
 
 export type QuestionProps = {
@@ -15,8 +14,6 @@ export type QuestionProps = {
   draft: Partial<ParentSettings>;
   /** True when this screen's field came from an earlier sentence and still needs a Yes. */
   prefilled: boolean;
-  /** Fields a sentence answered (for this and later screens). */
-  onParsed: (p: ParsedSetup) => void;
   onConfirm: (fields: Partial<ParentSettings>) => void;
   onBack: () => void;
 };
@@ -127,12 +124,11 @@ function useAsk<T>(initial: T | undefined, prefilled: boolean, initialNotice: Bo
   };
 }
 
-function useAnswer(hint: ParseHint, onParsed: (p: ParsedSetup) => void) {
-  return (text: string) => {
-    const p = parseSetupAnswer(text, hint);
-    onParsed(p);
-    return p;
-  };
+/** What the screen needs to tell the parent before they tap (e.g. a saved age no child has). */
+export type BoxNotice = "notUnderstood" | "whichMain" | "notChildAge" | null;
+
+function BoxNote({ ui, notice }: { ui: UiLang; notice: BoxNotice }) {
+  return notice ? <Note tone={notice === "whichMain" ? "info" : "warn"}>{t(ui, notice)}</Note> : null;
 }
 
 // ---- Screen 1: languages ------------------------------------------------------
@@ -155,18 +151,6 @@ export function LanguagesScreen(p: QuestionProps) {
       : undefined;
   const ask = useAsk<Langs>(initial, p.prefilled && Boolean(initial?.main));
   const v = ask.value ?? { also: [] };
-  const parse = useAnswer("language", p.onParsed);
-  const [mainHighlight, setMainHighlight] = useState(false);
-
-  const onAnswer = (text: string) => {
-    const r = parse(text);
-    if (r.mainLang) ask.understood({ main: live(r.mainLang), also: [] });
-    else if (r.mainUnclear) {
-      ask.setValue({ also: [] });
-      setMainHighlight(true);
-      ask.miss("whichMain");
-    } else ask.miss();
-  };
 
   const setMain = (l: StoryLang) => ask.setValue({ main: l, also: [] });
 
@@ -181,15 +165,10 @@ export function LanguagesScreen(p: QuestionProps) {
         />
       ) : (
         <>
-          <AnswerBox
-            ui={ui}
-            placeholder={t(ui, "q1Placeholder")}
-            onAnswer={onAnswer}
-            notice={ask.notice}
-          />
-          <ChipGroup label={t(ui, "mainGroup")} highlight={ask.highlight || mainHighlight}>
+          <BoxNote ui={ui} notice={ask.notice} />
+          <ChipGroup label={t(ui, "mainGroup")} highlight={ask.highlight}>
             {LANGS.map((l) => (
-              <Chip key={l} label={langName(ui, l)} selected={v.main === l} highlight={ask.highlight || mainHighlight} onClick={() => setMain(l)} />
+              <Chip key={l} label={langName(ui, l)} selected={v.main === l} highlight={ask.highlight} onClick={() => setMain(l)} />
             ))}
           </ChipGroup>
           <PButton label={t(ui, "continue")} wide isDisabled={!v.main} onClick={() => v.main && ask.understood(v)} />
@@ -218,17 +197,10 @@ export function AgeScreen(p: QuestionProps) {
   // to save it (the server would drop every setting), ask for the child's age instead.
   const { initial, notice } = ageDraft(p.draft.age);
   const ask = useAsk<number>(initial, p.prefilled, notice);
-  const parse = useAnswer("age", p.onParsed);
   const age = ask.value;
   const outside = age !== undefined && (age < 8 || age > 12);
   const [name, setName] = useState(p.draft.childName ?? "");
 
-  const onAnswer = (text: string) => {
-    const r = parse(text);
-    const a = ageAnswer(r.age);
-    if (a.ok) ask.understood(a.age);
-    else ask.miss(a.notice);
-  };
   const yes = () =>
     isChildAge(age) && p.onConfirm({ age, ageBand: age <= 9 ? "8-9" : "10-12", childName: cleanChildName(name) });
 
@@ -252,7 +224,7 @@ export function AgeScreen(p: QuestionProps) {
         />
       ) : (
         <>
-          <AnswerBox ui={ui} placeholder={t(ui, "q2Placeholder")} onAnswer={onAnswer} notice={ask.notice} />
+          <BoxNote ui={ui} notice={ask.notice} />
           <ChipGroup label={t(ui, "orTap")} highlight={ask.highlight}>
             {AGES.map((n) => (
               <Chip
@@ -295,18 +267,10 @@ export function AgeScreen(p: QuestionProps) {
 export function PrioritiesScreen(p: QuestionProps) {
   const { ui } = p;
   const ask = useAsk<Priority[]>(p.draft.priorities, p.prefilled);
-  const parse = useAnswer("priorities", p.onParsed);
   const picked = ask.value ?? [];
   const [full, setFull] = useState(false);
   const [defaulted, setDefaulted] = useState(false);
 
-  const onAnswer = (text: string) => {
-    const r = parse(text);
-    if (r.priorities?.length) {
-      setDefaulted(false);
-      ask.understood(r.priorities);
-    } else ask.miss();
-  };
   const toggle = (x: Priority) => {
     if (picked.includes(x)) {
       setFull(false);
@@ -332,7 +296,6 @@ export function PrioritiesScreen(p: QuestionProps) {
         />
       ) : (
         <>
-          <AnswerBox ui={ui} placeholder={t(ui, "q3Placeholder")} onAnswer={onAnswer} notice={ask.notice} />
           <div className="p-group" role="group" aria-label={t(ui, "orTap")} data-highlight={ask.highlight || undefined}>
             <p className="p-group-label" aria-hidden="true">
               {t(ui, "orTap")}
@@ -375,13 +338,7 @@ export function PrioritiesScreen(p: QuestionProps) {
 export function LengthScreen(p: QuestionProps) {
   const { ui } = p;
   const ask = useAsk<5 | 10 | 15>(p.draft.lengthMin, p.prefilled);
-  const parse = useAnswer("length", p.onParsed);
   const suggested = suggestedLength(p.draft.age);
-  const onAnswer = (text: string) => {
-    const r = parse(text);
-    if (r.lengthMin) ask.understood(r.lengthMin);
-    else ask.miss();
-  };
   const len = ask.value;
 
   return (
@@ -390,7 +347,6 @@ export function LengthScreen(p: QuestionProps) {
         <Confirm ui={ui} text={t(ui, "confirmLength", { n: len })} onYes={() => p.onConfirm({ lengthMin: len })} onChange={ask.change} />
       ) : (
         <>
-          <AnswerBox ui={ui} placeholder={t(ui, "q4Placeholder")} onAnswer={onAnswer} notice={ask.notice} />
           <ChipGroup label={t(ui, "orTap")} highlight={ask.highlight}>
             {LENGTHS.map((n) => (
               <Chip

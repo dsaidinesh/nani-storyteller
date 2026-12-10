@@ -24,7 +24,7 @@ export const STRINGS = {
   change: { en: "Change", hi: "बदलें" },
   submitAnswer: { en: "Use this answer", hi: "यह जवाब लें" },
   answerBoxLabel: { en: "Your answer. Type it, or use any dictation app.", hi: "आपका जवाब। लिखें, या कोई भी डिक्टेशन ऐप इस्तेमाल करें।" },
-  orTap: { en: "Or tap", hi: "या चुनें" },
+  orTap: { en: "Tap one", hi: "एक चुनें" },
   micStart: { en: "Speak your answer", hi: "बोलकर जवाब दें" },
   micListening: { en: "Listening… tap to stop", hi: "सुन रहे हैं… रोकने के लिए दबाएँ" },
   micListeningHint: { en: "Listening. Speak now.", hi: "सुन रहे हैं। अब बोलिए।" },
