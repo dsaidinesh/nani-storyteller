@@ -136,7 +136,7 @@ export default defineAgent({
       turnHandling: {
         turnDetection: cfg.turnDetector ? new inference.TurnDetector() : "vad",
         endpointing: cfg.endpointing,
-        interruption: { enabled: true, ...cfg.interruption, resumeFalseInterruption: true },
+        interruption: { enabled: true, resumeFalseInterruption: true },
         // The LLM must not see a line before the safety gate has run on it (a disclosure turn never reaches it).
         preemptiveGeneration: { enabled: false },
       },

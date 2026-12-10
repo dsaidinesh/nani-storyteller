@@ -80,12 +80,6 @@ describe("sessionConfig", () => {
     const hi = sessionConfig(settings({ mainLang: "hi" }));
     expect(hi.speech).toMatchObject({ kind: "sarvam", stt: { languageCode: "hi-IN" } });
   });
-
-  it("a child talking over Nani stops her: plain voice detection, not the adult-trained backchannel model", () => {
-    for (const mainLang of ["en", "hi", "te"] as const) {
-      expect(sessionConfig(settings({ mainLang })).interruption).toEqual({ mode: "vad", minDuration: 500 });
-    }
-  });
 });
 
 describe("makeTools", () => {
