@@ -17,6 +17,12 @@ export const llmEffort = (env: Record<string, string | undefined> = process.env)
 const TELUGU_ENDPOINTING = { minDelay: 800, maxDelay: 3000 };
 /** With the turn detector: its own judgement, bounded. */
 const MODEL_ENDPOINTING = { minDelay: 500, maxDelay: 3000 };
+/**
+ * Interrupting Nani mid-story: any half second of the child's voice pauses her. LiveKit Cloud otherwise lets an
+ * adult-trained model judge overlapping speech as a real interruption or an "mm-hmm", and it waved children through
+ * as "mm-hmm": testers said she kept talking over them however loudly they spoke (2026-12-10).
+ */
+const INTERRUPTION = { mode: "vad", minDuration: 500 } as const;
 
 /** English: everything through LiveKit Inference, billed to the LiveKit project (no other speech keys). */
 export const EN_STT = { model: "deepgram/nova-3", language: "en-IN" } as const;
@@ -76,6 +82,7 @@ export type SessionConfig = {
   /** true: LiveKit's turn-detector model (English, Hindi); false: VAD/STT endpointing (Telugu). */
   turnDetector: boolean;
   endpointing: { minDelay: number; maxDelay: number };
+  interruption: { mode: "vad"; minDuration: number };
 };
 
 export function sessionConfig(s: ParentSettings, env: Record<string, string | undefined> = process.env): SessionConfig {
@@ -84,6 +91,7 @@ export function sessionConfig(s: ParentSettings, env: Record<string, string | un
     llm: { model: env.NANI_LLM_MODEL || DEFAULT_MODEL },
     turnDetector: s.mainLang !== "te",
     endpointing: s.mainLang === "te" ? TELUGU_ENDPOINTING : MODEL_ENDPOINTING,
+    interruption: { ...INTERRUPTION },
   };
   if (s.mainLang === "en") {
     const spec = env.NANI_TTS || EN_TTS;
