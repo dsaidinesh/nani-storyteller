@@ -67,6 +67,9 @@ export const STRINGS = {
   q2Helper: { en: "This sets how simply Nani speaks, and a suggested story length.", hi: "इससे तय होता है कि नानी कितनी सरल भाषा में बोलें, और कहानी कितनी लंबी हो।" },
   ageChip: { en: "{n}", hi: "{n}" },
   ageChipLabel: { en: "{n} years", hi: "{n} साल" },
+  childNameLabel: { en: "Your child's name (optional)", hi: "बच्चे का नाम (ज़रूरी नहीं)" },
+  childNameHelper: { en: "Nani will greet them by name instead of asking.", hi: "नानी नाम पूछने के बजाय नाम से बुलाएँगी।" },
+  childNamePlaceholder: { en: "e.g. Aarav", hi: "जैसे आरव" },
   confirmAge: { en: "Age {n}.", hi: "उम्र {n} साल।" },
   ageOutside: { en: "This is made for children aged 8 to 12.", hi: "यह 8 से 12 साल के बच्चों के लिए बना है।" },
   notChildAge: {

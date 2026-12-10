@@ -1,17 +1,16 @@
 "use client";
 
-// Screens 1-4: one question each, answered by box, mic or chips, then confirmed.
+// Screens 1-4: one question each, answered by typing or chips, then confirmed.
 import { useState, type ReactNode } from "react";
 import { ageAnswer, ageDraft, parseSetupAnswer, suggestedLength, type ParsedSetup, type ParseHint } from "@/lib/parent/parse";
-import { isChildAge, LIVE_LANGS } from "@/lib/story/settings";
+import { cleanChildName, isChildAge, LIVE_LANGS } from "@/lib/story/settings";
 import { langName, priorityDesc, priorityName, t, type UiLang } from "@/lib/parent/strings";
 import type { ParentSettings, Priority, StoryLang } from "@/lib/types";
-import { AnswerBox, type BoxNotice, type Mic } from "./AnswerBox";
+import { AnswerBox, type BoxNotice } from "./AnswerBox";
 import { BackIcon, Chip, Note, ProgressDots, PButton, TickIcon } from "./ui";
 
 export type QuestionProps = {
   ui: UiLang;
-  mic: Mic;
   /** What we know so far for this question: saved, or pre-filled by an earlier sentence. */
   draft: Partial<ParentSettings>;
   /** True when this screen's field came from an earlier sentence and still needs a Yes. */
@@ -120,12 +119,6 @@ function useAsk<T>(initial: T | undefined, prefilled: boolean, initialNotice: Bo
       setNotice(n);
       setHighlight(true);
     },
-    /** The mic gave no answer: say why (denied / unsupported show their own note) and point at the chips. */
-    micProblem(problem: string) {
-      const n = micNotice(problem);
-      if (n) setNotice(n);
-      setHighlight(true);
-    },
     change() {
       setConfirming(false);
       setNotice(null);
@@ -140,13 +133,6 @@ function useAnswer(hint: ParseHint, onParsed: (p: ParsedSetup) => void) {
     onParsed(p);
     return p;
   };
-}
-
-function micNotice(problem: string): BoxNotice {
-  if (problem === "silence") return "silence";
-  if (problem === "lang") return "lang";
-  if (problem === "error") return "error";
-  return null; // denied / unsupported: the box shows its own note
 }
 
 // ---- Screen 1: languages ------------------------------------------------------
@@ -198,9 +184,7 @@ export function LanguagesScreen(p: QuestionProps) {
           <AnswerBox
             ui={ui}
             placeholder={t(ui, "q1Placeholder")}
-            mic={p.mic}
             onAnswer={onAnswer}
-            onMicProblem={ask.micProblem}
             notice={ask.notice}
           />
           <ChipGroup label={t(ui, "mainGroup")} highlight={ask.highlight || mainHighlight}>
@@ -237,6 +221,7 @@ export function AgeScreen(p: QuestionProps) {
   const parse = useAnswer("age", p.onParsed);
   const age = ask.value;
   const outside = age !== undefined && (age < 8 || age > 12);
+  const [name, setName] = useState(p.draft.childName ?? "");
 
   const onAnswer = (text: string) => {
     const r = parse(text);
@@ -244,7 +229,8 @@ export function AgeScreen(p: QuestionProps) {
     if (a.ok) ask.understood(a.age);
     else ask.miss(a.notice);
   };
-  const yes = () => isChildAge(age) && p.onConfirm({ age, ageBand: age <= 9 ? "8-9" : "10-12" });
+  const yes = () =>
+    isChildAge(age) && p.onConfirm({ age, ageBand: age <= 9 ? "8-9" : "10-12", childName: cleanChildName(name) });
 
   return (
     <Frame ui={ui} step={2} onBack={p.onBack} title={t(ui, "q2")} helper={t(ui, "q2Helper")}>
@@ -266,7 +252,7 @@ export function AgeScreen(p: QuestionProps) {
         />
       ) : (
         <>
-          <AnswerBox ui={ui} placeholder={t(ui, "q2Placeholder")} mic={p.mic} onAnswer={onAnswer} onMicProblem={ask.micProblem} notice={ask.notice} />
+          <AnswerBox ui={ui} placeholder={t(ui, "q2Placeholder")} onAnswer={onAnswer} notice={ask.notice} />
           <ChipGroup label={t(ui, "orTap")} highlight={ask.highlight}>
             {AGES.map((n) => (
               <Chip
@@ -281,6 +267,25 @@ export function AgeScreen(p: QuestionProps) {
           </ChipGroup>
         </>
       )}
+      <div className="flex flex-col gap-2">
+        <label htmlFor="child-name" className="p-row-value">
+          {t(ui, "childNameLabel")}
+        </label>
+        <div className="p-answer">
+          <input
+            id="child-name"
+            className="p-textarea"
+            value={name}
+            maxLength={30}
+            placeholder={t(ui, "childNamePlaceholder")}
+            onChange={(e) => setName(e.target.value)}
+            autoComplete="off"
+            autoCapitalize="words"
+            spellCheck={false}
+          />
+        </div>
+        <p className="p-small">{t(ui, "childNameHelper")}</p>
+      </div>
     </Frame>
   );
 }
@@ -327,7 +332,7 @@ export function PrioritiesScreen(p: QuestionProps) {
         />
       ) : (
         <>
-          <AnswerBox ui={ui} placeholder={t(ui, "q3Placeholder")} mic={p.mic} onAnswer={onAnswer} onMicProblem={ask.micProblem} notice={ask.notice} />
+          <AnswerBox ui={ui} placeholder={t(ui, "q3Placeholder")} onAnswer={onAnswer} notice={ask.notice} />
           <div className="p-group" role="group" aria-label={t(ui, "orTap")} data-highlight={ask.highlight || undefined}>
             <p className="p-group-label" aria-hidden="true">
               {t(ui, "orTap")}
@@ -385,7 +390,7 @@ export function LengthScreen(p: QuestionProps) {
         <Confirm ui={ui} text={t(ui, "confirmLength", { n: len })} onYes={() => p.onConfirm({ lengthMin: len })} onChange={ask.change} />
       ) : (
         <>
-          <AnswerBox ui={ui} placeholder={t(ui, "q4Placeholder")} mic={p.mic} onAnswer={onAnswer} onMicProblem={ask.micProblem} notice={ask.notice} />
+          <AnswerBox ui={ui} placeholder={t(ui, "q4Placeholder")} onAnswer={onAnswer} notice={ask.notice} />
           <ChipGroup label={t(ui, "orTap")} highlight={ask.highlight}>
             {LENGTHS.map((n) => (
               <Chip

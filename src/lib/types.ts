@@ -62,6 +62,8 @@ export type ParentSettings = {
   ageBand: AgeBand;
   priorities: Priority[]; // 1-2 items; defaults to ["calm"]
   lengthMin: 5 | 10 | 15;
+  /** The child's name, typed by the parent at setup (optional): Nani greets them by it instead of asking. */
+  childName?: string;
 };
 
 // ---- Live (LiveKit) sessions: progress records and safety flags, shared by the agent and the page.

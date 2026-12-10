@@ -58,6 +58,13 @@ describe("parent storage", () => {
     expect(loadParentState()).toBeNull();
   });
 
+  it("keeps the child's name the parent typed, through storage and into the full settings", () => {
+    expect(cleanSettings({ childName: " Aarav " }).childName).toBe("Aarav");
+    expect(cleanSettings({ childName: "<script>" }).childName).toBeUndefined();
+    expect(completeSettings({ ...FULL, childName: "Aarav" })?.childName).toBe("Aarav");
+    expect(completeSettings(FULL)).not.toHaveProperty("childName");
+  });
+
   it("cleanSettings keeps an age only within the server's 1-17, so the server never drops the settings", () => {
     for (const age of [1, 9, 17]) {
       expect(cleanSettings({ age }).age).toBe(age);

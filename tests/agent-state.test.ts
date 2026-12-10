@@ -150,3 +150,10 @@ describe("StoryState records and time", () => {
     expect(s.flags).toEqual([{ kind: "disclosure", words: "words", at: expect.any(Number) }]);
   });
 });
+
+describe("StoryState child name", () => {
+  it("starts with the name the parent typed; the child can still say another", () => {
+    expect(new StoryState(lib, settings({ childName: "Aarav" })).childName).toBe("Aarav");
+    expect(new StoryState(lib, settings()).childName).toBeUndefined();
+  });
+});

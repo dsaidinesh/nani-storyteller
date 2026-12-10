@@ -1,6 +1,6 @@
 // Parent setup state, kept on this device only (localStorage "nani.parent.v1").
 // Only confirmed answers are written: a field lands here after the parent's "Yes".
-import { isChildAge } from "@/lib/story/settings";
+import { cleanChildName, isChildAge } from "@/lib/story/settings";
 import type { UiLang } from "@/lib/parent/strings";
 import type { AgeBand, ParentSettings, Priority, StoryLang } from "@/lib/types";
 
@@ -40,6 +40,8 @@ export function cleanSettings(raw: unknown): Partial<ParentSettings> {
     if (p.length) out.priorities = p;
   }
   if (r.lengthMin === 5 || r.lengthMin === 10 || r.lengthMin === 15) out.lengthMin = r.lengthMin;
+  const childName = cleanChildName(r.childName);
+  if (childName) out.childName = childName;
   return out;
 }
 
@@ -47,7 +49,16 @@ export function cleanSettings(raw: unknown): Partial<ParentSettings> {
 export function completeSettings(s: Partial<ParentSettings>): ParentSettings | null {
   const { mainLang, alsoFine, age, ageBand, priorities, lengthMin } = s;
   if (!mainLang || !alsoFine || age === undefined || !ageBand || !priorities?.length || !lengthMin) return null;
-  return { mainLang, alsoFine: alsoFine.filter((l) => l !== mainLang), age, ageBand, priorities, lengthMin };
+  const childName = cleanChildName(s.childName);
+  return {
+    mainLang,
+    alsoFine: alsoFine.filter((l) => l !== mainLang),
+    age,
+    ageBand,
+    priorities,
+    lengthMin,
+    ...(childName ? { childName } : {}),
+  };
 }
 
 function storage(): Storage | null {

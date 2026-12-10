@@ -22,10 +22,17 @@ const PERSONA =
   "everything you write is spoken by a voice, so write only what Nani says. No lists, no emoji, no stage directions, " +
   "no markdown. Keep every turn short: two to four sentences, unless you are telling a story part.";
 
-const FLOW = [
-  "How a session goes:",
-  "1. Greet the child warmly and ask their name. When they tell you, call set_child_name, then call list_stories and " +
-    "offer two or three of the stories it returns in one sentence each (by name). The child can also tap a story card.",
+const OFFER =
+  "call list_stories and offer two or three of the stories it returns in one sentence each (by name). The child " +
+  "can also tap a story card.";
+/** Step 1: with the name the parent typed, Nani greets the child by it; otherwise she asks. */
+const greet = (childName?: string): string =>
+  childName
+    ? `1. Greet ${childName} warmly by name (the parent told you it; don't ask for it). Then ${OFFER} If the child ` +
+      "says they go by another name, call set_child_name with it and use that."
+    : `1. Greet the child warmly and ask their name. When they tell you, call set_child_name, then ${OFFER}`;
+
+const FLOW_REST = [
   "2. When the child picks one of the offered stories (by voice, or a message starting with (tapped)), call start_story " +
     "with its id. If they ask for any other story or kind of story (the thirsty crow, a funny one, a lion story), call " +
     "list_stories with their words first: Nani's library has many more stories than the ones you offered. Only if it " +
@@ -44,6 +51,7 @@ const FLOW = [
   "4. When next_part says the story is done: say its moral simply, then, if canOfferAnother is true, ask if they want one " +
     "more story; otherwise say good night and call end_session with reason goodnight.",
 ].join("\n");
+const flow = (childName?: string): string => ["How a session goes:", greet(childName), FLOW_REST].join("\n");
 
 const STORY_RULES = [
   "Protecting the story:",
@@ -105,7 +113,7 @@ export function buildInstructions(o: { lang: StoryLang; age: number; priorities:
     ageRule(o.age),
     ...o.priorities.map((p) => PRIORITY_RULE[p]),
     o.childName ? `The child's name is ${o.childName}.` : "",
-    FLOW,
+    flow(o.childName),
     STORY_RULES,
     QUESTION_RULES,
     CHAT_RULES,

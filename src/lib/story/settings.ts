@@ -34,6 +34,18 @@ function distinct<T>(list: readonly T[], v: unknown, min: number, max: number): 
 }
 
 /**
+ * A child's name as the parent typed it, tidied, or undefined if it is not plainly a name. It goes into Nani's
+ * instructions, so only letters (any script), spaces, apostrophes, hyphens and dots: up to three words, 30 characters.
+ */
+export function cleanChildName(v: unknown): string | undefined {
+  if (typeof v !== "string" || /\p{C}/u.test(v)) return undefined;
+  const n = v.trim().replace(/ +/g, " ");
+  if (!n || n.length > 30 || n.split(" ").length > 3) return undefined;
+  if (!/^[\p{L}\p{M}][\p{L}\p{M} '\-.]*$/u.test(n) || /\.\s/.test(n)) return undefined;
+  return n;
+}
+
+/**
  * The settings in `x` if every field is valid, else null.
  * Unknown extra keys are dropped; the age may be outside 8-12 ("Continue anyway") but must be a
  * whole number a child could be.
@@ -51,7 +63,8 @@ export function parseSettings(x: unknown): ParentSettings | null {
   if (!isOneOf(LENGTHS, o.lengthMin)) return null;
   // Within 8-12 the band follows the age (a mismatched band is ignored); outside it the given band stands.
   const ageBand = bandFor(o.age) ?? o.ageBand;
-  return { mainLang: o.mainLang, alsoFine, age: o.age, ageBand, priorities, lengthMin: o.lengthMin };
+  const childName = cleanChildName(o.childName);
+  return { mainLang: o.mainLang, alsoFine, age: o.age, ageBand, priorities, lengthMin: o.lengthMin, ...(childName ? { childName } : {}) };
 }
 
 /** The age band for an age in 8-12, else null. */

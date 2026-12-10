@@ -5,7 +5,7 @@
  * Dev:   npm run agent:dev     (needs LIVEKIT_URL / LIVEKIT_API_KEY / LIVEKIT_API_SECRET, OPENAI_API_KEY, SARVAM_API_KEY)
  * Prod:  npm run agent:start
  */
-import type { ReadableStream } from "node:stream/web";
+import { TransformStream, type ReadableStream } from "node:stream/web";
 import { fileURLToPath } from "node:url";
 import { cli, defineAgent, inference, llm, ServerOptions, voice, type JobContext, type JobProcess } from "@livekit/agents";
 import * as openai from "@livekit/agents-plugin-openai";
@@ -21,6 +21,7 @@ import { buildRecap } from "./recap";
 import { type Backstop, checkChild, DISCLOSURE_TEXT, holdUntilSafe, phraseRisk, riskClassifier } from "./safety";
 import { StoryState } from "./state";
 import { makeTools } from "./tools";
+import { louder, outputGain } from "./volume";
 
 /** Seconds of silence (both sides) before the check-in, and again after it before the good night. */
 const AWAY_SECONDS = 25;
@@ -42,6 +43,7 @@ type Gate = {
 export class NaniAgent extends voice.Agent {
   /** The safety verdict on the child's latest line. Nani's next reply is held until it is in. */
   private verdict: Promise<"ok" | "disclosure"> = Promise.resolve("ok");
+  private readonly gain = outputGain();
 
   constructor(
     instructions: string,
@@ -78,6 +80,24 @@ export class NaniAgent extends voice.Agent {
   ): Promise<ReadableStream<llm.ChatChunk | string> | null> {
     const reply = await voice.Agent.default.llmNode(this, chatCtx, toolCtx, modelSettings);
     return reply && holdUntilSafe(this.verdict, reply);
+  }
+
+  /** Nani's speech, made louder before it is sent (phones played her too quietly). Frames are boosted in place. */
+  override async ttsNode(
+    text: Parameters<voice.Agent["ttsNode"]>[0],
+    modelSettings: voice.ModelSettings,
+  ): ReturnType<voice.Agent["ttsNode"]> {
+    const audio = await voice.Agent.default.ttsNode(this, text, modelSettings);
+    if (!audio || this.gain === 1) return audio;
+    const gain = this.gain;
+    return audio.pipeThrough(
+      new TransformStream({
+        transform(frame, out) {
+          frame.data.set(louder(frame.data, gain));
+          out.enqueue(frame);
+        },
+      }),
+    );
   }
 }
 
@@ -163,7 +183,7 @@ export default defineAgent({
 
     const tools = makeTools(state, (m) => void ui(m), life.end);
     const agent = new NaniAgent(
-      buildInstructions({ lang: state.lang, age: settings.age, priorities: settings.priorities }),
+      buildInstructions({ lang: state.lang, age: settings.age, priorities: settings.priorities, childName: state.childName }),
       tools,
       { onChildLine: (t) => state.childSaid(t), disclose: life.disclose, isClosing: life.isClosing },
     );

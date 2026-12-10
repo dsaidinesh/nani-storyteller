@@ -68,6 +68,13 @@ describe("buildInstructions", () => {
     expect(buildInstructions({ ...base, lang: "te" })).toMatch(/Telugu only[\s\S]*Telugu script/);
   });
 
+  it("greets the child by the name the parent gave instead of asking it", () => {
+    const named = buildInstructions({ ...base, lang: "en", childName: "Aarav" });
+    expect(named).toMatch(/Greet Aarav warmly by name/);
+    expect(named).not.toMatch(/ask their name/);
+    expect(buildInstructions({ ...base, lang: "en" })).toMatch(/ask their name/);
+  });
+
   it("adds the priority rules", () => {
     expect(buildInstructions({ ...base, lang: "en", priorities: ["calm"] })).toMatch(/soft, slow and soothing/);
     expect(buildInstructions({ ...base, lang: "en", priorities: ["learning"] })).toMatch(/quiz/i);

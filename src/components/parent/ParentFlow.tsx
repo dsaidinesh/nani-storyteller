@@ -14,7 +14,7 @@ import {
   isMicBlocked,
   stopBrowserListen,
 } from "@/lib/client/speech";
-import { isStoryTime, parseSetupAnswer, suggestedLength, type ParsedSetup } from "@/lib/parent/parse";
+import { isStoryTime, suggestedLength, type ParsedSetup } from "@/lib/parent/parse";
 import { completeSettings, type ParentState, type SetupScreen } from "@/lib/parent/storage";
 import { langName, priorityName, SAMPLE_LINES, speechTag, t, type UiLang } from "@/lib/parent/strings";
 import type { ParentSettings, StoryLang } from "@/lib/types";
@@ -173,7 +173,6 @@ export function ParentFlow({
     const pending = fieldsOf(prefill).includes(field);
     return {
       ui,
-      mic,
       draft: { ...state.settings, ...prefill },
       prefilled: pending,
       onParsed,
@@ -206,7 +205,6 @@ export function ParentFlow({
       s === 0 ? (
         <Welcome
           ui={ui}
-          mic={mic}
           onPick={(lang) => {
             onSave({ ...state, uiLang: lang, lastScreen: 1 });
             setRecommended(false);
@@ -275,26 +273,13 @@ function Offline({ ui }: { ui: UiLang }) {
 
 function Welcome({
   ui,
-  mic,
   onPick,
   onRecommended,
 }: {
   ui: UiLang;
-  mic: ReturnType<typeof useParentMic>;
   onPick: (l: UiLang) => void;
   onRecommended: () => void;
 }) {
-  const [notice, setNotice] = useState<string | null>(null);
-  const say = async () => {
-    const out = await mic.listen();
-    if ("text" in out) {
-      const lang = parseSetupAnswer(out.text, "language").mainLang;
-      // The parent screens are English or Hindi; naming Telugu here keeps them in English.
-      if (lang) onPick(lang === "hi" ? "hi" : "en");
-      else setNotice(t(ui, "notUnderstood"));
-    } else if (out.problem === "silence") setNotice(t(ui, "silence"));
-    else if (out.problem === "error" || out.problem === "lang") setNotice(t(ui, "micError"));
-  };
   return (
     <section className="flex flex-1 flex-col justify-center gap-8 py-6" aria-labelledby="welcome-title">
       <div className="flex flex-col items-center gap-3 text-center">
@@ -322,18 +307,6 @@ function Welcome({
             English
           </button>
         </div>
-        {mic.supported && !mic.denied ? (
-          <button
-            type="button"
-            className="p-say"
-            data-listening={mic.listening || undefined}
-            onClick={() => (mic.listening ? mic.stop() : void say())}
-          >
-            <MicIcon className="size-6" />
-            <span>{mic.listening ? t(ui, "micListening") : `${t("hi", "micStart")} / ${t("en", "micStart")}`}</span>
-          </button>
-        ) : null}
-        {notice ? <Note tone="warn">{notice}</Note> : null}
         <p className="p-body text-center">{t(ui, "welcomeLine")}</p>
       </div>
       <div className="flex flex-col items-center gap-1">

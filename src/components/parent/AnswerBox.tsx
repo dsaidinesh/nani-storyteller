@@ -1,35 +1,26 @@
 "use client";
 
-// The answer box every question shares: type, paste, dictate (any app) or tap the mic.
+// The answer box every question shares: the parent types (or pastes) the answer.
 import { useId, useState, type KeyboardEvent } from "react";
-import { langName, t, type UiLang } from "@/lib/parent/strings";
-import type { StoryLang } from "@/lib/types";
-import { MicIcon, Note, PButton } from "./ui";
-import type { MicOutcome, useParentMic } from "./useParentMic";
+import { t, type UiLang } from "@/lib/parent/strings";
+import { Note, PButton } from "./ui";
 
-export type Mic = ReturnType<typeof useParentMic>;
-
-export type BoxNotice = "notUnderstood" | "silence" | "whichMain" | "error" | "lang" | "notChildAge" | null;
+export type BoxNotice = "notUnderstood" | "whichMain" | "notChildAge" | null;
 
 export function AnswerBox({
   ui,
   placeholder,
-  mic,
   onAnswer,
-  onMicProblem,
   notice,
 }: {
   ui: UiLang;
   placeholder: string;
-  mic: Mic;
-  /** Called with whatever the parent typed, pasted, dictated or said. */
+  /** Called with whatever the parent typed or pasted (phone keyboards' own dictation works here too). */
   onAnswer: (text: string) => void;
-  onMicProblem: (outcome: Exclude<MicOutcome, { text: string }>["problem"]) => void;
   notice: BoxNotice;
 }) {
   const [text, setText] = useState("");
   const id = useId();
-  const other: StoryLang = mic.speechLang === "en" ? "hi" : "en";
 
   const submit = (value = text) => {
     if (!value.trim()) return;
@@ -42,20 +33,6 @@ export function AnswerBox({
       submit();
     }
   };
-
-  const speak = async () => {
-    if (mic.listening) {
-      mic.stop();
-      return;
-    }
-    const out = await mic.listen();
-    if ("text" in out) {
-      setText(out.text);
-      submit(out.text);
-    } else onMicProblem(out.problem);
-  };
-
-  const showMic = mic.supported && !mic.denied;
 
   return (
     <div className="flex flex-col gap-3">
@@ -75,37 +52,10 @@ export function AnswerBox({
           autoComplete="off"
           spellCheck={false}
         />
-        {showMic ? (
-          <button
-            type="button"
-            className="p-mic"
-            data-listening={mic.listening || undefined}
-            aria-pressed={mic.listening}
-            aria-label={mic.listening ? t(ui, "micListening") : t(ui, "micStart")}
-            onClick={() => void speak()}
-          >
-            <MicIcon className="size-7" />
-          </button>
-        ) : null}
       </div>
-      {mic.listening ? (
-        <p className="p-listening" role="status">
-          <span className="p-listening-dot" aria-hidden="true" /> {t(ui, "micListeningHint")}
-        </p>
-      ) : null}
       {text.trim() ? <PButton label={t(ui, "submitAnswer")} tone="secondary" wide onClick={() => submit()} /> : null}
-
-      {mic.denied ? <Note tone="warn">{t(ui, "micDenied")}</Note> : null}
-      {!mic.supported ? <Note tone="warn">{t(ui, "micUnsupported")}</Note> : null}
-      {notice === "lang" ? (
-        <Note tone="warn">
-          <p>{t(ui, "micLangUnsupported", { lang: langName(ui, mic.speechLang) })}</p>
-          <button type="button" className="p-link mt-1" onClick={() => mic.setSpeechLang(other)}>
-            {t(ui, "micTryLang", { lang: langName(ui, other) })}
-          </button>
-        </Note>
-      ) : notice ? (
-        <Note tone={notice === "whichMain" ? "info" : "warn"}>{t(ui, notice === "error" ? "micError" : notice)}</Note>
+      {notice ? (
+        <Note tone={notice === "whichMain" ? "info" : "warn"}>{t(ui, notice)}</Note>
       ) : null}
     </div>
   );

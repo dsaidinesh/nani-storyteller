@@ -73,6 +73,7 @@ export class StoryState {
     allStories = process.env.NANI_ALL_STORIES === "1",
   ) {
     this.lang = settings.mainLang;
+    if (settings.childName) this.childName = settings.childName;
     this.pool = eligible(lib, { age: settings.age, allStories });
     this.startedAt = now();
   }
