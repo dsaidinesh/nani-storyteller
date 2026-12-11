@@ -138,6 +138,14 @@ export class StoryState {
     return this.partOut();
   }
 
+  /** When the last story part was handed out (0 before any). */
+  private lastPartAt = 0;
+
+  /** Time since the last part was handed out. */
+  msSinceLastPart(): number {
+    return this.now() - this.lastPartAt;
+  }
+
   /** A story is under way and its next part is due (not finished, not waiting for the child's answer). */
   get storyGoesOn(): boolean {
     return !!this.story && !this.finished && !this.waitingForChild;
@@ -224,6 +232,7 @@ export class StoryState {
     const s = this.story!;
     const i = this.told_parts;
     this.told_parts++;
+    this.lastPartAt = this.now();
     return {
       storyId: s.id,
       title: this.titleOf(s),

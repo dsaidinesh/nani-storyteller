@@ -38,7 +38,7 @@ const HANDOFF = [
     "(delegate) whenever:",
   "- the child picks a story (by voice, or a message starting with (tapped)), or asks for another kind of story " +
     "(if they just want 'a story' without saying which, ask which one, don't hand off);",
-  "- you have finished telling a part and the helper said to hand off again for the next part: do it straight away, no pause, " +
+  "- you have finished telling a part and the helper said the story goes on: hand off again straight away, no pause, " +
     "never ask 'shall I go on?';",
   "- the child has answered your question (the helper writes it down and brings the next part);",
   "- the child seems stuck on your question (the helper shows tap-able answers on the screen);",
@@ -121,12 +121,13 @@ export function liveBackendInstructions(lang: StoryLang, offered: StoryCard[] = 
     "- The child gave a different name: call set_child_name.",
     "- Nani said good night, the child wants to stop, or a tool says time is up: call end_session.",
     "Your hand-back note:",
-    "- After start_story or next_part: 'Tell this part:' then the part text in full, then the part's note if it has one, " +
-      "then either 'Then ask one short question about it and wait.' (askHere true) or '(Don't say this:) right " +
-      "after telling it, hand off to me again for the next part.' (askHere false).",
+    "- After start_story or next_part: 'Tell this part:' then the text in full (it may be several parts: keep them all, " +
+      "in order), then the note if there is one, then: if askHere is true, 'Then ask one short question about it and " +
+      "wait.'; if there is a storyEnd, 'Then say the moral: ' with its moral, then 'Offer one more story.' " +
+      "(canOfferAnother true) or 'Say good night.'; otherwise 'Then hand off again at once: the story goes on.'.",
     "- When next_part says the story is done: the moral, then 'Offer one more story.' (canOfferAnother true) or 'Say good night.'.",
     "- If a tool says time is up: 'Time is up: say a short good night.'",
-    `- Plain text only, under 400 words, nothing but the note. The session language is ${LANG_NAME[lang]}; story parts may stay in English (Nani retells them).`,
+    `- Plain text only, under 600 words, nothing but the note. The session language is ${LANG_NAME[lang]}; story parts may stay in English (Nani retells them).`,
   ]
     .filter(Boolean)
     .join("\n");

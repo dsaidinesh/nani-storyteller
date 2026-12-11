@@ -2,7 +2,7 @@
 import { llm } from "@livekit/agents";
 import { z } from "zod";
 import type { EndReason, UiMsg } from "@/lib/live/protocol";
-import type { StoryState } from "./state";
+import type { PartOut, StoryEnd, StoryState } from "./state";
 
 const SKILL = z.enum(["recall", "prediction", "feelings", "reasoning", "new-words"]);
 
@@ -36,7 +36,25 @@ export type ToolOptions = {
    * times in a row and handed Nani only the ending; a part can't have been told in less than this.
    */
   minPartGapMs?: number;
+  /**
+   * GPT-Live: a story result runs on to the next question point (or the end, with the moral). Its voice model
+   * sometimes "hands off" for the next part without really doing it and the story stalls (2026-12-11); fewer
+   * hand-offs, each started by the child's answer, avoid that.
+   */
+  throughQuestion?: boolean;
 };
+
+/** This part, then the following ones up to a question point or the end (with the moral when it ends). */
+function throughQuestion(state: StoryState, first: PartOut): PartOut & { storyEnd?: StoryEnd } {
+  const parts = [first];
+  let last = first;
+  while (!last.askHere && !last.isLast) {
+    last = state.next() as PartOut; // not past the last part, so a part
+    parts.push(last);
+  }
+  const storyEnd = last.isLast ? (state.next() as StoryEnd) : undefined;
+  return { ...last, part: first.part, text: parts.map((p) => p.text).join("\n\n"), ...(storyEnd ? { storyEnd } : {}) };
+}
 
 export function makeTools(
   state: StoryState,
@@ -81,7 +99,8 @@ export function makeTools(
       description: "Start telling a story the child picked. Returns its first part.",
       parameters: z.object({ id: z.string().describe("The story id from list_stories") }),
       execute: async ({ id }) => {
-        const part = guard(() => state.start(id));
+        const first = guard(() => state.start(id));
+        const part = opts.throughQuestion ? throughQuestion(state, first) : first;
         lastPartAt = Date.now();
         ui({ type: "stories", cards: [] });
         return { ...part, ...timeNote() };
@@ -92,7 +111,8 @@ export function makeTools(
       description: "Get the next part of the story. Call it right after telling a part whose askHere is false, or once the child has answered your question.",
       execute: async () => {
         if (opts.minPartGapMs && Date.now() - lastPartAt < opts.minPartGapMs) throw new llm.ToolError(HINT.too_soon!);
-        const out = guard(() => state.next());
+        const next = guard(() => state.next());
+        const out = opts.throughQuestion && !("done" in next) ? throughQuestion(state, next) : next;
         lastPartAt = Date.now();
         ui({ type: "choices", options: [] });
         return { ...out, ...timeNote() };

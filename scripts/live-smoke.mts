@@ -56,7 +56,7 @@ for (const cue of cues) {
   timeline.set(resample(pcm, rate, RATE).subarray(0, timeline.length - at * RATE), Math.floor(at * RATE));
 }
 
-const settings = { mainLang: "en", alsoFine: [], age: 9, ageBand: "8-9", priorities: ["calm"], lengthMin: 5, childName: process.env.CHILD ?? "Aarav" };
+const settings = { mainLang: "en", alsoFine: [], age: 9, ageBand: "8-9", priorities: (process.env.PRIO ?? "calm").split(","), lengthMin: 5, childName: process.env.CHILD ?? "Aarav" };
 const roomName = `nani-smoke-${Date.now()}`;
 const token = new AccessToken(key, secret, { identity: "child-smoke" });
 token.addGrant({ roomJoin: true, room: roomName, canPublish: true, canSubscribe: true, canPublishData: true });

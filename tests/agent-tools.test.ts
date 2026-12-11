@@ -208,3 +208,38 @@ describe("GPT-Live: one part at a time", () => {
     }
   });
 });
+
+describe("GPT-Live: parts up to the next question in one go", () => {
+  const liveTools = (priorities: ParentSettings["priorities"]) => {
+    const state = new StoryState(lib, settings({ priorities }));
+    const tools = makeTools(state, () => {}, vi.fn().mockResolvedValue(undefined), { throughQuestion: true });
+    const call = (name: keyof typeof tools, args: Record<string, unknown> = {}) =>
+      (tools[name] as unknown as { execute: (a: unknown, o: unknown) => Promise<unknown> }).execute(args, {
+        ctx: { waitForPlayout: () => Promise.resolve() },
+        toolCallId: "t",
+      });
+    return { state, call };
+  };
+
+  it("calm sleep (no questions): the whole story and its moral in one start_story", async () => {
+    const { state, call } = liveTools(["calm"]);
+    const r = (await call("start_story", { id: "thirsty_crow" })) as { text: string; storyEnd?: { moral: string } };
+    const story = lib.find((s) => s.id === "thirsty_crow")!;
+    expect(r.text).toBe(story.parts.join("\n\n"));
+    expect(r.storyEnd?.moral).toBe(story.moral);
+    expect(state.storyGoesOn).toBe(false);
+  });
+
+  it("with questions: up to the question point, then the rest after the child answers", async () => {
+    const { state, call } = liveTools(["values"]); // a question every third part
+    const story = lib.find((s) => s.id === "thirsty_crow")!;
+    const first = (await call("start_story", { id: "thirsty_crow" })) as { text: string; askHere: boolean; storyEnd?: unknown };
+    expect(first.text).toBe(story.parts.slice(0, 3).join("\n\n"));
+    expect(first.askHere).toBe(true);
+    expect(first.storyEnd).toBeUndefined();
+    state.childSaid("he was thirsty");
+    const rest = (await call("next_part")) as { text: string; storyEnd?: unknown };
+    expect(rest.text).toBe(story.parts.slice(3).join("\n\n"));
+    expect(rest.storyEnd).toBeDefined();
+  });
+});

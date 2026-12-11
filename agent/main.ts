@@ -226,6 +226,7 @@ export default defineAgent({
       pastHardStop: () => state.pastHardStop(),
       disclosureText: DISCLOSURE_TEXT[state.lang],
       storyGoesOn: live ? () => state.storyGoesOn : undefined,
+      msSinceLastPart: live ? () => state.msSinceLastPart() : undefined,
       // The session has drained: give the last audio a moment, close the room (the page's mic too), end the job.
       leave: async (reason) => {
         await new Promise((r) => setTimeout(r, LEAVE_GRACE_MS));
@@ -246,7 +247,7 @@ export default defineAgent({
     });
 
     // GPT-Live: one story part per hand-off (see ToolOptions).
-    const tools = makeTools(state, (m) => void ui(m), life.end, live ? { minPartGapMs: MIN_PART_GAP_MS } : {});
+    const tools = makeTools(state, (m) => void ui(m), life.end, live ? { minPartGapMs: MIN_PART_GAP_MS, throughQuestion: true } : {});
     // GPT-Live's voice can't call list_stories itself, so tonight's stories are picked up front (and shown as cards).
     const agent = live
       ? new LiveNaniAgent(

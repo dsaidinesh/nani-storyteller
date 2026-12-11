@@ -43,7 +43,7 @@ const flush = async () => {
   for (let i = 0; i < 10; i++) await Promise.resolve();
 };
 
-function setup(o: { pastHardStop?: () => boolean; storyGoesOn?: () => boolean } = {}) {
+function setup(o: { pastHardStop?: () => boolean; storyGoesOn?: () => boolean; msSinceLastPart?: () => number } = {}) {
   const f = fakeSession();
   const ui: UiMsg[] = [];
   const flags: SafetyFlag[] = [];
@@ -58,6 +58,7 @@ function setup(o: { pastHardStop?: () => boolean; storyGoesOn?: () => boolean } 
     childSaid,
     pastHardStop: o.pastHardStop ?? (() => false),
     storyGoesOn: o.storyGoesOn,
+    msSinceLastPart: o.msSinceLastPart,
     disclosureText: "Please tell a grown-up you trust.",
     sayLine: (text) => f.session.say(text),
     leave,
@@ -303,5 +304,30 @@ describe("a quiet pause in the middle of a story", () => {
     const t = setup({ storyGoesOn: () => false });
     t.lc.onUserState("away");
     expect(String(t.replies[0].opts.instructions)).toMatch(/still there/);
+  });
+});
+
+describe("a story stuck between parts", () => {
+  it("after 40 s with no new part, Nani is told to carry on; at most once every 40 s", async () => {
+    let since = 10_000;
+    const t = setup({ storyGoesOn: () => true, msSinceLastPart: () => since });
+    t.lc.startClock();
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect(t.replies).toHaveLength(0);
+    since = 41_000;
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect(t.replies).toHaveLength(1);
+    expect(String(t.replies[0].opts.instructions)).toMatch(/next part/);
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect(t.replies).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(t.replies).toHaveLength(2);
+  });
+
+  it("no nudge outside a story or while waiting for the child's answer", async () => {
+    const t = setup({ storyGoesOn: () => false, msSinceLastPart: () => 99_000 });
+    t.lc.startClock();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(t.replies).toHaveLength(0);
   });
 });

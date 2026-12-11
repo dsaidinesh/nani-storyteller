@@ -33,6 +33,8 @@ export type LifecycleDeps = {
   sayLine: (text: string) => HandleLike;
   /** A story is mid-way with its next part due: a quiet pause then means Nani stalled, not that the child left. */
   storyGoesOn?: () => boolean;
+  /** Time since the last story part was handed out (GPT-Live's stall watch). */
+  msSinceLastPart?: () => number;
   /** After the session has closed: leave the room and end the job. */
   leave: (reason: string) => Promise<void>;
   /** Silence after the check-in before the good night. */
@@ -58,6 +60,9 @@ const STOP_CONFIRM_MS = 20_000;
 
 const CARRY_ON = "Carry on with the story now: hand off to your helper for the next part. Don't ask if the child is there.";
 
+/** A part takes 10-20 s to tell: no new part for this long means the hand-off for the next one got stuck. */
+const STALL_MS = 40_000;
+
 const CHECK_IN =
   "The child has been quiet for a while. In one short, soft line, check whether they are still there.";
 
@@ -73,6 +78,7 @@ export function createLifecycle(d: LifecycleDeps) {
   let closing = false;
   let disclosing = false;
   let checkedIn = false;
+  let lastNudgeAt = 0;
   /** When the child last asked to stop (Nani then asks "shall we stop?"); 0 when not pending. */
   let stopAskedAt = 0;
   let silenceTimer: ReturnType<typeof setTimeout> | undefined;
@@ -218,12 +224,22 @@ export function createLifecycle(d: LifecycleDeps) {
       });
     },
 
-    /** The hard stop: the parent's length + 5 minutes, whatever is happening. Fires once. */
+    /**
+     * The hard stop: the parent's length + 5 minutes, whatever is happening. Fires once. Also GPT-Live's stall
+     * watch: a story mid-way with no new part for 40 s gets a nudge to carry on (at most every 40 s).
+     */
     startClock(): void {
       clearInterval(clock);
       clock = setInterval(() => {
-        if (closing || !d.pastHardStop()) return;
-        void goodnight(GOODNIGHT_TIMEOUT, "timeout");
+        if (closing) return;
+        if (d.pastHardStop()) {
+          void goodnight(GOODNIGHT_TIMEOUT, "timeout");
+          return;
+        }
+        const since = d.msSinceLastPart?.();
+        if (since === undefined || since < STALL_MS || !d.storyGoesOn?.() || Date.now() - lastNudgeAt < STALL_MS) return;
+        lastNudgeAt = Date.now();
+        reply({ instructions: CARRY_ON });
       }, d.clockMs);
     },
 
