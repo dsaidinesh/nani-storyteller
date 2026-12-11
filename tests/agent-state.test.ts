@@ -117,6 +117,15 @@ describe("StoryState question pauses", () => {
     expect(s.next()).toMatchObject({ part: 4 });
   });
 
+  it("a recorded answer also counts as the child's reply (GPT-Live can note it before the transcript arrives)", () => {
+    const s = new StoryState(lib, settings());
+    s.start("thirsty_crow");
+    s.next();
+    s.next();
+    s.note({ skill: "recall", level: "easy", question: "Why?", answer: "thirsty", result: "got-it" });
+    expect(s.next()).toMatchObject({ part: 4 });
+  });
+
   it("Learning asks every other part; Calm sleep never stops the story to ask", () => {
     expect(pauses({ priorities: ["learning"] })).toEqual([2, 4]);
     expect(pauses({ priorities: ["calm", "learning"] })).toEqual([]);

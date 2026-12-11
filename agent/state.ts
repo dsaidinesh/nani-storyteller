@@ -154,6 +154,8 @@ export class StoryState {
   }
 
   note(r: Omit<ProgressRecord, "storyId" | "partId" | "at">): SkillTally {
+    // An answer was recorded, so the child has replied (GPT-Live may note it before the transcript arrives).
+    this.waitingForChild = false;
     this.records.push({
       ...r,
       storyId: this.story?.id ?? "",

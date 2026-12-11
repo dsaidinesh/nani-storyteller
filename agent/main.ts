@@ -224,7 +224,12 @@ export default defineAgent({
       clockMs: CLOCK_MS,
       // GPT-Live has no TTS to say a fixed line: it is asked to say it (t is our own fixed text, never the child's).
       sayLine: live
-        ? (t) => session.generateReply({ instructions: `Say exactly this, gently and slowly, then stop: "${t}"` })
+        ? (t) =>
+            session.generateReply({
+              instructions: `Say exactly this, gently and slowly, then stop: "${t}"`,
+              allowInterruptions: false,
+              toolChoice: "none",
+            })
         : (t) => session.say(t, { allowInterruptions: false, addToChatCtx: false }),
     });
 
@@ -248,9 +253,9 @@ export default defineAgent({
         const text = ev.isFinal ? ev.transcript.trim() : "";
         if (!text) return;
         state.childSaid(text);
-        if (life.isClosing()) return;
+        // Checked even while Nani says good night: disclose() overrides a good night and ignores repeats.
         // checkChild runs the phrase list first, then the classifier.
-        void checkChild(text, riskClassifier).then((v) => (v === "disclosure" && !life.isClosing() ? life.disclose(text) : undefined));
+        void checkChild(text, riskClassifier).then((v) => (v === "disclosure" ? life.disclose(text) : undefined));
       });
     }
 
