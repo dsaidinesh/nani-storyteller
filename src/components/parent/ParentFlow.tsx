@@ -27,15 +27,6 @@ export type ParentView = { kind: "setup"; screen: SetupScreen } | { kind: "home"
 type Field = "languages" | "age" | "priorities" | "length";
 const FIELD_SCREEN: Record<Field, SetupScreen> = { languages: 1, age: 2, priorities: 3, length: 4 };
 
-function fieldsOf(p: Partial<ParentSettings>): Field[] {
-  const out: Field[] = [];
-  if (p.mainLang || p.alsoFine) out.push("languages");
-  if (p.age !== undefined) out.push("age");
-  if (p.priorities) out.push("priorities");
-  if (p.lengthMin) out.push("length");
-  return out;
-}
-
 /** The first question still unanswered, or the quick check. */
 function firstMissing(s: Partial<ParentSettings>): SetupScreen {
   if (!s.mainLang || !s.alsoFine) return 1;
@@ -68,8 +59,6 @@ export function ParentFlow({
 }) {
   const ui = state.uiLang;
   const [view, setView] = useState<ParentView>(() => initialView(state));
-  /** Answers from earlier sentences, waiting for their own screen's Yes. Never saved. */
-  const [prefill, setPrefill] = useState<Partial<ParentSettings>>({});
   const [returnTo, setReturnTo] = useState<"review" | "home" | null>(null);
   const [recommended, setRecommended] = useState(false);
   const mic = useParentMic(ui);
@@ -97,21 +86,6 @@ export function ParentFlow({
 
   const confirm = (field: Field, fields: Partial<ParentSettings>) => {
     let settings = { ...state.settings, ...fields };
-    // This field is settled; drop its pending pre-fill.
-    setPrefill((old) => {
-      const n = { ...old };
-      if (field === "languages") {
-        delete n.mainLang;
-        delete n.alsoFine;
-      }
-      if (field === "age") {
-        delete n.age;
-        delete n.ageBand;
-      }
-      if (field === "priorities") delete n.priorities;
-      if (field === "length") delete n.lengthMin;
-      return n;
-    });
     let next: SetupScreen = (FIELD_SCREEN[field] + 1) as SetupScreen;
     if (recommended && field === "age") {
       const main = ui;
@@ -163,16 +137,12 @@ export function ParentFlow({
     setView({ kind: "setup", screen: FIELD_SCREEN[field] });
   };
 
-  const questionProps = (field: Field): QuestionProps => {
-    const pending = fieldsOf(prefill).includes(field);
-    return {
-      ui,
-      draft: { ...state.settings, ...prefill },
-      prefilled: pending,
-      onConfirm: (f) => confirm(field, f),
-      onBack: () => back(FIELD_SCREEN[field]),
-    };
-  };
+  const questionProps = (field: Field): QuestionProps => ({
+    ui,
+    draft: state.settings,
+    onConfirm: (f) => confirm(field, f),
+    onBack: () => back(FIELD_SCREEN[field]),
+  });
 
   let body: ReactNode;
   if (view.kind === "home") {
@@ -184,7 +154,6 @@ export function ParentFlow({
         onStart={() => setView({ kind: "handoff" })}
         onSwitchLang={() => save({ uiLang: ui === "en" ? "hi" : "en" })}
         onDelete={() => {
-          setPrefill({});
           onReset();
           setView({ kind: "setup", screen: 0 });
         }}
@@ -329,7 +298,11 @@ function SummaryCard({
       label: t(ui, "rowLanguage"),
       value: settings.mainLang ? confirmLangsText(ui, settings.mainLang) : "—",
     },
-    { field: "age", label: t(ui, "rowAge"), value: settings.age !== undefined ? t(ui, "confirmAge", { n: settings.age }) : "—" },
+    {
+      field: "age",
+      label: t(ui, "rowChild"),
+      value: [settings.childName, settings.age !== undefined ? t(ui, "confirmAge", { n: settings.age }) : null].filter(Boolean).join(", ") || "—",
+    },
     {
       field: "priorities",
       label: t(ui, "rowPriorities"),

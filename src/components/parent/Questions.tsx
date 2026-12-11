@@ -1,6 +1,6 @@
 "use client";
 
-// Screens 1-4: one question each, answered by tapping, then confirmed.
+// Screens 1-4: one question each. The parent taps an answer, then Continue (no extra confirm step).
 import { useState, type ReactNode } from "react";
 import { ageDraft, suggestedLength } from "@/lib/parent/parse";
 import { cleanChildName, isChildAge, LIVE_LANGS } from "@/lib/story/settings";
@@ -12,8 +12,6 @@ export type QuestionProps = {
   ui: UiLang;
   /** What we know so far for this question: saved, or pre-filled by an earlier sentence. */
   draft: Partial<ParentSettings>;
-  /** True when this screen's field came from an earlier sentence and still needs a Yes. */
-  prefilled: boolean;
   onConfirm: (fields: Partial<ParentSettings>) => void;
   onBack: () => void;
 };
@@ -24,7 +22,7 @@ const AGES = [8, 9, 10, 11, 12];
 const LENGTHS = [5, 10, 15] as const;
 const PRIORITIES: Priority[] = ["calm", "values", "learning"];
 
-/** The frame every question shares: Back, "n of 4", the question, then the answer or the confirmation. */
+/** The frame every question shares: Back, "n of 4", the question, the choices, then Continue at the bottom. */
 function Frame({
   ui,
   step,
@@ -32,6 +30,8 @@ function Frame({
   title,
   helper,
   children,
+  canContinue,
+  onContinue,
 }: {
   ui: UiLang;
   step: number;
@@ -39,6 +39,8 @@ function Frame({
   title: string;
   helper?: string;
   children: ReactNode;
+  canContinue: boolean;
+  onContinue: () => void;
 }) {
   return (
     <section className="flex flex-col gap-6" aria-labelledby={`q${step}`}>
@@ -56,131 +58,23 @@ function Frame({
         {helper ? <p className="p-helper">{helper}</p> : null}
       </div>
       {children}
+      <div className="pt-2">
+        <PButton label={t(ui, "continue")} wide isDisabled={!canContinue} onClick={() => canContinue && onContinue()} />
+      </div>
     </section>
   );
 }
 
-/** "We understood: …" with Yes / Change (or other actions, e.g. the age warning). */
-function Confirm({
-  ui,
-  text,
-  extra,
-  onYes,
-  onChange,
-  actions,
-}: {
-  ui: UiLang;
-  text: string;
-  extra?: ReactNode;
-  onYes: () => void;
-  onChange: () => void;
-  actions?: ReactNode;
-}) {
-  return (
-    <div className="p-confirm" role="region" aria-live="polite" aria-label={t(ui, "weUnderstood")}>
-      <p className="p-confirm-label">{t(ui, "weUnderstood")}</p>
-      <p className="p-confirm-text">{text}</p>
-      {extra}
-      <div className="flex flex-col gap-3 pt-2">
-        {actions ?? (
-          <>
-            <PButton label={t(ui, "yesRight")} icon={<TickIcon />} wide onClick={onYes} />
-            <PButton label={t(ui, "change")} tone="secondary" wide onClick={onChange} />
-          </>
-        )}
-      </div>
-    </div>
-  );
-}
-
-/** Shared ask/confirm state for one question. */
-function useAsk<T>(initial: T | undefined, prefilled: boolean, initialNotice: BoxNotice = null) {
-  const [value, setValue] = useState<T | undefined>(initial);
-  const [confirming, setConfirming] = useState(prefilled && initial !== undefined);
-  const [notice, setNotice] = useState<BoxNotice>(initialNotice);
-  const [highlight, setHighlight] = useState(initialNotice !== null);
-  return {
-    value,
-    setValue,
-    confirming,
-    notice,
-    highlight,
-    /** Show "We understood" for this value. */
-    understood(v: T) {
-      setValue(v);
-      setNotice(null);
-      setConfirming(true);
-    },
-    /** Nothing usable: say so and point at the chips. */
-    miss(n: BoxNotice = "notUnderstood") {
-      setNotice(n);
-      setHighlight(true);
-    },
-    change() {
-      setConfirming(false);
-      setNotice(null);
-      setHighlight(true);
-    },
-  };
-}
-
-/** What the screen needs to tell the parent before they tap (e.g. a saved age no child has). */
-export type BoxNotice = "notUnderstood" | "whichMain" | "notChildAge" | null;
+/** Shown when a saved value can't be used (e.g. a saved age no child has). */
+export type BoxNotice = "notChildAge" | null;
 
 function BoxNote({ ui, notice }: { ui: UiLang; notice: BoxNotice }) {
-  return notice ? <Note tone={notice === "whichMain" ? "info" : "warn"}>{t(ui, notice)}</Note> : null;
+  return notice ? <Note tone="warn">{t(ui, notice)}</Note> : null;
 }
 
-// ---- Screen 1: languages ------------------------------------------------------
-
-type Langs = { main?: StoryLang; also: StoryLang[] };
-
-/** One language per session: the confirm line names only the story language. */
-export function confirmLangsText(ui: UiLang, main: StoryLang): string {
-  return t(ui, "confirmLangsOnly", { main: langName(ui, main) });
-}
-
-export function LanguagesScreen(p: QuestionProps) {
-  const { ui } = p;
-  // Hindi and Telugu are paused: a saved or spoken choice of either becomes English, which the confirm line shows.
-  const live = (l: StoryLang): StoryLang => (LIVE_LANGS.includes(l) ? l : "en");
-  const initial: Langs | undefined = p.draft.mainLang
-    ? { main: live(p.draft.mainLang), also: [] }
-    : p.draft.alsoFine
-      ? { also: p.draft.alsoFine }
-      : undefined;
-  const ask = useAsk<Langs>(initial, p.prefilled && Boolean(initial?.main));
-  const v = ask.value ?? { also: [] };
-
-  const setMain = (l: StoryLang) => ask.setValue({ main: l, also: [] });
-
+function ChipGroup({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <Frame ui={ui} step={1} onBack={p.onBack} title={t(ui, "q1")} helper={t(ui, "q1Helper")}>
-      {ask.confirming && v.main ? (
-        <Confirm
-          ui={ui}
-          text={confirmLangsText(ui, v.main)}
-          onYes={() => p.onConfirm({ mainLang: v.main, alsoFine: [] })}
-          onChange={ask.change}
-        />
-      ) : (
-        <>
-          <BoxNote ui={ui} notice={ask.notice} />
-          <ChipGroup label={t(ui, "mainGroup")} highlight={ask.highlight}>
-            {LANGS.map((l) => (
-              <Chip key={l} label={langName(ui, l)} selected={v.main === l} highlight={ask.highlight} onClick={() => setMain(l)} />
-            ))}
-          </ChipGroup>
-          <PButton label={t(ui, "continue")} wide isDisabled={!v.main} onClick={() => v.main && ask.understood(v)} />
-        </>
-      )}
-    </Frame>
-  );
-}
-
-function ChipGroup({ label, highlight, children }: { label: string; highlight?: boolean; children: ReactNode }) {
-  return (
-    <div className="p-group" role="group" aria-label={label} data-highlight={highlight || undefined}>
+    <div className="p-group" role="group" aria-label={label}>
       <p className="p-group-label" aria-hidden="true">
         {label}
       </p>
@@ -189,58 +83,62 @@ function ChipGroup({ label, highlight, children }: { label: string; highlight?: 
   );
 }
 
-// ---- Screen 2: age ------------------------------------------------------------
+// ---- Screen 1: languages ------------------------------------------------------
+
+/** One language per session: the summary line names only the story language. */
+export function confirmLangsText(ui: UiLang, main: StoryLang): string {
+  return t(ui, "confirmLangsOnly", { main: langName(ui, main) });
+}
+
+export function LanguagesScreen(p: QuestionProps) {
+  const { ui } = p;
+  // Hindi and Telugu are paused: a saved choice of either becomes English.
+  const live = (l: StoryLang): StoryLang => (LIVE_LANGS.includes(l) ? l : "en");
+  const [main, setMain] = useState<StoryLang | undefined>(p.draft.mainLang ? live(p.draft.mainLang) : undefined);
+
+  return (
+    <Frame
+      ui={ui}
+      step={1}
+      onBack={p.onBack}
+      title={t(ui, "q1")}
+      helper={t(ui, "q1Helper")}
+      canContinue={Boolean(main)}
+      onContinue={() => main && p.onConfirm({ mainLang: main, alsoFine: [] })}
+    >
+      <ChipGroup label={t(ui, "mainGroup")}>
+        {LANGS.map((l) => (
+          <Chip key={l} label={langName(ui, l)} selected={main === l} onClick={() => setMain(l)} />
+        ))}
+      </ChipGroup>
+    </Frame>
+  );
+}
+
+// ---- Screen 2: the child (name + age) -----------------------------------------
 
 export function AgeScreen(p: QuestionProps) {
   const { ui } = p;
-  // An earlier sentence ("she is 20") may have pre-filled an age no child has: never offer
-  // to save it (the server would drop every setting), ask for the child's age instead.
+  // A saved age no child has is never offered: ask for the child's age instead.
   const { initial, notice } = ageDraft(p.draft.age);
-  const ask = useAsk<number>(initial, p.prefilled, notice);
-  const age = ask.value;
-  const outside = age !== undefined && (age < 8 || age > 12);
+  const [age, setAge] = useState<number | undefined>(isChildAge(initial) ? initial : undefined);
   const [name, setName] = useState(p.draft.childName ?? "");
-
-  const yes = () =>
-    isChildAge(age) && p.onConfirm({ age, ageBand: age <= 9 ? "8-9" : "10-12", childName: cleanChildName(name) });
+  const childName = cleanChildName(name);
+  const nameBad = name.trim() !== "" && !childName;
+  const ready = isChildAge(age) && Boolean(childName);
 
   return (
-    <Frame ui={ui} step={2} onBack={p.onBack} title={t(ui, "q2")} helper={t(ui, "q2Helper")}>
-      {ask.confirming && age !== undefined ? (
-        <Confirm
-          ui={ui}
-          text={t(ui, "confirmAge", { n: age })}
-          onYes={yes}
-          onChange={ask.change}
-          extra={outside ? <Note tone="warn">{t(ui, "ageOutside")}</Note> : undefined}
-          actions={
-            outside ? (
-              <>
-                <PButton label={t(ui, "goBack")} wide onClick={ask.change} />
-                <PButton label={t(ui, "continueAnyway")} tone="secondary" wide onClick={yes} />
-              </>
-            ) : undefined
-          }
-        />
-      ) : (
-        <>
-          <BoxNote ui={ui} notice={ask.notice} />
-          <ChipGroup label={t(ui, "orTap")} highlight={ask.highlight}>
-            {AGES.map((n) => (
-              <Chip
-                key={n}
-                label={String(n)}
-                ariaLabel={t(ui, "ageChipLabel", { n })}
-                selected={age === n}
-                highlight={ask.highlight}
-                onClick={() => ask.understood(n)}
-              />
-            ))}
-          </ChipGroup>
-        </>
-      )}
+    <Frame
+      ui={ui}
+      step={2}
+      onBack={p.onBack}
+      title={t(ui, "q2")}
+      helper={t(ui, "q2Helper")}
+      canContinue={ready}
+      onContinue={() => isChildAge(age) && childName && p.onConfirm({ age, ageBand: age <= 9 ? "8-9" : "10-12", childName })}
+    >
       <div className="flex flex-col gap-2">
-        <label htmlFor="child-name" className="p-row-value">
+        <label htmlFor="child-name" className="p-group-label">
           {t(ui, "childNameLabel")}
         </label>
         <div className="p-answer">
@@ -249,15 +147,24 @@ export function AgeScreen(p: QuestionProps) {
             className="p-textarea"
             value={name}
             maxLength={30}
+            required
+            aria-invalid={nameBad || undefined}
             placeholder={t(ui, "childNamePlaceholder")}
             onChange={(e) => setName(e.target.value)}
+            enterKeyHint="done"
             autoComplete="off"
             autoCapitalize="words"
             spellCheck={false}
           />
         </div>
-        <p className="p-small">{t(ui, "childNameHelper")}</p>
+        {nameBad ? <Note tone="warn">{t(ui, "childNameBad")}</Note> : <p className="p-small">{t(ui, "childNameHelper")}</p>}
       </div>
+      <BoxNote ui={ui} notice={notice === "notChildAge" ? notice : null} />
+      <ChipGroup label={t(ui, "ageGroup")}>
+        {AGES.map((n) => (
+          <Chip key={n} label={String(n)} ariaLabel={t(ui, "ageChipLabel", { n })} selected={age === n} onClick={() => setAge(n)} />
+        ))}
+      </ChipGroup>
     </Frame>
   );
 }
@@ -266,69 +173,44 @@ export function AgeScreen(p: QuestionProps) {
 
 export function PrioritiesScreen(p: QuestionProps) {
   const { ui } = p;
-  const ask = useAsk<Priority[]>(p.draft.priorities, p.prefilled);
-  const picked = ask.value ?? [];
+  const [picked, setPicked] = useState<Priority[]>(p.draft.priorities ?? []);
   const [full, setFull] = useState(false);
-  const [defaulted, setDefaulted] = useState(false);
 
   const toggle = (x: Priority) => {
     if (picked.includes(x)) {
       setFull(false);
-      ask.setValue(picked.filter((y) => y !== x));
+      setPicked(picked.filter((y) => y !== x));
     } else if (picked.length >= 2) setFull(true);
-    else ask.setValue([...picked, x]);
+    else setPicked([...picked, x]);
   };
-  const next = () => {
-    setDefaulted(!picked.length);
-    ask.understood(picked.length ? picked : ["calm"]);
-  };
-  const value = ask.value?.length ? ask.value : (["calm"] as Priority[]);
 
   return (
-    <Frame ui={ui} step={3} onBack={p.onBack} title={t(ui, "q3")} helper={t(ui, "q3Helper")}>
-      {ask.confirming ? (
-        <Confirm
-          ui={ui}
-          text={t(ui, "confirmPriorities", { list: value.map((x) => priorityName(ui, x)).join(", ") })}
-          extra={defaulted ? <Note tone="info">{t(ui, "defaultCalm")}</Note> : undefined}
-          onYes={() => p.onConfirm({ priorities: value })}
-          onChange={ask.change}
-        />
-      ) : (
-        <>
-          <div className="p-group" role="group" aria-label={t(ui, "orTap")} data-highlight={ask.highlight || undefined}>
-            <p className="p-group-label" aria-hidden="true">
-              {t(ui, "orTap")}
-            </p>
-            <div className="flex flex-col gap-3">
-              {PRIORITIES.map((x) => {
-                const on = picked.includes(x);
-                return (
-                  <button
-                    key={x}
-                    type="button"
-                    className="p-tile"
-                    data-selected={on || undefined}
-                    data-highlight={ask.highlight || undefined}
-                    aria-pressed={on}
-                    onClick={() => toggle(x)}
-                  >
-                    <span className="p-tile-check" aria-hidden="true">
-                      {on ? <TickIcon /> : null}
-                    </span>
-                    <span className="flex flex-col gap-1 text-left">
-                      <span className="p-tile-title">{priorityName(ui, x)}</span>
-                      <span className="p-tile-desc">{priorityDesc(ui, x)}</span>
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-          {full ? <Note tone="info">{t(ui, "maxTwo")}</Note> : null}
-          <PButton label={t(ui, "continue")} wide onClick={next} />
-        </>
-      )}
+    <Frame
+      ui={ui}
+      step={3}
+      onBack={p.onBack}
+      title={t(ui, "q3")}
+      helper={t(ui, "q3Helper")}
+      canContinue={picked.length > 0}
+      onContinue={() => picked.length && p.onConfirm({ priorities: picked })}
+    >
+      <div className="flex flex-col gap-3" role="group" aria-label={t(ui, "q3")}>
+        {PRIORITIES.map((x) => {
+          const on = picked.includes(x);
+          return (
+            <button key={x} type="button" className="p-tile" data-selected={on || undefined} aria-pressed={on} onClick={() => toggle(x)}>
+              <span className="p-tile-check" aria-hidden="true">
+                {on ? <TickIcon /> : null}
+              </span>
+              <span className="flex flex-col gap-1 text-left">
+                <span className="p-tile-title">{priorityName(ui, x)}</span>
+                <span className="p-tile-desc">{priorityDesc(ui, x)}</span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      {full ? <Note tone="info">{t(ui, "maxTwo")}</Note> : null}
     </Frame>
   );
 }
@@ -337,31 +219,30 @@ export function PrioritiesScreen(p: QuestionProps) {
 
 export function LengthScreen(p: QuestionProps) {
   const { ui } = p;
-  const ask = useAsk<5 | 10 | 15>(p.draft.lengthMin, p.prefilled);
   const suggested = suggestedLength(p.draft.age);
-  const len = ask.value;
+  const [len, setLen] = useState<5 | 10 | 15 | undefined>(p.draft.lengthMin ?? suggested);
 
   return (
-    <Frame ui={ui} step={4} onBack={p.onBack} title={t(ui, "q4")} helper={t(ui, "q4Helper")}>
-      {ask.confirming && len ? (
-        <Confirm ui={ui} text={t(ui, "confirmLength", { n: len })} onYes={() => p.onConfirm({ lengthMin: len })} onChange={ask.change} />
-      ) : (
-        <>
-          <ChipGroup label={t(ui, "orTap")} highlight={ask.highlight}>
-            {LENGTHS.map((n) => (
-              <Chip
-                key={n}
-                label={t(ui, "minutes", { n })}
-                selected={len === n}
-                badge={n === suggested ? t(ui, "suggested") : undefined}
-                highlight={ask.highlight}
-                onClick={() => ask.understood(n)}
-              />
-            ))}
-          </ChipGroup>
-        </>
-      )}
+    <Frame
+      ui={ui}
+      step={4}
+      onBack={p.onBack}
+      title={t(ui, "q4")}
+      helper={t(ui, "q4Helper")}
+      canContinue={Boolean(len)}
+      onContinue={() => len && p.onConfirm({ lengthMin: len })}
+    >
+      <ChipGroup label={t(ui, "orTap")}>
+        {LENGTHS.map((n) => (
+          <Chip
+            key={n}
+            label={t(ui, "minutes", { n })}
+            selected={len === n}
+            badge={n === suggested ? t(ui, "suggested") : undefined}
+            onClick={() => setLen(n)}
+          />
+        ))}
+      </ChipGroup>
     </Frame>
   );
 }
-
