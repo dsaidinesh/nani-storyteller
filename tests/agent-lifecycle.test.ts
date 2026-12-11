@@ -43,7 +43,7 @@ const flush = async () => {
   for (let i = 0; i < 10; i++) await Promise.resolve();
 };
 
-function setup(o: { pastHardStop?: () => boolean } = {}) {
+function setup(o: { pastHardStop?: () => boolean; storyGoesOn?: () => boolean } = {}) {
   const f = fakeSession();
   const ui: UiMsg[] = [];
   const flags: SafetyFlag[] = [];
@@ -57,6 +57,7 @@ function setup(o: { pastHardStop?: () => boolean } = {}) {
     lastFlag: () => flags.at(-1)!,
     childSaid,
     pastHardStop: o.pastHardStop ?? (() => false),
+    storyGoesOn: o.storyGoesOn,
     disclosureText: "Please tell a grown-up you trust.",
     sayLine: (text) => f.session.say(text),
     leave,
@@ -232,5 +233,75 @@ describe("taps", () => {
     await t.lc.end("goodnight");
     t.lc.onTap({ type: "choice", label: "Water" });
     expect(t.replies).toHaveLength(0);
+  });
+});
+
+describe("the child wants to stop", () => {
+  const endsWithGoodnight = async (t: ReturnType<typeof setup>) => {
+    expect(t.replies).toHaveLength(1);
+    expect(t.replies[0].opts).toMatchObject({ toolChoice: "none" });
+    t.replies[0].h.done();
+    await flush();
+    expect(t.ui.at(-1)).toEqual({ type: "ended", reason: "goodnight" });
+    expect(t.session.shutdown).toHaveBeenCalledTimes(1);
+  };
+
+  it("the Stop button: a short good night, then the session ends", async () => {
+    const t = setup();
+    t.lc.onTap({ type: "stop" });
+    await endsWithGoodnight(t);
+  });
+
+  it("saying stop, then yes when Nani asks, ends the session", async () => {
+    const t = setup();
+    t.lc.heard("I want to stop");
+    expect(t.replies).toHaveLength(0); // Nani asks "shall we stop?" herself
+    t.lc.heard("Yes");
+    await endsWithGoodnight(t);
+  });
+
+  it("saying stop twice also ends it; in Telugu too", async () => {
+    const t = setup();
+    t.lc.heard("aapu");
+    t.lc.heard("stop stop");
+    await endsWithGoodnight(t);
+  });
+
+  it("no after stop carries on, and a yes much later is just a yes", async () => {
+    const t = setup();
+    t.lc.heard("stop");
+    t.lc.heard("No");
+    t.lc.heard("Yes");
+    t.lc.heard("bye");
+    await vi.advanceTimersByTimeAsync(30_000);
+    t.lc.heard("yes");
+    expect(t.replies).toHaveLength(0);
+    expect(t.session.shutdown).not.toHaveBeenCalled();
+  });
+
+  it("stop inside a long sentence about the story is not a request to stop", () => {
+    const t = setup();
+    t.lc.heard("I think the crocodile should stop being mean to the monkey");
+    t.lc.heard("yes");
+    expect(t.replies).toHaveLength(0);
+  });
+});
+
+describe("a quiet pause in the middle of a story", () => {
+  it("Nani carries on with the story instead of asking 'are you there?'", async () => {
+    const t = setup({ storyGoesOn: () => true });
+    t.lc.onUserState("away");
+    expect(t.replies).toHaveLength(1);
+    expect(String(t.replies[0].opts.instructions)).toMatch(/next part/);
+    t.replies[0].h.done();
+    await flush();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(t.session.shutdown).not.toHaveBeenCalled();
+  });
+
+  it("outside a story (or waiting for an answer) it is the usual check-in", () => {
+    const t = setup({ storyGoesOn: () => false });
+    t.lc.onUserState("away");
+    expect(String(t.replies[0].opts.instructions)).toMatch(/still there/);
   });
 });

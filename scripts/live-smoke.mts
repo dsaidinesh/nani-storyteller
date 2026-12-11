@@ -3,7 +3,9 @@
  * (NANI_AGENT_NAME, e.g. nani-live), plays recorded child lines at set times, prints what Nani says (her live
  * captions) and what she shows on screen, and saves her audio to a WAV file.
  *
- *   npm run live:smoke -- <out.wav> <seconds> <at_s>:<child.wav> [<at_s>:<child.wav> ...]
+ *   npm run live:smoke -- <out.wav> <seconds> <at_s>:<child.wav> [<at_s>:<child.wav> ...] [<at_s>:tap:stop]
+ *
+ * A cue "<at_s>:tap:stop" presses the child's Stop button at that time.
  *
  * Child WAVs: 16-bit PCM mono. Costs a little real model time (about a minute of GPT-Live per run).
  */
@@ -42,9 +44,14 @@ function resample(pcm: Int16Array, from: number, to: number): Int16Array {
 const RATE = 48000;
 const FRAME = RATE / 100; // 10 ms
 const timeline = new Int16Array(RATE * seconds);
+const taps: { at: number; type: string }[] = [];
 for (const cue of cues) {
   const cut = cue.indexOf(":");
   const at = Number(cue.slice(0, cut));
+  if (cue.slice(cut + 1).startsWith("tap:")) {
+    taps.push({ at, type: cue.slice(cut + 5) });
+    continue;
+  }
   const { rate, pcm } = readWav(cue.slice(cut + 1));
   timeline.set(resample(pcm, rate, RATE).subarray(0, timeline.length - at * RATE), Math.floor(at * RATE));
 }
@@ -94,6 +101,11 @@ const opts = new TrackPublishOptions();
 opts.source = TrackSource.SOURCE_MICROPHONE;
 await room.localParticipant!.publishTrack(track, opts);
 console.log(`${stamp()} joined ${roomName}, agent ${agent}`);
+for (const t of taps)
+  setTimeout(() => {
+    console.log(`${stamp()} [tap] ${t.type}`);
+    void room.localParticipant!.sendText(JSON.stringify({ type: t.type }), { topic: "nani.tap" });
+  }, t.at * 1000);
 
 for (let i = 0; i + FRAME <= timeline.length; i += FRAME) {
   await source.captureFrame(new AudioFrame(timeline.slice(i, i + FRAME), RATE, 1, FRAME));

@@ -116,6 +116,12 @@ function ChildScreen({
 }) {
   const live = useNaniLive(settings);
   const { screen, voice } = live;
+  // The Stop button asks once ("Stop the story?") so a stray tap doesn't end the night.
+  const [confirmStop, setConfirmStop] = useState(false);
+  const startLive = () => {
+    setConfirmStop(false);
+    void live.start();
+  };
   const mood: NaniMood =
     voice === "speaking" ? "speaking" : voice === "listening" ? "listening" : voice === "thinking" ? "thinking" : "idle";
 
@@ -150,7 +156,7 @@ function ChildScreen({
             size="lg"
             elevation="high"
             isDisabled={!settings}
-            onClick={() => void live.start()}
+            onClick={startLive}
             className="h-16 rounded-full px-10 text-xl"
           />
         </div>
@@ -173,7 +179,7 @@ function ChildScreen({
 
         {screen === "recap" && live.recap ? (
           <div className="pt-4">
-            <RecapCard recap={live.recap} onRestart={() => void live.start()} />
+            <RecapCard recap={live.recap} onRestart={startLive} />
           </div>
         ) : screen === "resting" || screen === "recap" ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-6 text-center">
@@ -185,7 +191,7 @@ function ChildScreen({
               label="Try again"
               variant="primary"
               size="lg"
-              onClick={() => void live.start()}
+              onClick={startLive}
               className="h-14 rounded-full px-8 text-lg"
             />
           </div>
@@ -230,6 +236,33 @@ function ChildScreen({
                 <Text size="lg" color="secondary" justify="center" aria-live="polite">
                   {voice === "listening" ? HINT.listening : voice === "speaking" ? HINT.speaking : HINT.thinking}
                 </Text>
+              )}
+              {confirmStop ? (
+                <div className="flex flex-col items-center gap-2">
+                  <Text size="lg" justify="center">
+                    Stop the story?
+                  </Text>
+                  <div className="flex gap-3">
+                    <Button
+                      label="Yes, stop"
+                      variant="primary"
+                      size="lg"
+                      onClick={() => {
+                        setConfirmStop(false);
+                        live.endStory();
+                      }}
+                      className="h-12 rounded-full px-6"
+                    />
+                    <Button
+                      label="No, keep going"
+                      size="lg"
+                      onClick={() => setConfirmStop(false)}
+                      className="h-12 rounded-full px-6"
+                    />
+                  </div>
+                </div>
+              ) : (
+                <Button label="Stop" size="lg" onClick={() => setConfirmStop(true)} className="h-12 rounded-full px-8" />
               )}
             </div>
           </>

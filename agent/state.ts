@@ -138,6 +138,11 @@ export class StoryState {
     return this.partOut();
   }
 
+  /** A story is under way and its next part is due (not finished, not waiting for the child's answer). */
+  get storyGoesOn(): boolean {
+    return !!this.story && !this.finished && !this.waitingForChild;
+  }
+
   /** Parts of the current story told so far (0 before a story). */
   get partsTold(): number {
     return this.told_parts;

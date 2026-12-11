@@ -31,6 +31,8 @@ export type LifecycleDeps = {
   disclosureText: string;
   /** Speaks a fixed line, uninterruptibly where the engine allows (pipeline: session.say; GPT-Live: asks the model). */
   sayLine: (text: string) => HandleLike;
+  /** A story is mid-way with its next part due: a quiet pause then means Nani stalled, not that the child left. */
+  storyGoesOn?: () => boolean;
   /** After the session has closed: leave the room and end the job. */
   leave: (reason: string) => Promise<void>;
   /** Silence after the check-in before the good night. */
@@ -42,6 +44,20 @@ export type LifecycleDeps = {
 const GOODNIGHT_SILENCE =
   "The child is still quiet, probably asleep. Say one short, soft good night. Do not call any tool.";
 const GOODNIGHT_TIMEOUT = "Time is up for tonight. Say one short, warm good night. Do not call any tool.";
+const GOODNIGHT_STOP = "The child wants to stop now. Say one short, warm good night. Do not call any tool.";
+
+/** A short line asking to stop (English or Telugu). Inside a long sentence "stop" is usually about the story. */
+const STOP_WORDS =
+  /\b(stop|bye|good ?night|enough|no more|i('?m| am) (done|sleepy|tired)|i want to sleep|aapu|aapey|chaalu)\b|ఆపు|చాలు/i;
+/** The answer to Nani's "shall we stop?". */
+const YES_WORDS = /^(yes|yeah|yep|ok|okay|haan|ha|avunu)\b|^అవును/i;
+const NO_WORDS = /^(no|nope|nahi|kaadu|ledu)\b|^కాదు|^లేదు/i;
+const SHORT_LINE_WORDS = 6;
+/** How long after "stop" a yes still counts as the answer. */
+const STOP_CONFIRM_MS = 20_000;
+
+const CARRY_ON = "Carry on with the story now: hand off to your helper for the next part. Don't ask if the child is there.";
+
 const CHECK_IN =
   "The child has been quiet for a while. In one short, soft line, check whether they are still there.";
 
@@ -57,6 +73,8 @@ export function createLifecycle(d: LifecycleDeps) {
   let closing = false;
   let disclosing = false;
   let checkedIn = false;
+  /** When the child last asked to stop (Nani then asks "shall we stop?"); 0 when not pending. */
+  let stopAskedAt = 0;
   let silenceTimer: ReturnType<typeof setTimeout> | undefined;
   let clock: ReturnType<typeof setInterval> | undefined;
 
@@ -148,9 +166,27 @@ export function createLifecycle(d: LifecycleDeps) {
     /** True once an ending is under way: the agent stops replying to the child. */
     isClosing: () => closing,
 
-    /** A story card or answer chip tapped on the page. */
+    /**
+     * A final line the child said. "Stop" alone only makes Nani ask; a yes (or stop again) right after ends the
+     * session for sure, whether or not the model would have ended it.
+     */
+    heard(text: string): void {
+      if (closing || closed) return;
+      const t = text.trim().replace(/[.!?,]+$/, "");
+      if (!t || t.split(/\s+/).length > SHORT_LINE_WORDS) return;
+      const pending = stopAskedAt > 0 && Date.now() - stopAskedAt < STOP_CONFIRM_MS;
+      if (pending && (YES_WORDS.test(t) || STOP_WORDS.test(t))) void goodnight(GOODNIGHT_STOP, "goodnight");
+      else if (STOP_WORDS.test(t)) stopAskedAt = Date.now();
+      else if (NO_WORDS.test(t)) stopAskedAt = 0;
+    },
+
+    /** A story card or answer chip tapped on the page, or the (confirmed) Stop button. */
     onTap(tap: TapMsg): void {
       if (closing || closed) return;
+      if (tap.type === "stop") {
+        void goodnight(GOODNIGHT_STOP, "goodnight");
+        return;
+      }
       checkedIn = false;
       clearSilence();
       if (!interrupt()) return; // Nani's current line can't be cut: drop the tap.
@@ -168,6 +204,11 @@ export function createLifecycle(d: LifecycleDeps) {
         return;
       }
       if (state !== "away" || closing || checkedIn) return;
+      // GPT-Live sometimes ends a part without handing off for the next one: the story just goes on.
+      if (d.storyGoesOn?.()) {
+        reply({ instructions: CARRY_ON });
+        return;
+      }
       checkedIn = true;
       // The SDK won't say "away" again while the child stays silent: after the check-in, our own timer decides.
       void playout(reply({ instructions: CHECK_IN })).then(() => {

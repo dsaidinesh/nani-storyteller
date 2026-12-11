@@ -18,7 +18,9 @@ describe("GPT-Live switch", () => {
   });
 
   it("defaults to gpt-live-1.1 with marin and the pipeline's LLM as backend", () => {
-    expect(liveConfig({})).toEqual({ model: "gpt-live-1.1", voice: "marin", backend: "gpt-6-luna" });
+    expect(liveConfig({})).toEqual({ model: "gpt-live-1.1", voice: "marin", backend: "gpt-6-luna", effort: "low" });
+    expect(liveConfig({ NANI_LIVE_EFFORT: "none" }).effort).toBe("none");
+    expect(liveConfig({ NANI_LIVE_EFFORT: "high" }).effort).toBe("low");
   });
 
   it("takes a custom voice id as { id } and a named voice as a string", () => {
@@ -58,6 +60,14 @@ describe("GPT-Live instructions", () => {
       expect(voice).not.toContain(tool);
       expect(backend).toContain(tool);
     }
+  });
+
+  it("the helper knows tonight's stories in order, with ids, so a pick goes straight to start_story", () => {
+    const backend = liveBackendInstructions("en", cards);
+    expect(backend).toContain("1. The Thirsty Crow (id crow)");
+    expect(backend).toContain("2. The Lion and the Mouse (id lion)");
+    expect(backend).toContain("no list_stories first");
+    expect(liveBackendInstructions("en")).not.toContain("Stories offered tonight");
   });
 });
 

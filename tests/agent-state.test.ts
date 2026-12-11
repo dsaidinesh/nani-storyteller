@@ -117,6 +117,18 @@ describe("StoryState question pauses", () => {
     expect(s.next()).toMatchObject({ part: 4 });
   });
 
+  it("storyGoesOn: only while a story is under way and not waiting for the child's answer", () => {
+    const s = new StoryState(lib, settings());
+    expect(s.storyGoesOn).toBe(false);
+    s.start("thirsty_crow");
+    expect(s.storyGoesOn).toBe(true);
+    s.next();
+    s.next(); // part 3: a question point
+    expect(s.storyGoesOn).toBe(false);
+    s.childSaid("he was thirsty");
+    expect(s.storyGoesOn).toBe(true);
+  });
+
   it("a recorded answer also counts as the child's reply (GPT-Live can note it before the transcript arrives)", () => {
     const s = new StoryState(lib, settings());
     s.start("thirsty_crow");

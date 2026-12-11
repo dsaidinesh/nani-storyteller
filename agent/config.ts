@@ -120,7 +120,11 @@ export type LiveConfig = {
   voice: string | { id: string };
   /** The Responses model GPT-Live hands story work (the tools) to. */
   backend: string;
+  /** The backend only picks a tool and copies text: little thinking keeps the hand-off fast. */
+  effort: "none" | "low";
 };
+/** "none" was tried (2026-12-11): faster, but the helper chained next_part calls and dropped "hand off again". */
+export const DEFAULT_LIVE_EFFORT = "low";
 export const DEFAULT_LIVE_MODEL = "gpt-live-1.1";
 export const DEFAULT_LIVE_VOICE = "marin";
 export const liveEngine = (env: Record<string, string | undefined> = process.env): boolean => env.NANI_ENGINE === "live";
@@ -130,6 +134,7 @@ export function liveConfig(env: Record<string, string | undefined> = process.env
     model: env.NANI_LIVE_MODEL?.trim() || DEFAULT_LIVE_MODEL,
     voice: v ? (v.startsWith("voice_") ? { id: v } : v) : DEFAULT_LIVE_VOICE,
     backend: env.NANI_LIVE_BACKEND?.trim() || env.NANI_LLM_MODEL?.trim() || DEFAULT_MODEL,
+    effort: (["none", "low"] as const).find((e) => e === env.NANI_LIVE_EFFORT) ?? DEFAULT_LIVE_EFFORT,
   };
 }
 

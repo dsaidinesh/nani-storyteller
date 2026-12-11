@@ -12,7 +12,7 @@ import * as openai from "@livekit/agents-plugin-openai";
 import * as sarvam from "@livekit/agents-plugin-sarvam";
 import * as silero from "@livekit/agents-plugin-silero";
 import { getLib } from "@/lib/library";
-import { agentName, parseMsg, TAP_TOPIC, UI_TOPIC, type UiMsg } from "@/lib/live/protocol";
+import { agentName, parseMsg, type StoryCard, TAP_TOPIC, UI_TOPIC, type UiMsg } from "@/lib/live/protocol";
 import { parseSettings } from "@/lib/story/settings";
 import { jobLoad, liveConfig, llmEffort, sessionConfig, liveEngine, type SessionConfig } from "./config";
 import { buildInstructions } from "./instructions";
@@ -160,15 +160,22 @@ function pipelineSession(vad: silero.VAD, cfg: SessionConfig) {
   });
 }
 
+/** A story part (about 35 words) takes Nani 10+ seconds to tell; the next one can't be due sooner than this. */
+const MIN_PART_GAP_MS = 4_000;
+
 /** GPT-Live: it decides its own turns; the VAD only lets the child cut Nani's audio (barge-in). */
-function liveSession(vad: silero.VAD, lang: StoryState["lang"]) {
+function liveSession(vad: silero.VAD, lang: StoryState["lang"], offered: StoryCard[]) {
   const lv = liveConfig();
   return new voice.AgentSession({
     vad,
     llm: new openai.realtime.GPTLiveModel({
       model: lv.model,
       voice: lv.voice,
-      responsesOptions: { model: lv.backend, instructions: liveBackendInstructions(lang) },
+      responsesOptions: {
+        model: lv.backend,
+        instructions: liveBackendInstructions(lang, offered),
+        reasoning: { effort: lv.effort },
+      },
     }),
     userAwayTimeout: AWAY_SECONDS,
   });
@@ -203,7 +210,9 @@ export default defineAgent({
 
     const live = liveEngine();
     const vad = ctx.proc.userData.vad as silero.VAD;
-    const session = live ? liveSession(vad, state.lang) : pipelineSession(vad, sessionConfig(settings));
+    // GPT-Live: tonight's stories are chosen first, so both Nani and her helper know them (in order).
+    const offered = live ? state.offer() : [];
+    const session = live ? liveSession(vad, state.lang, offered) : pipelineSession(vad, sessionConfig(settings));
 
     const life = createLifecycle({
       session,
@@ -214,6 +223,7 @@ export default defineAgent({
       childSaid: (t) => state.childSaid(t),
       pastHardStop: () => state.pastHardStop(),
       disclosureText: DISCLOSURE_TEXT[state.lang],
+      storyGoesOn: live ? () => state.storyGoesOn : undefined,
       // The session has drained: give the last audio a moment, close the room (the page's mic too), end the job.
       leave: async (reason) => {
         await new Promise((r) => setTimeout(r, LEAVE_GRACE_MS));
@@ -233,9 +243,9 @@ export default defineAgent({
         : (t) => session.say(t, { allowInterruptions: false, addToChatCtx: false }),
     });
 
-    const tools = makeTools(state, (m) => void ui(m), life.end);
+    // GPT-Live: one story part per hand-off (see ToolOptions).
+    const tools = makeTools(state, (m) => void ui(m), life.end, live ? { minPartGapMs: MIN_PART_GAP_MS } : {});
     // GPT-Live's voice can't call list_stories itself, so tonight's stories are picked up front (and shown as cards).
-    const offered = live ? state.offer() : [];
     const agent = live
       ? new LiveNaniAgent(
           liveVoiceInstructions({ lang: state.lang, age: settings.age, priorities: settings.priorities, childName: state.childName, offered }),
@@ -244,7 +254,14 @@ export default defineAgent({
       : new NaniAgent(
           buildInstructions({ lang: state.lang, age: settings.age, priorities: settings.priorities, childName: state.childName }),
           tools,
-          { onChildLine: (t) => state.childSaid(t), disclose: life.disclose, isClosing: life.isClosing },
+          {
+            onChildLine: (t) => {
+              state.childSaid(t);
+              life.heard(t);
+            },
+            disclose: life.disclose,
+            isClosing: life.isClosing,
+          },
         );
 
     if (live) {
@@ -253,6 +270,7 @@ export default defineAgent({
         const text = ev.isFinal ? ev.transcript.trim() : "";
         if (!text) return;
         state.childSaid(text);
+        life.heard(text); // "stop" then "yes": the session ends for sure
         // Checked even while Nani says good night: disclose() overrides a good night and ignores repeats.
         // checkChild runs the phrase list first, then the classifier.
         void checkChild(text, riskClassifier).then((v) => (v === "disclosure" ? life.disclose(text) : undefined));

@@ -185,3 +185,26 @@ describe("jobLoad (session cap per agent worker)", () => {
     expect(jobLoad(1, { NANI_MAX_JOBS: "nonsense" })).toBe(0.1);
   });
 });
+
+describe("GPT-Live: one part at a time", () => {
+  it("next_part right after a part is refused until Nani has had time to tell it", async () => {
+    vi.useFakeTimers();
+    try {
+      const state = new StoryState(lib, settings({ priorities: ["calm"] }));
+      const tools = makeTools(state, () => {}, vi.fn().mockResolvedValue(undefined), { minPartGapMs: 4_000 });
+      const call = (name: keyof typeof tools, args: Record<string, unknown> = {}) =>
+        (tools[name] as unknown as { execute: (a: unknown, o: unknown) => Promise<unknown> }).execute(args, {
+          ctx: { waitForPlayout: () => Promise.resolve() },
+          toolCallId: "t",
+        });
+      await call("start_story", { id: "thirsty_crow" });
+      await expect(call("next_part")).rejects.toThrow(/tell the child the part you have/);
+      expect(state.partsTold).toBe(1);
+      vi.advanceTimersByTime(4_000);
+      expect(await call("next_part")).toMatchObject({ part: 2 });
+      await expect(call("next_part")).rejects.toThrow(/tell the child the part you have/);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

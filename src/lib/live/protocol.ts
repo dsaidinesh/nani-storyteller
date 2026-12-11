@@ -28,7 +28,8 @@ export type UiMsg =
   | { type: "recap"; recap: Recap }
   | { type: "ended"; reason: EndReason };
 
-export type TapMsg = { type: "pick"; storyId: string } | { type: "choice"; label: string };
+/** A story card or answer chip tapped, or the Stop button (confirmed on the page). */
+export type TapMsg = { type: "pick"; storyId: string } | { type: "choice"; label: string } | { type: "stop" };
 
 /** A parsed message of `kind`, or null for anything that isn't one (never trust the wire). */
 export function parseMsg(raw: string, kind: "ui"): UiMsg | null;
@@ -45,6 +46,7 @@ export function parseMsg(raw: string, kind: "ui" | "tap"): UiMsg | TapMsg | null
   if (kind === "tap") {
     if (m.type === "pick" && typeof m.storyId === "string") return { type: "pick", storyId: m.storyId.slice(0, 80) };
     if (m.type === "choice" && typeof m.label === "string") return { type: "choice", label: m.label.slice(0, 80) };
+    if (m.type === "stop") return { type: "stop" };
     return null;
   }
   const ok = ["stories", "choices", "record", "flag", "recap", "ended"].includes(m.type as string);

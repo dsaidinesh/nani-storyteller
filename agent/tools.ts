@@ -18,6 +18,7 @@ const HINT: Record<string, string> = {
   no_story: "No story has started yet: call start_story first.",
   ask_first: "This is a question point: ask the child your one question now and wait. Call next_part after they answer.",
   story_finished: "The story is over: say its moral, then offer another story or say good night.",
+  too_soon: "Not yet: first hand back the part you have, so Nani can tell the child the part you have. One part per hand-off.",
 };
 
 function guard<T>(f: () => T): T {
@@ -29,8 +30,22 @@ function guard<T>(f: () => T): T {
   }
 }
 
-export function makeTools(state: StoryState, ui: (m: UiMsg) => void, end: (reason: EndReason) => Promise<void>) {
+export type ToolOptions = {
+  /**
+   * GPT-Live: the shortest time between two parts. Its helper (with little thinking) once called next_part five
+   * times in a row and handed Nani only the ending; a part can't have been told in less than this.
+   */
+  minPartGapMs?: number;
+};
+
+export function makeTools(
+  state: StoryState,
+  ui: (m: UiMsg) => void,
+  end: (reason: EndReason) => Promise<void>,
+  opts: ToolOptions = {},
+) {
   let ended = false;
+  let lastPartAt = 0;
   // Story results arrive in English; translating them is where a Telugu or Hindi session drifts into another
   // language (an eval saw whole Tamil sentences). Each one restates the session's language and script.
   const speakIn = SPEAK_IN[state.lang];
@@ -67,6 +82,7 @@ export function makeTools(state: StoryState, ui: (m: UiMsg) => void, end: (reaso
       parameters: z.object({ id: z.string().describe("The story id from list_stories") }),
       execute: async ({ id }) => {
         const part = guard(() => state.start(id));
+        lastPartAt = Date.now();
         ui({ type: "stories", cards: [] });
         return { ...part, ...timeNote() };
       },
@@ -75,7 +91,9 @@ export function makeTools(state: StoryState, ui: (m: UiMsg) => void, end: (reaso
     next_part: llm.tool({
       description: "Get the next part of the story. Call it right after telling a part whose askHere is false, or once the child has answered your question.",
       execute: async () => {
+        if (opts.minPartGapMs && Date.now() - lastPartAt < opts.minPartGapMs) throw new llm.ToolError(HINT.too_soon!);
         const out = guard(() => state.next());
+        lastPartAt = Date.now();
         ui({ type: "choices", options: [] });
         return { ...out, ...timeNote() };
       },

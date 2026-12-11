@@ -18,6 +18,8 @@ export type Voice = "idle" | "listening" | "thinking" | "speaking";
 /** LiveKit's own topic and attribute names for agent transcriptions and state. */
 const TRANSCRIPTION_TOPIC = "lk.transcription";
 const AGENT_STATE_ATTR = "lk.agent.state";
+/** After the Stop button: the longest to wait for Nani's good night before the page ends the session itself. */
+const STOP_MAX_MS = 8_000;
 /** After "ended": how often to check that Nani has stopped speaking, and the longest to wait for it. */
 const LEAVE_CHECK_MS = 1_500;
 const LEAVE_MAX_MS = 20_000;
@@ -44,6 +46,8 @@ export type NaniLive = {
   tap: (m: TapMsg) => void;
   unlockAudio: () => void;
   stop: () => void;
+  /** The Stop button (confirmed): good night, then the session ends. */
+  endStory: () => void;
 };
 
 export function useNaniLive(settings: ParentSettings | null): NaniLive {
@@ -227,5 +231,24 @@ export function useNaniLive(settings: ParentSettings | null): NaniLive {
     setScreen("welcome");
   }, [teardown]);
 
-  return { screen, voice, caption, cards, choices, recap, needsTap, start, tap, unlockAudio, stop };
+  /**
+   * The child's Stop button (already confirmed): Nani says a short good night and the session ends as usual
+   * (recap). If she hasn't ended it in time (e.g. she's gone), the page ends it itself.
+   */
+  const endStory = useCallback(() => {
+    const room = roomRef.current;
+    if (!room || endedRef.current) return;
+    setCards([]);
+    setChoices([]);
+    void room.localParticipant.sendText(JSON.stringify({ type: "stop" } satisfies TapMsg), { topic: TAP_TOPIC }).catch(() => undefined);
+    setTimeout(() => {
+      if (endedRef.current || roomRef.current !== room) return;
+      endedRef.current = true;
+      teardown();
+      setVoice("idle");
+      setScreen(worthShowing(recapRef.current) ? "recap" : "welcome");
+    }, STOP_MAX_MS);
+  }, [teardown]);
+
+  return { screen, voice, caption, cards, choices, recap, needsTap, start, tap, unlockAudio, stop, endStory };
 }
