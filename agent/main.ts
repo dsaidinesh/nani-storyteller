@@ -210,7 +210,11 @@ export default defineAgent({
     await session.start({ agent, room: ctx.room });
     life.startClock();
     ctx.addShutdownCallback(async () => life.dispose());
-    session.generateReply({ instructions: "Greet the child warmly as Nani, in one or two short lines, and ask their name." });
+    session.generateReply({
+      instructions: state.childName
+        ? `Greet ${state.childName} warmly by name as Nani, in one or two short lines (don't ask their name), then offer stories.`
+        : "Greet the child warmly as Nani, in one or two short lines, and ask their name.",
+    });
   },
 });
 
