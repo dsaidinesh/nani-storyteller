@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { AccessToken, RoomAgentDispatch, RoomConfiguration } from "livekit-server-sdk";
 import { readBounded } from "@/lib/http";
-import { AGENT_NAME } from "@/lib/live/protocol";
+import { agentName } from "@/lib/live/protocol";
 import { clientIp, sameOrigin, takeSession } from "@/lib/live/tokenLimits";
 import { liveSettings, parseSettings } from "@/lib/story/settings";
 
@@ -43,7 +43,7 @@ export async function POST(request: Request) {
   const at = new AccessToken(key, secret, { identity: `child-${randomUUID()}`, ttl: TOKEN_TTL });
   at.addGrant({ roomJoin: true, room, canPublish: true, canSubscribe: true, canPublishData: true });
   at.roomConfig = new RoomConfiguration({
-    agents: [new RoomAgentDispatch({ agentName: AGENT_NAME, metadata: JSON.stringify(settings) })],
+    agents: [new RoomAgentDispatch({ agentName: agentName(), metadata: JSON.stringify(settings) })],
   });
   return json({ serverUrl, token: await at.toJwt(), room });
 }

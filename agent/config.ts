@@ -110,6 +110,29 @@ export function sessionConfig(s: ParentSettings, env: Record<string, string | un
   };
 }
 
+/**
+ * GPT-Live (OpenAI's full-duplex voice model) instead of STT -> LLM -> TTS, when NANI_ENGINE=live.
+ * Billed to the OpenAI key (OPENAI_API_KEY): the voice per minute, the backend model per token.
+ */
+export type LiveConfig = {
+  model: string;
+  /** A named voice ("marin"), or a custom (prompt-designed) voice by id. */
+  voice: string | { id: string };
+  /** The Responses model GPT-Live hands story work (the tools) to. */
+  backend: string;
+};
+export const DEFAULT_LIVE_MODEL = "gpt-live-1.1";
+export const DEFAULT_LIVE_VOICE = "marin";
+export const liveEngine = (env: Record<string, string | undefined> = process.env): boolean => env.NANI_ENGINE === "live";
+export function liveConfig(env: Record<string, string | undefined> = process.env): LiveConfig {
+  const v = env.NANI_LIVE_VOICE?.trim();
+  return {
+    model: env.NANI_LIVE_MODEL?.trim() || DEFAULT_LIVE_MODEL,
+    voice: v ? (v.startsWith("voice_") ? { id: v } : v) : DEFAULT_LIVE_VOICE,
+    backend: env.NANI_LIVE_BACKEND?.trim() || env.NANI_LLM_MODEL?.trim() || DEFAULT_MODEL,
+  };
+}
+
 /** Sessions one agent worker runs at once, unless NANI_MAX_JOBS says otherwise. */
 export const DEFAULT_MAX_JOBS = 10;
 

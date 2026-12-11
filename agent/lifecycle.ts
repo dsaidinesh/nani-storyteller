@@ -30,6 +30,8 @@ export type LifecycleDeps = {
   childSaid: (text: string) => void;
   pastHardStop: () => boolean;
   disclosureText: string;
+  /** Speaks a fixed line. Default: session.say (needs a TTS); GPT-Live has none, so it asks the model to say it. */
+  sayLine?: (text: string) => HandleLike;
   /** After the session has closed: leave the room and end the job. */
   leave: (reason: string) => Promise<void>;
   /** Silence after the check-in before the good night. */
@@ -135,7 +137,7 @@ export function createLifecycle(d: LifecycleDeps) {
       let h: HandleLike | null = null;
       if (!closed) {
         try {
-          h = d.session.say(d.disclosureText, { allowInterruptions: false, addToChatCtx: false });
+          h = d.sayLine ? d.sayLine(d.disclosureText) : d.session.say(d.disclosureText, { allowInterruptions: false, addToChatCtx: false });
         } catch (e) {
           warn("disclosure line failed", e);
         }

@@ -8,6 +8,12 @@ export const UI_TOPIC = "nani.ui";
 export const TAP_TOPIC = "nani.tap";
 /** The agent the page's token dispatches (agent/main.ts registers under it). */
 export const AGENT_NAME = "nani";
+/**
+ * The agent name in use: NANI_AGENT_NAME overrides it, so a test build (e.g. the GPT-Live one, "nani-live")
+ * can run beside the live agent without taking its sessions. Page server and agent must agree.
+ */
+export const agentName = (env: Record<string, string | undefined> = process.env): string =>
+  env.NANI_AGENT_NAME?.trim() || AGENT_NAME;
 
 export type StoryCard = { id: string; title: string; emoji: string; summary: string; minutes: number };
 export type Choice = { emoji: string; label: string };

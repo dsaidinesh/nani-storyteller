@@ -12,11 +12,12 @@ import * as openai from "@livekit/agents-plugin-openai";
 import * as sarvam from "@livekit/agents-plugin-sarvam";
 import * as silero from "@livekit/agents-plugin-silero";
 import { getLib } from "@/lib/library";
-import { AGENT_NAME, parseMsg, TAP_TOPIC, UI_TOPIC, type UiMsg } from "@/lib/live/protocol";
+import { agentName, parseMsg, TAP_TOPIC, UI_TOPIC, type UiMsg } from "@/lib/live/protocol";
 import { parseSettings } from "@/lib/story/settings";
-import { jobLoad, llmEffort, sessionConfig, type SessionConfig } from "./config";
+import { jobLoad, liveConfig, llmEffort, sessionConfig, liveEngine, type SessionConfig } from "./config";
 import { buildInstructions } from "./instructions";
 import { createLifecycle } from "./lifecycle";
+import { liveBackendInstructions, liveVoiceInstructions } from "./live";
 import { buildRecap } from "./recap";
 import { type Backstop, checkChild, DISCLOSURE_TEXT, holdUntilSafe, phraseRisk, riskClassifier } from "./safety";
 import { StoryState } from "./state";
@@ -39,6 +40,19 @@ type Gate = {
   /** True once the session is ending (good night or disclosure line playing): no new replies. */
   isClosing?: () => boolean;
 };
+
+/** Makes Nani's audio louder (phones played her too quietly). Frames are boosted in place. */
+function boosted(audio: ReadableStream<AudioFrameLike>, gain: number): ReadableStream<AudioFrameLike> {
+  return audio.pipeThrough(
+    new TransformStream<AudioFrameLike, AudioFrameLike>({
+      transform(frame, out) {
+        frame.data.set(louder(frame.data, gain));
+        out.enqueue(frame);
+      },
+    }),
+  );
+}
+type AudioFrameLike = { data: Int16Array };
 
 export class NaniAgent extends voice.Agent {
   /** The safety verdict on the child's latest line. Nani's next reply is held until it is in. */
@@ -89,15 +103,28 @@ export class NaniAgent extends voice.Agent {
   ): ReturnType<voice.Agent["ttsNode"]> {
     const audio = await voice.Agent.default.ttsNode(this, text, modelSettings);
     if (!audio || this.gain === 1) return audio;
-    const gain = this.gain;
-    return audio.pipeThrough(
-      new TransformStream({
-        transform(frame, out) {
-          frame.data.set(louder(frame.data, gain));
-          out.enqueue(frame);
-        },
-      }),
-    );
+    return boosted(audio as never, this.gain) as never;
+  }
+}
+
+/**
+ * Nani on GPT-Live (NANI_ENGINE=live): the model hears and speaks itself, so the pipeline's turn hooks don't run.
+ * The safety check runs on the child's transcripts instead (see entry), and the volume boost on the model's audio.
+ */
+export class LiveNaniAgent extends voice.Agent {
+  private readonly gain = outputGain();
+
+  constructor(instructions: string, tools: ReturnType<typeof makeTools>) {
+    super({ instructions, tools });
+  }
+
+  override async realtimeAudioOutputNode(
+    audio: Parameters<voice.Agent["realtimeAudioOutputNode"]>[0],
+    modelSettings: voice.ModelSettings,
+  ): ReturnType<voice.Agent["realtimeAudioOutputNode"]> {
+    const out = await voice.Agent.default.realtimeAudioOutputNode(this, audio, modelSettings);
+    if (!out || this.gain === 1) return out;
+    return boosted(out as never, this.gain) as never;
   }
 }
 
@@ -141,7 +168,20 @@ export default defineAgent({
         .then(() => undefined)
         .catch((e: unknown) => console.warn(`[nani] ui send failed (${e instanceof Error ? e.message : "error"})`));
 
-    const session = new voice.AgentSession({
+    const live = liveEngine();
+    const lv = liveConfig();
+    const session = live
+      ? new voice.AgentSession({
+          // GPT-Live decides its own turns; the VAD only lets the child cut Nani's audio (barge-in).
+          vad: ctx.proc.userData.vad as silero.VAD,
+          llm: new openai.realtime.GPTLiveModel({
+            model: lv.model,
+            voice: lv.voice,
+            responsesOptions: { model: lv.backend, instructions: liveBackendInstructions(state.lang) },
+          }),
+          userAwayTimeout: AWAY_SECONDS,
+        })
+      : new voice.AgentSession({
       vad: ctx.proc.userData.vad as silero.VAD,
       stt: speechToText(cfg.speech),
       // Plain HTTP per request, not the plugin's long-lived WebSocket: after a network blip that socket went
@@ -179,14 +219,35 @@ export default defineAgent({
       },
       awayMs: AWAY_SECONDS * 1000,
       clockMs: CLOCK_MS,
+      // GPT-Live has no TTS to say a fixed line: it is asked to say it.
+      ...(live ? { sayLine: (t: string) => session.generateReply({ instructions: `Say exactly this, gently and slowly, then stop: "${t}"` }) } : {}),
     });
 
     const tools = makeTools(state, (m) => void ui(m), life.end);
-    const agent = new NaniAgent(
-      buildInstructions({ lang: state.lang, age: settings.age, priorities: settings.priorities, childName: state.childName }),
-      tools,
-      { onChildLine: (t) => state.childSaid(t), disclose: life.disclose, isClosing: life.isClosing },
-    );
+    // GPT-Live's voice can't call list_stories itself, so tonight's stories are picked up front (and shown as cards).
+    const offered = live ? state.offer() : [];
+    const agent = live
+      ? new LiveNaniAgent(
+          liveVoiceInstructions({ lang: state.lang, age: settings.age, priorities: settings.priorities, childName: state.childName, offered }),
+          tools,
+        )
+      : new NaniAgent(
+          buildInstructions({ lang: state.lang, age: settings.age, priorities: settings.priorities, childName: state.childName }),
+          tools,
+          { onChildLine: (t) => state.childSaid(t), disclose: life.disclose, isClosing: life.isClosing },
+        );
+
+    if (live) {
+      // Basic safety on GPT-Live: every final line the child says is checked (phrases, then the classifier).
+      session.on(voice.AgentSessionEventTypes.UserInputTranscribed, (ev) => {
+        const text = ev.isFinal ? ev.transcript.trim() : "";
+        if (!text) return;
+        state.childSaid(text);
+        if (life.isClosing()) return;
+        if (phraseRisk(text)) void life.disclose(text);
+        else void checkChild(text, riskClassifier).then((v) => (v === "disclosure" ? life.disclose(text) : undefined));
+      });
+    }
 
     // Taps from the page: a story card or an answer chip, spoken to Nani as the child's words.
     ctx.room.registerTextStreamHandler(TAP_TOPIC, (reader) => {
@@ -210,7 +271,16 @@ export default defineAgent({
     await session.start({ agent, room: ctx.room });
     life.startClock();
     ctx.addShutdownCallback(async () => life.dispose());
-    session.generateReply({ instructions: "Greet the child warmly as Nani, in one or two short lines, and ask their name." });
+    if (live) {
+      if (offered.length) void ui({ type: "stories", cards: offered });
+      session.generateReply({ instructions: "Greet the child now, as your Start instruction says." });
+    } else {
+      session.generateReply({
+        instructions: state.childName
+          ? `Greet ${state.childName} warmly by name as Nani, in one or two short lines (don't ask their name), then offer stories.`
+          : "Greet the child warmly as Nani, in one or two short lines, and ask their name.",
+      });
+    }
   },
 });
 
@@ -219,7 +289,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   cli.runApp(
     new ServerOptions({
       agent: fileURLToPath(import.meta.url),
-      agentName: AGENT_NAME,
+      agentName: agentName(),
       // A cap on concurrent sessions (each one is paid speech, model and voice time).
       loadFunc: async (worker) => jobLoad(worker.activeJobs.length),
       loadThreshold: 1,
