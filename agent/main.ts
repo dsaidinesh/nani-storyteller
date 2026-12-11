@@ -81,10 +81,12 @@ export class NaniAgent extends voice.Agent {
       await this.gate.disclose(text);
       throw new voice.StopResponse();
     }
-    if (this.gate.isClosing?.()) throw new voice.StopResponse();
+    // The classifier runs even while Nani says good night (e.g. the child said "stop" then something worrying):
+    // a disclosure overrides the good night. Only the reply is skipped when closing.
     const verdict = checkChild(text, this.backstop);
-    this.verdict = verdict;
     void verdict.then((v) => (v === "disclosure" ? this.gate.disclose(text) : undefined));
+    if (this.gate.isClosing?.()) throw new voice.StopResponse();
+    this.verdict = verdict;
   }
 
   override async llmNode(
