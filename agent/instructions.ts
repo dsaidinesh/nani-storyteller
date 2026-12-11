@@ -2,7 +2,7 @@
 import { AGE_RULE, bandFor, CALM_RULE } from "@/lib/story/settings";
 import type { Priority, StoryLang } from "@/lib/types";
 
-const LANG_RULE: Record<StoryLang, string> = {
+export const LANG_RULE: Record<StoryLang, string> = {
   en:
     "This session is in English only. Always speak simple English (short words, short sentences, like a grade-2 book), " +
     "even if the child uses Hindi or Telugu words: understand them, but answer in English.",
@@ -89,7 +89,7 @@ const ENDING =
   "Ending: when the child says good night, wants to stop, or a tool result says time is up, say a short warm good night " +
   "and call end_session. Never call end_session in the middle of a story unless time is up or the child wants to stop.";
 
-const PRIORITY_RULE: Record<Priority, string> = {
+export const PRIORITY_RULE: Record<Priority, string> = {
   calm: `${CALM_RULE} Don't stop the story for questions and chat less; let the story carry the child towards sleep.`,
   values: "The parent cares most about values: say each story's moral clearly and simply at the end.",
   learning:
@@ -98,7 +98,7 @@ const PRIORITY_RULE: Record<Priority, string> = {
     "in note_answer.",
 };
 
-function ageRule(age: number): string {
+export function ageRule(age: number): string {
   const band = bandFor(age);
   if (band) return AGE_RULE[band];
   return age < 8

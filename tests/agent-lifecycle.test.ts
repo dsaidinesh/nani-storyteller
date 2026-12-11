@@ -58,6 +58,7 @@ function setup(o: { pastHardStop?: () => boolean } = {}) {
     childSaid,
     pastHardStop: o.pastHardStop ?? (() => false),
     disclosureText: "Please tell a grown-up you trust.",
+    sayLine: (text) => f.session.say(text),
     leave,
     awayMs: 25_000,
     clockMs: 15_000,

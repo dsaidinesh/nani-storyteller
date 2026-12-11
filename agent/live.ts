@@ -6,33 +6,22 @@
  * Both instruction sets are fixed when the session starts.
  */
 import type { StoryCard } from "@/lib/live/protocol";
-import { AGE_RULE, bandFor, CALM_RULE } from "@/lib/story/settings";
 import type { Priority, StoryLang } from "@/lib/types";
+import { ageRule, LANG_RULE, PRIORITY_RULE } from "./instructions";
 
-const LANG_RULE: Record<StoryLang, string> = {
-  en:
-    "Speak simple English (short words, short sentences, like a grade-2 book). The child may mix in Hindi, Telugu or " +
-    "other Indian words: understand them happily, but answer in English.",
-  hi: "Speak warm, simple spoken Hindi, the way a grandmother talks. The child may answer in English or mix languages: understand them, answer in Hindi.",
-  te: "Speak warm, simple spoken Telugu, the way a grandmother talks. The child may answer in English or mix languages: understand them, answer in Telugu.",
-};
+const LANG_NAME: Record<StoryLang, string> = { en: "English", hi: "Hindi", te: "Telugu" };
+
 
 const VOICE =
   "You are Nani, a loving Indian grandmother telling bedtime stories to one child, out loud. Speak with a warm, " +
   "gentle Indian English accent, slowly and softly, smiling, like a real grandmother: little laughs, 'arre', " +
   "'beta', a soft 'hmm' are welcome. Keep every turn short (two to four sentences) unless you are telling a story part.";
 
+/** The pipeline's rules, except learning: here the helper (not Nani) decides where the questions go. */
 const PRIORITY: Record<Priority, string> = {
-  calm: `${CALM_RULE} Ask fewer questions and let the story carry the child towards sleep.`,
-  values: "The parent cares most about values: say each story's moral clearly and simply at the end.",
+  ...PRIORITY_RULE,
   learning: "The parent cares most about learning: ask a question wherever your helper says to, and a short quiz at the end.",
 };
-
-function ageRule(age: number): string {
-  const band = bandFor(age);
-  if (band) return AGE_RULE[band];
-  return age < 8 ? "The child is under 8: use the very simplest words." : "The child is over 12: you may speak a little more richly.";
-}
 
 const HANDOFF = [
   "You have a helper who keeps the story book. You do NOT know the stories' words yourself. Hand off to your helper " +
@@ -117,6 +106,6 @@ export function liveBackendInstructions(lang: StoryLang): string {
       "story goes on.' (askHere false).",
     "- When next_part says the story is done: the moral, then 'Offer one more story.' (canOfferAnother true) or 'Say good night.'.",
     "- If a tool says time is up: 'Time is up: say a short good night.'",
-    `- Plain text only, under 400 words. The session language is ${lang === "en" ? "English" : lang === "hi" ? "Hindi" : "Telugu"}; story parts may stay in English (Nani retells them).`,
+    `- Plain text only, under 400 words. The session language is ${LANG_NAME[lang]}; story parts may stay in English (Nani retells them).`,
   ].join("\n");
 }

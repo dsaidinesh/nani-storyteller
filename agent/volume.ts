@@ -16,9 +16,8 @@ export function outputGain(env: Record<string, string | undefined> = process.env
 /** Above this (of full scale) peaks are softened instead of growing straight. */
 const KNEE = 0.7;
 
-/** 16-bit samples made `gain` times louder, with a soft limit so nothing clips. */
-export function louder(samples: Int16Array, gain: number): Int16Array {
-  const out = new Int16Array(samples.length);
+/** 16-bit samples made `gain` times louder, with a soft limit so nothing clips. Pass `out = samples` to work in place. */
+export function louder(samples: Int16Array, gain: number, out: Int16Array = new Int16Array(samples.length)): Int16Array {
   for (let i = 0; i < samples.length; i++) {
     const x = (samples[i]! / 32768) * gain;
     const a = Math.abs(x);

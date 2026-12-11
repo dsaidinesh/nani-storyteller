@@ -62,13 +62,11 @@ describe("GPT-Live instructions", () => {
 });
 
 describe("disclosure line on GPT-Live", () => {
-  it("uses sayLine (no TTS to say a fixed line) instead of session.say", async () => {
-    const say = vi.fn();
+  it("speaks the fixed line through sayLine (GPT-Live has no TTS for session.say)", async () => {
     const sayLine = vi.fn(() => ({ waitForPlayout: () => Promise.resolve() }));
     const lc = createLifecycle({
       session: {
         generateReply: vi.fn(() => ({ waitForPlayout: () => Promise.resolve() })),
-        say,
         interrupt: () => ({ await: Promise.resolve() }),
         shutdown: vi.fn(),
       },
@@ -86,6 +84,5 @@ describe("disclosure line on GPT-Live", () => {
     });
     await lc.disclose("he hits me");
     expect(sayLine).toHaveBeenCalledWith("Please tell a grown-up you trust.");
-    expect(say).not.toHaveBeenCalled();
   });
 });

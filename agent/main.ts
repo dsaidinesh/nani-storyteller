@@ -41,18 +41,18 @@ type Gate = {
   isClosing?: () => boolean;
 };
 
-/** Makes Nani's audio louder (phones played her too quietly). Frames are boosted in place. */
-function boosted(audio: ReadableStream<AudioFrameLike>, gain: number): ReadableStream<AudioFrameLike> {
+/** Makes Nani's audio louder (phones played her too quietly). Frames are boosted in place; gain 1 passes through. */
+function boosted<F extends { data: Int16Array }>(audio: ReadableStream<F> | null, gain: number): ReadableStream<F> | null {
+  if (!audio || gain === 1) return audio;
   return audio.pipeThrough(
-    new TransformStream<AudioFrameLike, AudioFrameLike>({
+    new TransformStream<F, F>({
       transform(frame, out) {
-        frame.data.set(louder(frame.data, gain));
+        louder(frame.data, gain, frame.data);
         out.enqueue(frame);
       },
     }),
   );
 }
-type AudioFrameLike = { data: Int16Array };
 
 export class NaniAgent extends voice.Agent {
   /** The safety verdict on the child's latest line. Nani's next reply is held until it is in. */
@@ -101,9 +101,7 @@ export class NaniAgent extends voice.Agent {
     text: Parameters<voice.Agent["ttsNode"]>[0],
     modelSettings: voice.ModelSettings,
   ): ReturnType<voice.Agent["ttsNode"]> {
-    const audio = await voice.Agent.default.ttsNode(this, text, modelSettings);
-    if (!audio || this.gain === 1) return audio;
-    return boosted(audio as never, this.gain) as never;
+    return boosted(await voice.Agent.default.ttsNode(this, text, modelSettings), this.gain);
   }
 }
 
@@ -122,9 +120,7 @@ export class LiveNaniAgent extends voice.Agent {
     audio: Parameters<voice.Agent["realtimeAudioOutputNode"]>[0],
     modelSettings: voice.ModelSettings,
   ): ReturnType<voice.Agent["realtimeAudioOutputNode"]> {
-    const out = await voice.Agent.default.realtimeAudioOutputNode(this, audio, modelSettings);
-    if (!out || this.gain === 1) return out;
-    return boosted(out as never, this.gain) as never;
+    return boosted(await voice.Agent.default.realtimeAudioOutputNode(this, audio, modelSettings), this.gain);
   }
 }
 
@@ -138,6 +134,44 @@ function textToSpeech(sp: SessionConfig["speech"]) {
   if (sp.kind === "sarvam") return new sarvam.TTS(sp.tts);
   const { model, voice, sampleRate, options } = sp.tts;
   return new inference.TTS({ model, voice: voice || undefined, sampleRate, modelOptions: options });
+}
+
+/** STT -> LLM -> TTS: Nani's replies wait for the safety gate (see NaniAgent). */
+function pipelineSession(vad: silero.VAD, cfg: SessionConfig) {
+  return new voice.AgentSession({
+    vad,
+    stt: speechToText(cfg.speech),
+    // Plain HTTP per request, not the plugin's long-lived WebSocket: after a network blip that socket went
+    // dead and a reply hung for 60 s (2026-12-08). A stuck request now gives up after 8 s and is retried.
+    llm: new openai.responses.LLM({ model: cfg.llm.model, reasoning: { effort: llmEffort() }, useWebSocket: false }),
+    connOptions: { llmConnOptions: { timeoutMs: 8_000, maxRetry: 2 } },
+    tts: textToSpeech(cfg.speech),
+    // Only LiveKit Inference voices can act out delivery; Sarvam (Hindi/Telugu) speaks the plain text.
+    expressive: cfg.speech.kind === "livekit" ? cfg.speech.expressive : false,
+    maxToolSteps: MAX_TOOL_STEPS,
+    userAwayTimeout: AWAY_SECONDS,
+    turnHandling: {
+      turnDetection: cfg.turnDetector ? new inference.TurnDetector() : "vad",
+      endpointing: cfg.endpointing,
+      interruption: { enabled: true, resumeFalseInterruption: true },
+      // The LLM must not see a line before the safety gate has run on it (a disclosure turn never reaches it).
+      preemptiveGeneration: { enabled: false },
+    },
+  });
+}
+
+/** GPT-Live: it decides its own turns; the VAD only lets the child cut Nani's audio (barge-in). */
+function liveSession(vad: silero.VAD, lang: StoryState["lang"]) {
+  const lv = liveConfig();
+  return new voice.AgentSession({
+    vad,
+    llm: new openai.realtime.GPTLiveModel({
+      model: lv.model,
+      voice: lv.voice,
+      responsesOptions: { model: lv.backend, instructions: liveBackendInstructions(lang) },
+    }),
+    userAwayTimeout: AWAY_SECONDS,
+  });
 }
 
 export default defineAgent({
@@ -161,7 +195,6 @@ export default defineAgent({
     await ctx.connect();
 
     const state = new StoryState(getLib(), settings);
-    const cfg = sessionConfig(settings);
 
     const ui = (m: UiMsg): Promise<void> =>
       (ctx.room.localParticipant?.sendText(JSON.stringify(m), { topic: UI_TOPIC }) ?? Promise.resolve())
@@ -169,38 +202,8 @@ export default defineAgent({
         .catch((e: unknown) => console.warn(`[nani] ui send failed (${e instanceof Error ? e.message : "error"})`));
 
     const live = liveEngine();
-    const lv = liveConfig();
-    const session = live
-      ? new voice.AgentSession({
-          // GPT-Live decides its own turns; the VAD only lets the child cut Nani's audio (barge-in).
-          vad: ctx.proc.userData.vad as silero.VAD,
-          llm: new openai.realtime.GPTLiveModel({
-            model: lv.model,
-            voice: lv.voice,
-            responsesOptions: { model: lv.backend, instructions: liveBackendInstructions(state.lang) },
-          }),
-          userAwayTimeout: AWAY_SECONDS,
-        })
-      : new voice.AgentSession({
-      vad: ctx.proc.userData.vad as silero.VAD,
-      stt: speechToText(cfg.speech),
-      // Plain HTTP per request, not the plugin's long-lived WebSocket: after a network blip that socket went
-      // dead and a reply hung for 60 s (2026-12-08). A stuck request now gives up after 8 s and is retried.
-      llm: new openai.responses.LLM({ model: cfg.llm.model, reasoning: { effort: llmEffort() }, useWebSocket: false }),
-      connOptions: { llmConnOptions: { timeoutMs: 8_000, maxRetry: 2 } },
-      tts: textToSpeech(cfg.speech),
-      // Only LiveKit Inference voices can act out delivery; Sarvam (Hindi/Telugu) speaks the plain text.
-      expressive: cfg.speech.kind === "livekit" ? cfg.speech.expressive : false,
-      maxToolSteps: MAX_TOOL_STEPS,
-      userAwayTimeout: AWAY_SECONDS,
-      turnHandling: {
-        turnDetection: cfg.turnDetector ? new inference.TurnDetector() : "vad",
-        endpointing: cfg.endpointing,
-        interruption: { enabled: true, resumeFalseInterruption: true },
-        // The LLM must not see a line before the safety gate has run on it (a disclosure turn never reaches it).
-        preemptiveGeneration: { enabled: false },
-      },
-    });
+    const vad = ctx.proc.userData.vad as silero.VAD;
+    const session = live ? liveSession(vad, state.lang) : pipelineSession(vad, sessionConfig(settings));
 
     const life = createLifecycle({
       session,
@@ -219,8 +222,10 @@ export default defineAgent({
       },
       awayMs: AWAY_SECONDS * 1000,
       clockMs: CLOCK_MS,
-      // GPT-Live has no TTS to say a fixed line: it is asked to say it.
-      ...(live ? { sayLine: (t: string) => session.generateReply({ instructions: `Say exactly this, gently and slowly, then stop: "${t}"` }) } : {}),
+      // GPT-Live has no TTS to say a fixed line: it is asked to say it (t is our own fixed text, never the child's).
+      sayLine: live
+        ? (t) => session.generateReply({ instructions: `Say exactly this, gently and slowly, then stop: "${t}"` })
+        : (t) => session.say(t, { allowInterruptions: false, addToChatCtx: false }),
     });
 
     const tools = makeTools(state, (m) => void ui(m), life.end);
@@ -244,8 +249,8 @@ export default defineAgent({
         if (!text) return;
         state.childSaid(text);
         if (life.isClosing()) return;
-        if (phraseRisk(text)) void life.disclose(text);
-        else void checkChild(text, riskClassifier).then((v) => (v === "disclosure" ? life.disclose(text) : undefined));
+        // checkChild runs the phrase list first, then the classifier.
+        void checkChild(text, riskClassifier).then((v) => (v === "disclosure" && !life.isClosing() ? life.disclose(text) : undefined));
       });
     }
 
@@ -271,16 +276,14 @@ export default defineAgent({
     await session.start({ agent, room: ctx.room });
     life.startClock();
     ctx.addShutdownCallback(async () => life.dispose());
-    if (live) {
-      if (offered.length) void ui({ type: "stories", cards: offered });
-      session.generateReply({ instructions: "Greet the child now, as your Start instruction says." });
-    } else {
-      session.generateReply({
-        instructions: state.childName
+    if (offered.length) void ui({ type: "stories", cards: offered });
+    session.generateReply({
+      instructions: live
+        ? "Greet the child now, as your Start instruction says."
+        : state.childName
           ? `Greet ${state.childName} warmly by name as Nani, in one or two short lines (don't ask their name), then offer stories.`
           : "Greet the child warmly as Nani, in one or two short lines, and ask their name.",
-      });
-    }
+    });
   },
 });
 

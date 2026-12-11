@@ -9,6 +9,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
+    "live:smoke": "tsx --env-file-if-exists=.env scripts/live-smoke.mts",
     "live:voice": "node --env-file-if-exists=.env scripts/create-live-voice.mts",
     "sarvam:hello": "node --env-file-if-exists=.env scripts/sarvam-hello.mts",
     "agent:dev": "tsx --env-file-if-exists=.env agent/main.ts dev",

@@ -3,7 +3,7 @@
  * (NANI_AGENT_NAME, e.g. nani-live), plays recorded child lines at set times, prints what Nani says (her live
  * captions) and what she shows on screen, and saves her audio to a WAV file.
  *
- *   npx tsx --env-file=.env scripts/live-smoke.mts <out.wav> <seconds> <at_s>:<child.wav> [<at_s>:<child.wav> ...]
+ *   npm run live:smoke -- <out.wav> <seconds> <at_s>:<child.wav> [<at_s>:<child.wav> ...]
  *
  * Child WAVs: 16-bit PCM mono. Costs a little real model time (about a minute of GPT-Live per run).
  */
@@ -51,9 +51,9 @@ for (const cue of cues) {
 
 const settings = { mainLang: "en", alsoFine: [], age: 9, ageBand: "8-9", priorities: ["calm"], lengthMin: 5, childName: process.env.CHILD ?? "Aarav" };
 const roomName = `nani-smoke-${Date.now()}`;
-const at = new AccessToken(key, secret, { identity: "child-smoke" });
-at.addGrant({ roomJoin: true, room: roomName, canPublish: true, canSubscribe: true, canPublishData: true });
-at.roomConfig = new RoomConfiguration({ agents: [new RoomAgentDispatch({ agentName: agent, metadata: JSON.stringify(settings) })] });
+const token = new AccessToken(key, secret, { identity: "child-smoke" });
+token.addGrant({ roomJoin: true, room: roomName, canPublish: true, canSubscribe: true, canPublishData: true });
+token.roomConfig = new RoomConfiguration({ agents: [new RoomAgentDispatch({ agentName: agent, metadata: JSON.stringify(settings) })] });
 
 const room = new Room();
 const t0 = Date.now();
@@ -87,7 +87,7 @@ room.registerTextStreamHandler("nani.ui", (reader) => {
   void reader.readAll().then((text) => console.log(`${stamp()} [screen] ${text.slice(0, 300)}`));
 });
 
-await room.connect(url, await at.toJwt(), { autoSubscribe: true, dynacast: false });
+await room.connect(url, await token.toJwt(), { autoSubscribe: true, dynacast: false });
 const source = new AudioSource(RATE, 1);
 const track = LocalAudioTrack.createAudioTrack("mic", source);
 const opts = new TrackPublishOptions();
