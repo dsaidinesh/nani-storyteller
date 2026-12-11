@@ -15,19 +15,21 @@ if (!key) {
 
 const prompt =
   "A warm, elderly Indian grandmother in her late sixties telling bedtime stories to her grandchild. " +
-  "Indian English accent with a soft Hindi lilt. Gentle, low-to-medium pitch, slightly breathy and soft, " +
+  "Indian English accent with a soft Telugu (South Indian) lilt. Gentle, low-to-medium pitch, slightly breathy and soft, " +
   "a little husky with age, smiling as she speaks. Slow, unhurried, affectionate pace with natural pauses; " +
   "quiet bedtime loudness, never shouting. Sounds kind, cosy and reassuring.";
 
 const script_hint =
-  "Arre beta, come, come, sit close to Nani. Tonight I will tell you a very special story. " +
-  "Once upon a time, in a little village by the river, there lived a clever crow. Hmm, and do you know what he did? " +
-  "Close your eyes now, and listen softly.";
+  "Ammo, come, kanna, sit close to Nani. Tonight I will tell you a nice story. " +
+  "One day, a little crow was very thirsty. He saw a pot. Hmm, what did he do? " +
+  "He put in one small stone. Then one more stone. Slowly, slowly, the water came up! " +
+  "The crow drank the water. He was so happy. Ammo, what a smart crow, no? " +
+  "Now close your eyes, kanna, and listen. Good night, my dear.";
 
 const res = await fetch("https://api.openai.com/v1/audio/voices", {
   method: "POST",
   headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
-  body: JSON.stringify({ type: "prompt", name: "nani-grandmother", prompt, model: "auto", script_hint }),
+  body: JSON.stringify({ type: "prompt", name: "nani-grandmother-te", prompt, model: "auto", script_hint }),
 });
 const body = (await res.json().catch(() => ({}))) as { id?: string; error?: { message?: string } };
 if (!res.ok || !body.id) {
