@@ -6,7 +6,7 @@ import type { PartOut, StoryEnd, StoryState } from "./state";
 
 const SKILL = z.enum(["recall", "prediction", "feelings", "reasoning", "new-words"]);
 
-const SPEAK_IN: Partial<Record<StoryState["lang"], string>> = {
+export const SPEAK_IN: Partial<Record<StoryState["lang"], string>> = {
   te: "Say this in Telugu, in Telugu script (తెలుగు) only: no Hindi, Tamil or other script.",
   hi: "Say this in Hindi, in Devanagari script (हिंदी) only.",
 };
@@ -18,6 +18,8 @@ const HINT: Record<string, string> = {
   no_story: "No story has started yet: call start_story first.",
   ask_first: "This is a question point: ask the child your one question now and wait. Call next_part after they answer.",
   story_finished: "The story is over: say its moral, then offer another story or say good night.",
+  already_started:
+    "That story has already started and Nani has its text: hand back only 'Carry on with the story.' and nothing else.",
   too_soon: "Not yet: first hand back the part you have, so Nani can tell the child the part you have. One part per hand-off.",
 };
 
@@ -44,26 +46,74 @@ export type ToolOptions = {
   throughQuestion?: boolean;
 };
 
-/** This part, then the following ones up to a question point or the end (with the moral when it ends). */
-function throughQuestion(state: StoryState, first: PartOut): PartOut & { storyEnd?: StoryEnd } {
+/** What a story step hands out: a part (maybe several joined), or just the end of the story. */
+export type StoryStep = (PartOut & { storyEnd?: StoryEnd }) | StoryEnd;
+
+const words = (t: string) => t.split(/\s+/).filter(Boolean).length;
+
+/**
+ * This part, then the following ones up to a question point or the end (with the moral when it ends). With
+ * `maxWords`, it also stops before going over that many words (a line spoken to GPT-Live is capped at 500 tokens):
+ * the story then simply goes on (storyGoesOn) and the next step brings the rest.
+ */
+function throughQuestion(state: StoryState, first: PartOut, maxWords = Infinity): PartOut & { storyEnd?: StoryEnd } {
   const parts = [first];
   let last = first;
+  let count = words(first.text);
   while (!last.askHere && !last.isLast) {
+    const nextWords = state.peekWords();
+    if (count + nextWords > maxWords) break;
     last = state.next() as PartOut; // not past the last part, so a part
+    count += nextWords;
     parts.push(last);
   }
   const storyEnd = last.isLast ? (state.next() as StoryEnd) : undefined;
   return { ...last, part: first.part, text: parts.map((p) => p.text).join("\n\n"), ...(storyEnd ? { storyEnd } : {}) };
 }
 
+/**
+ * Starting a story and getting its next part, shared by Nani's tools and (GPT-Live) the agent's own code, which
+ * runs them itself for taps and stalls. Failures throw llm.ToolError with a hint Nani's helper can act on.
+ */
+export function makeStorySteps(state: StoryState, ui: (m: UiMsg) => void, opts: ToolOptions = {}) {
+  let lastPartAt = 0;
+  const through = (step: PartOut | StoryEnd, maxWords?: number): StoryStep =>
+    opts.throughQuestion && !("done" in step) ? throughQuestion(state, step, maxWords) : step;
+  return {
+    start(id: string, maxWords?: number): StoryStep {
+      // A late hand-off (or a tap and a spoken pick together) must not restart the story being told.
+      if (state.current?.id === id && state.storyUnderWay) throw new llm.ToolError(HINT.already_started!);
+      const out = through(
+        guard(() => state.start(id)),
+        maxWords,
+      );
+      lastPartAt = Date.now();
+      ui({ type: "stories", cards: [] });
+      return out;
+    },
+    next(maxWords?: number): StoryStep {
+      if (opts.minPartGapMs && Date.now() - lastPartAt < opts.minPartGapMs) throw new llm.ToolError(HINT.too_soon!);
+      const out = through(
+        guard(() => state.next()),
+        maxWords,
+      );
+      lastPartAt = Date.now();
+      ui({ type: "choices", options: [] });
+      return out;
+    },
+  };
+}
+
+export type StorySteps = ReturnType<typeof makeStorySteps>;
+
 export function makeTools(
   state: StoryState,
   ui: (m: UiMsg) => void,
   end: (reason: EndReason) => Promise<void>,
   opts: ToolOptions = {},
+  steps: StorySteps = makeStorySteps(state, ui, opts),
 ) {
   let ended = false;
-  let lastPartAt = 0;
   // Story results arrive in English; translating them is where a Telugu or Hindi session drifts into another
   // language (an eval saw whole Tamil sentences). Each one restates the session's language and script.
   const speakIn = SPEAK_IN[state.lang];
@@ -98,25 +148,12 @@ export function makeTools(
     start_story: llm.tool({
       description: "Start telling a story the child picked. Returns its first part.",
       parameters: z.object({ id: z.string().describe("The story id from list_stories") }),
-      execute: async ({ id }) => {
-        const first = guard(() => state.start(id));
-        const part = opts.throughQuestion ? throughQuestion(state, first) : first;
-        lastPartAt = Date.now();
-        ui({ type: "stories", cards: [] });
-        return { ...part, ...timeNote() };
-      },
+      execute: async ({ id }) => ({ ...steps.start(id), ...timeNote() }),
     }),
 
     next_part: llm.tool({
       description: "Get the next part of the story. Call it right after telling a part whose askHere is false, or once the child has answered your question.",
-      execute: async () => {
-        if (opts.minPartGapMs && Date.now() - lastPartAt < opts.minPartGapMs) throw new llm.ToolError(HINT.too_soon!);
-        const next = guard(() => state.next());
-        const out = opts.throughQuestion && !("done" in next) ? throughQuestion(state, next) : next;
-        lastPartAt = Date.now();
-        ui({ type: "choices", options: [] });
-        return { ...out, ...timeNote() };
-      },
+      execute: async () => ({ ...steps.next(), ...timeNote() }),
     }),
 
     show_choices: llm.tool({

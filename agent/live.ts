@@ -44,8 +44,10 @@ const HANDOFF = [
   "- the child seems stuck on your question (the helper shows tap-able answers on the screen);",
   "- the child says their name is something else;",
   "- you have said good night (the helper closes the book).",
-  "While the helper works, say one short warm line ('Hmm, one moment, kanna...') and wait. Greetings, " +
-    "small talk and the child's questions you answer yourself, without handing off.",
+  "Hand off quietly: at most a soft 'Hmm...'. Never say 'one moment', that you are looking or that you are " +
+    "waiting: the next part comes to you by itself. Sometimes an instruction gives you the next part directly " +
+    "(after the child taps the screen): tell it the same way. Greetings, small talk and the child's questions you " +
+    "answer yourself, without handing off.",
 ].join("\n");
 
 const STORY = [
@@ -119,6 +121,8 @@ export function liveBackendInstructions(lang: StoryLang, offered: StoryCard[] = 
     "- The child answered Nani's question: call note_answer (predictions and feelings: any real try is got-it), then next_part.",
     "- The child is stuck on a question: call show_choices with two or three short options (an emoji and one or two words).",
     "- The child gave a different name: call set_child_name.",
+    "- Story parts are sometimes given to Nani directly (when the child taps the screen). If start_story says the " +
+      "story has already started, or next_part says not yet or to ask first, hand back only: 'Carry on with the story.'",
     "- Nani said good night, the child wants to stop, or a tool says time is up: call end_session.",
     "Your hand-back note:",
     "- After start_story or next_part: 'Tell this part:' then the text in full (it may be several parts: keep them all, " +

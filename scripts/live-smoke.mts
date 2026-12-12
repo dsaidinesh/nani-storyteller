@@ -5,7 +5,8 @@
  *
  *   npm run live:smoke -- <out.wav> <seconds> <at_s>:<child.wav> [<at_s>:<child.wav> ...] [<at_s>:tap:stop]
  *
- * A cue "<at_s>:tap:stop" presses the child's Stop button at that time.
+ * Taps at a time: "<at_s>:tap:stop" presses the Stop button, "<at_s>:tap:pick" taps the first story card shown,
+ * "<at_s>:tap:choice" taps the first answer chip shown.
  *
  * Child WAVs: 16-bit PCM mono. Costs a little real model time (about a minute of GPT-Live per run).
  */
@@ -45,6 +46,9 @@ const RATE = 48000;
 const FRAME = RATE / 100; // 10 ms
 const timeline = new Int16Array(RATE * seconds);
 const taps: { at: number; type: string }[] = [];
+/** The first story card and answer chip on screen, for "tap:pick" and "tap:choice". */
+let firstCard: string | undefined;
+let firstChoice: string | undefined;
 for (const cue of cues) {
   const cut = cue.indexOf(":");
   const at = Number(cue.slice(0, cut));
@@ -91,7 +95,12 @@ process.on("uncaughtException", (e) => {
   if (!String(e).includes("Disconnected")) throw e;
 });
 room.registerTextStreamHandler("nani.ui", (reader) => {
-  void reader.readAll().then((text) => console.log(`${stamp()} [screen] ${text.slice(0, 300)}`));
+  void reader.readAll().then((text) => {
+    console.log(`${stamp()} [screen] ${text.slice(0, 300)}`);
+    const m = JSON.parse(text) as { type: string; cards?: { id: string }[]; options?: { label: string }[] };
+    if (m.type === "stories" && m.cards?.length) firstCard = m.cards[0]!.id;
+    if (m.type === "choices" && m.options?.length) firstChoice = m.options[0]!.label;
+  });
 });
 
 await room.connect(url, await token.toJwt(), { autoSubscribe: true, dynacast: false });
@@ -103,8 +112,10 @@ await room.localParticipant!.publishTrack(track, opts);
 console.log(`${stamp()} joined ${roomName}, agent ${agent}`);
 for (const t of taps)
   setTimeout(() => {
-    console.log(`${stamp()} [tap] ${t.type}`);
-    void room.localParticipant!.sendText(JSON.stringify({ type: t.type }), { topic: "nani.tap" });
+    const msg =
+      t.type === "pick" ? { type: "pick", storyId: firstCard } : t.type === "choice" ? { type: "choice", label: firstChoice ?? "Yes" } : { type: t.type };
+    console.log(`${stamp()} [tap] ${JSON.stringify(msg)}`);
+    void room.localParticipant!.sendText(JSON.stringify(msg), { topic: "nani.tap" });
   }, t.at * 1000);
 
 for (let i = 0; i + FRAME <= timeline.length; i += FRAME) {

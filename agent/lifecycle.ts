@@ -35,6 +35,17 @@ export type LifecycleDeps = {
   storyGoesOn?: () => boolean;
   /** Time since the last story part was handed out (GPT-Live's stall watch). */
   msSinceLastPart?: () => number;
+  /**
+   * GPT-Live: run a story step in our own code and get the line Nani should follow to tell it (null: nothing to
+   * do, e.g. that story is already being told). Throws when the step can't run. See direct.ts for why.
+   */
+  direct?: {
+    pick(storyId: string): string | null;
+    answer(label: string): string | null;
+    goOn(): string | null;
+  };
+  /** GPT-Live: Nani's helper is working on a hand-off right now (its next part may be on the way). */
+  handoffBusy?: () => boolean;
   /** After the session has closed: leave the room and end the job. */
   leave: (reason: string) => Promise<void>;
   /** Silence after the check-in before the good night. */
@@ -58,10 +69,12 @@ const SHORT_LINE_WORDS = 6;
 /** How long after "stop" a yes still counts as the answer. */
 const STOP_CONFIRM_MS = 20_000;
 
-const CARRY_ON = "Carry on with the story now: hand off to your helper for the next part. Don't ask if the child is there.";
-
-/** A part takes 10-20 s to tell: no new part for this long means the hand-off for the next one got stuck. */
-const STALL_MS = 40_000;
+/**
+ * GPT-Live's stall watch: a story with its next part due, Nani listening, nobody talking and no hand-off under way
+ * for this long means her hand-off never happened ("one moment, kanna", then silence): our code tells the next part.
+ */
+export const STALL_QUIET_MS = 7_000;
+const STALL_TICK_MS = 1_000;
 
 const CHECK_IN =
   "The child has been quiet for a while. In one short, soft line, check whether they are still there.";
@@ -78,7 +91,13 @@ export function createLifecycle(d: LifecycleDeps) {
   let closing = false;
   let disclosing = false;
   let checkedIn = false;
-  let lastNudgeAt = 0;
+  /** When our code last gave Nani a story step to tell (taps, stalls). */
+  let lastDirectAt = 0;
+  /** The agent's and the child's speaking state, and when either last changed (GPT-Live's stall watch). */
+  let agentState = "initializing";
+  let childSpeaking = false;
+  let lastActivityAt = Date.now();
+  let stallClock: ReturnType<typeof setInterval> | undefined;
   /** When the child last asked to stop (Nani then asks "shall we stop?"); 0 when not pending. */
   let stopAskedAt = 0;
   let silenceTimer: ReturnType<typeof setTimeout> | undefined;
@@ -92,6 +111,8 @@ export function createLifecycle(d: LifecycleDeps) {
     clearSilence();
     clearInterval(clock);
     clock = undefined;
+    clearInterval(stallClock);
+    stallClock = undefined;
   };
 
   /** generateReply, or null when the session can't take one (closed, or it threw). */
@@ -114,6 +135,39 @@ export function createLifecycle(d: LifecycleDeps) {
     }
   };
   const playout = (h: HandleLike | null) => (h ? h.waitForPlayout().catch(() => undefined) : Promise.resolve());
+
+  /**
+   * Runs a story step in our code and asks Nani to tell it: "told", "nothing" (nothing to tell) or "failed" (no
+   * direct path, or the step threw: the caller may fall back to the old way).
+   */
+  const tellDirect = (
+    step: (dir: NonNullable<LifecycleDeps["direct"]>) => string | null,
+    what: string,
+  ): "told" | "nothing" | "failed" => {
+    if (!d.direct) return "failed";
+    let line: string | null;
+    try {
+      line = step(d.direct);
+    } catch (e) {
+      warn(`direct ${what} failed`, e);
+      return "failed";
+    }
+    if (line === null) return "nothing";
+    lastDirectAt = Date.now();
+    console.info(`[nani] told directly (${what})`);
+    reply({ instructions: line });
+    return "told";
+  };
+
+  /** The next part is due, but nothing has happened for a while: the hand-off got lost. */
+  const stalled = (now: number): boolean =>
+    !!d.storyGoesOn?.() &&
+    agentState === "listening" &&
+    !childSpeaking &&
+    !d.handoffBusy?.() &&
+    now - lastActivityAt >= STALL_QUIET_MS &&
+    now - lastDirectAt >= STALL_QUIET_MS &&
+    (d.msSinceLastPart?.() ?? 0) >= STALL_QUIET_MS;
 
   const sendEnd = async (reason: EndReason) => {
     await d.ui({ type: "recap", recap: d.recap() });
@@ -196,23 +250,33 @@ export function createLifecycle(d: LifecycleDeps) {
       checkedIn = false;
       clearSilence();
       if (!interrupt()) return; // Nani's current line can't be cut: drop the tap.
+      lastActivityAt = Date.now();
       // Only an answer the child chose counts as their words; a story id is not something they said.
       if (tap.type === "choice") d.childSaid(tap.label);
+      // GPT-Live: our code runs the step (see direct.ts); a pick of the story already being told needs nothing.
+      // If it can't (no story mid-way, a pick while another story runs), Nani gets the tap the old way.
+      const direct =
+        tap.type === "pick"
+          ? tellDirect((dir) => dir.pick(tap.storyId), "pick")
+          : tellDirect((dir) => dir.answer(tap.label), "answer");
+      if (direct !== "failed") return;
       const said = tap.type === "pick" ? `(tapped) I pick the story with id ${tap.storyId}` : `(tapped) ${tap.label}`;
       reply({ userInput: said });
     },
 
     /** The SDK's user state: "away" after silence on both sides, "speaking" when the child talks. */
     onUserState(state: string): void {
+      lastActivityAt = Date.now();
+      childSpeaking = state === "speaking";
       if (state === "speaking") {
         checkedIn = false;
         clearSilence();
         return;
       }
       if (state !== "away" || closing || checkedIn) return;
-      // GPT-Live sometimes ends a part without handing off for the next one: the story just goes on.
+      // A quiet pause mid-story is a lost hand-off, not a child who left: the story just goes on.
       if (d.storyGoesOn?.()) {
-        reply({ instructions: CARRY_ON });
+        tellDirect((dir) => dir.goOn(), "away");
         return;
       }
       checkedIn = true;
@@ -224,23 +288,27 @@ export function createLifecycle(d: LifecycleDeps) {
       });
     },
 
+    /** The agent's state from the SDK (initializing, listening, thinking, speaking). */
+    onAgentState(state: string): void {
+      agentState = state;
+      lastActivityAt = Date.now();
+    },
+
     /**
-     * The hard stop: the parent's length + 5 minutes, whatever is happening. Fires once. Also GPT-Live's stall
-     * watch: a story mid-way with no new part for 40 s gets a nudge to carry on (at most every 40 s).
+     * The hard stop: the parent's length + 5 minutes, whatever is happening. Fires once. With a direct path
+     * (GPT-Live), also the stall watch: see STALL_QUIET_MS.
      */
     startClock(): void {
       clearInterval(clock);
       clock = setInterval(() => {
         if (closing) return;
-        if (d.pastHardStop()) {
-          void goodnight(GOODNIGHT_TIMEOUT, "timeout");
-          return;
-        }
-        const since = d.msSinceLastPart?.();
-        if (since === undefined || since < STALL_MS || !d.storyGoesOn?.() || Date.now() - lastNudgeAt < STALL_MS) return;
-        lastNudgeAt = Date.now();
-        reply({ instructions: CARRY_ON });
+        if (d.pastHardStop()) void goodnight(GOODNIGHT_TIMEOUT, "timeout");
       }, d.clockMs);
+      clearInterval(stallClock);
+      if (!d.direct) return;
+      stallClock = setInterval(() => {
+        if (!closing && !d.pastHardStop() && stalled(Date.now())) tellDirect((dir) => dir.goOn(), "stall");
+      }, STALL_TICK_MS);
     },
 
     /** The job is shutting down (its room is gone): stop every timer, touch nothing else. */

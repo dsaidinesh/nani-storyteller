@@ -151,6 +151,17 @@ export class StoryState {
     return !!this.story && !this.finished && !this.waitingForChild;
   }
 
+  /** A story has started and is not over yet (it may be waiting for the child's answer). */
+  get storyUnderWay(): boolean {
+    return !!this.story && !this.finished;
+  }
+
+  /** Words in the next part of the current story (0 when there is none). */
+  peekWords(): number {
+    const t = this.story?.parts[this.told_parts];
+    return t ? t.split(/\s+/).filter(Boolean).length : 0;
+  }
+
   /** Parts of the current story told so far (0 before a story). */
   get partsTold(): number {
     return this.told_parts;
@@ -178,11 +189,15 @@ export class StoryState {
     return this.tally();
   }
 
-  childSaid(text: string): void {
+  /**
+   * A line the child said or tapped. `answers` false: heard while Nani was talking (maybe her own voice echoed
+   * back), so it is kept for the recap but doesn't count as the answer to her question.
+   */
+  childSaid(text: string, answers = true): void {
     const t = text.trim();
     if (!t) return;
     this.childLines.push(t);
-    this.waitingForChild = false;
+    if (answers) this.waitingForChild = false;
   }
 
   flag(words: string): void {

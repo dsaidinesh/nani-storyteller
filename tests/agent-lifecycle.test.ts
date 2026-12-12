@@ -43,7 +43,17 @@ const flush = async () => {
   for (let i = 0; i < 10; i++) await Promise.resolve();
 };
 
-function setup(o: { pastHardStop?: () => boolean; storyGoesOn?: () => boolean; msSinceLastPart?: () => number } = {}) {
+type Direct = NonNullable<Parameters<typeof createLifecycle>[0]["direct"]>;
+
+function setup(
+  o: {
+    pastHardStop?: () => boolean;
+    storyGoesOn?: () => boolean;
+    msSinceLastPart?: () => number;
+    direct?: Direct;
+    handoffBusy?: () => boolean;
+  } = {},
+) {
   const f = fakeSession();
   const ui: UiMsg[] = [];
   const flags: SafetyFlag[] = [];
@@ -59,6 +69,8 @@ function setup(o: { pastHardStop?: () => boolean; storyGoesOn?: () => boolean; m
     pastHardStop: o.pastHardStop ?? (() => false),
     storyGoesOn: o.storyGoesOn,
     msSinceLastPart: o.msSinceLastPart,
+    direct: o.direct,
+    handoffBusy: o.handoffBusy,
     disclosureText: "Please tell a grown-up you trust.",
     sayLine: (text) => f.session.say(text),
     leave,
@@ -288,46 +300,125 @@ describe("the child wants to stop", () => {
   });
 });
 
-describe("a quiet pause in the middle of a story", () => {
-  it("Nani carries on with the story instead of asking 'are you there?'", async () => {
-    const t = setup({ storyGoesOn: () => true });
-    t.lc.onUserState("away");
+/** A direct path (GPT-Live) whose steps the test controls. */
+function direct(over: Partial<Direct> = {}): Direct {
+  return {
+    pick: vi.fn((id: string) => `TELL story ${id}`),
+    answer: vi.fn((label: string) => `TELL after ${label}`),
+    goOn: vi.fn(() => "TELL next part"),
+    ...over,
+  };
+}
+const instructions = (t: ReturnType<typeof setup>) => t.replies.map((r) => r.opts.instructions);
+
+describe("GPT-Live taps: our code runs the story step and Nani tells it", () => {
+  it("a tapped story card starts the story at once, not as words for Nani to pass on", () => {
+    const dir = direct();
+    const t = setup({ direct: dir });
+    t.lc.onTap({ type: "pick", storyId: "thirsty_crow" });
+    expect(dir.pick).toHaveBeenCalledWith("thirsty_crow");
     expect(t.replies).toHaveLength(1);
-    expect(String(t.replies[0].opts.instructions)).toMatch(/next part/);
-    t.replies[0].h.done();
-    await flush();
-    await vi.advanceTimersByTimeAsync(60_000);
-    expect(t.session.shutdown).not.toHaveBeenCalled();
+    expect(t.replies[0].opts).toEqual({ instructions: "TELL story thirsty_crow" });
   });
 
-  it("outside a story (or waiting for an answer) it is the usual check-in", () => {
-    const t = setup({ storyGoesOn: () => false });
-    t.lc.onUserState("away");
-    expect(String(t.replies[0].opts.instructions)).toMatch(/still there/);
+  it("a tapped answer is the child's words, and the next part comes with it", () => {
+    const dir = direct();
+    const t = setup({ direct: dir });
+    t.lc.onTap({ type: "choice", label: "Water" });
+    expect(t.childSaid).toHaveBeenCalledWith("Water");
+    expect(dir.answer).toHaveBeenCalledWith("Water");
+    expect(instructions(t)).toEqual(["TELL after Water"]);
+  });
+
+  it("a tap on the story already being told does nothing", () => {
+    const t = setup({ direct: direct({ pick: vi.fn(() => null) }) });
+    t.lc.onTap({ type: "pick", storyId: "thirsty_crow" });
+    expect(t.replies).toHaveLength(0);
+  });
+
+  it("when the step can't run (e.g. another story is mid-way), Nani gets the tap the old way", () => {
+    const fail = () => {
+      throw new Error("story_in_progress");
+    };
+    const t = setup({ direct: direct({ pick: vi.fn(fail), answer: vi.fn(fail) }) });
+    t.lc.onTap({ type: "pick", storyId: "lion_mouse" });
+    t.lc.onTap({ type: "choice", label: "Water" });
+    expect(t.replies.map((r) => r.opts.userInput)).toEqual(["(tapped) I pick the story with id lion_mouse", "(tapped) Water"]);
   });
 });
 
-describe("a story stuck between parts", () => {
-  it("after 40 s with no new part, Nani is told to carry on; at most once every 40 s", async () => {
-    let since = 10_000;
-    const t = setup({ storyGoesOn: () => true, msSinceLastPart: () => since });
+describe("GPT-Live stall watch: a lost hand-off doesn't need the child to say 'go on'", () => {
+  const stalledSetup = (o: { goesOn?: () => boolean; busy?: () => boolean; since?: () => number } = {}) => {
+    const dir = direct();
+    const t = setup({ direct: dir, storyGoesOn: o.goesOn ?? (() => true), msSinceLastPart: o.since ?? (() => 60_000), handoffBusy: o.busy });
     t.lc.startClock();
-    await vi.advanceTimersByTimeAsync(15_000);
+    t.lc.onAgentState("listening");
+    return { t, dir };
+  };
+
+  it("7 s of quiet with the next part due: our code tells the next part, once", async () => {
+    const { t, dir } = stalledSetup();
+    await vi.advanceTimersByTimeAsync(6_000);
     expect(t.replies).toHaveLength(0);
-    since = 41_000;
-    await vi.advanceTimersByTimeAsync(15_000);
-    expect(t.replies).toHaveLength(1);
-    expect(String(t.replies[0].opts.instructions)).toMatch(/next part/);
-    await vi.advanceTimersByTimeAsync(15_000);
-    expect(t.replies).toHaveLength(1);
-    await vi.advanceTimersByTimeAsync(30_000);
-    expect(t.replies).toHaveLength(2);
+    await vi.advanceTimersByTimeAsync(1_500);
+    expect(instructions(t)).toEqual(["TELL next part"]);
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(dir.goOn).toHaveBeenCalledTimes(1);
   });
 
-  it("no nudge outside a story or while waiting for the child's answer", async () => {
-    const t = setup({ storyGoesOn: () => false, msSinceLastPart: () => 99_000 });
+  it("waits while Nani speaks, the child speaks, or a hand-off is under way", async () => {
+    let busy = true;
+    const { t } = stalledSetup({ busy: () => busy });
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(t.replies).toHaveLength(0); // hand-off under way
+    busy = false;
+    t.lc.onAgentState("speaking");
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(t.replies).toHaveLength(0); // Nani talking
+    t.lc.onAgentState("listening");
+    t.lc.onUserState("speaking");
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(t.replies).toHaveLength(0); // the child talking
+    t.lc.onUserState("listening");
+    await vi.advanceTimersByTimeAsync(7_500);
+    expect(t.replies).toHaveLength(1);
+  });
+
+  it("nothing outside a story, while waiting for the child's answer, or right after a part", async () => {
+    const a = stalledSetup({ goesOn: () => false });
+    const b = stalledSetup({ since: () => 2_000 });
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(a.t.replies).toHaveLength(0);
+    expect(b.t.replies).toHaveLength(0);
+  });
+
+  it("a tap just now counts as activity: no stall push on top of it", async () => {
+    const { t } = stalledSetup();
+    await vi.advanceTimersByTimeAsync(6_500);
+    t.lc.onTap({ type: "choice", label: "Water" });
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(instructions(t)).toEqual(["TELL after Water"]);
+  });
+
+  it("the SDK's 'away' mid-story also goes on with the story, never 'are you there?'", () => {
+    const { t } = stalledSetup();
+    t.lc.onUserState("away");
+    expect(instructions(t)).toEqual(["TELL next part"]);
+  });
+
+  it("the pipeline (no direct path) has no stall watch and keeps its check-in", async () => {
+    const t = setup({ storyGoesOn: () => true, msSinceLastPart: () => 60_000 });
     t.lc.startClock();
-    await vi.advanceTimersByTimeAsync(60_000);
+    t.lc.onAgentState("listening");
+    await vi.advanceTimersByTimeAsync(30_000);
     expect(t.replies).toHaveLength(0);
+  });
+});
+
+describe("a quiet pause outside a story", () => {
+  it("is the usual check-in", () => {
+    const t = setup({ storyGoesOn: () => false });
+    t.lc.onUserState("away");
+    expect(String(t.replies[0].opts.instructions)).toMatch(/still there/);
   });
 });

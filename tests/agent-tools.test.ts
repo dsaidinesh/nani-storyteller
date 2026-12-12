@@ -2,7 +2,8 @@ import { describe, it, expect, vi } from "vitest";
 import { llm } from "@livekit/agents";
 import { loadLibrary } from "@/lib/library";
 import { StoryState } from "../agent/state";
-import { makeTools } from "../agent/tools";
+import { makeStorySteps, makeTools } from "../agent/tools";
+import { tellLine } from "../agent/direct";
 import { jobLoad, sessionConfig } from "../agent/config";
 import type { UiMsg } from "@/lib/live/protocol";
 import type { ParentSettings } from "@/lib/types";
@@ -241,5 +242,86 @@ describe("GPT-Live: parts up to the next question in one go", () => {
     const rest = (await call("next_part")) as { text: string; storyEnd?: unknown };
     expect(rest.text).toBe(story.parts.slice(3).join("\n\n"));
     expect(rest.storyEnd).toBeDefined();
+  });
+});
+
+describe("GPT-Live story steps run from our own code (taps, stalls)", () => {
+  const steps = (priorities: ParentSettings["priorities"]) => {
+    const state = new StoryState(lib, settings({ priorities, age: 12 }), Date.now, Math.random, true);
+    const ui: UiMsg[] = [];
+    return { state, ui, steps: makeStorySteps(state, (m) => ui.push(m), { throughQuestion: true }) };
+  };
+  const wordCount = (t: string) => t.split(/\s+/).filter(Boolean).length;
+
+  it("a word cap stops before going over it; the story then goes on and the next step brings the rest", () => {
+    const { state, steps: st } = steps(["calm"]); // no questions: the whole story would come at once
+    const story = lib.find((s) => s.id === "unforgiving_monkey")!; // the longest story
+    const first = st.start(story.id, 120);
+    if ("done" in first) throw new Error("expected a part");
+    expect(wordCount(first.text)).toBeLessThanOrEqual(120);
+    expect(first.storyEnd).toBeUndefined();
+    expect(state.storyGoesOn).toBe(true);
+    const rest = st.next(1_000);
+    if ("done" in rest) throw new Error("expected a part");
+    expect(`${first.text}\n\n${rest.text}`).toBe(story.parts.join("\n\n"));
+    expect(rest.storyEnd?.moral).toBe(story.moral);
+  });
+
+  it("always gives at least one part, even one longer than the cap", () => {
+    const { steps: st } = steps(["calm"]);
+    const first = st.start("thirsty_crow", 1);
+    if ("done" in first) throw new Error("expected a part");
+    expect(first.text).toBe(lib.find((s) => s.id === "thirsty_crow")!.parts[0]);
+  });
+
+  it("starting the story already being told is refused with a hint, and changes nothing", () => {
+    const { state, steps: st } = steps(["values"]);
+    st.start("thirsty_crow");
+    const told = state.partsTold;
+    expect(() => st.start("thirsty_crow")).toThrow(/already started/);
+    expect(state.partsTold).toBe(told);
+  });
+
+  it("the tools and our code share one story: a tool after a direct step carries on from it", async () => {
+    const state = new StoryState(lib, settings({ priorities: ["values"] }));
+    const st = makeStorySteps(state, () => {}, { throughQuestion: true });
+    const tools = makeTools(state, () => {}, vi.fn().mockResolvedValue(undefined), {}, st);
+    st.start("thirsty_crow");
+    const exec = (name: keyof typeof tools, args: Record<string, unknown> = {}) =>
+      (tools[name] as unknown as { execute: (a: unknown, o: unknown) => Promise<unknown> }).execute(args, {
+        ctx: { waitForPlayout: () => Promise.resolve() },
+        toolCallId: "t",
+      });
+    await expect(exec("start_story", { id: "thirsty_crow" })).rejects.toThrow(/already started/);
+    await expect(exec("next_part")).rejects.toThrow(/ask the child/); // still waiting for the answer
+  });
+});
+
+describe("tellLine: what Nani is asked to say for a story step", () => {
+  const part = { storyId: "x", title: "X", part: 1, of: 5, text: "Once upon a time.", isLast: false, askHere: true, tally: {} as never, timeLeftMin: 5 };
+
+  it("a tapped card: a word about the choice, the text, then one question", () => {
+    const line = tellLine(part, { kind: "pick", title: "The Thirsty Crow" });
+    expect(line).toMatch(/tapped the story "The Thirsty Crow"/);
+    expect(line).toContain("Once upon a time.");
+    expect(line).toMatch(/one short question/);
+    expect(line).not.toMatch(/one moment/i);
+  });
+
+  it("the end of the story: the moral, then another story or good night", () => {
+    const end = { done: true as const, moral: "Think hard.", quiz: { question: "q", answer: "a" }, canOfferAnother: false };
+    expect(tellLine({ ...part, askHere: false, storyEnd: end }, { kind: "goOn" })).toMatch(/moral simply: "Think hard."[\s\S]*good night/);
+    expect(tellLine({ ...end, canOfferAnother: true }, { kind: "answer", label: "Water" })).toMatch(/tapped the answer "Water"[\s\S]*story is over[\s\S]*one more story/);
+  });
+
+  it("restates the session language when there is one", () => {
+    expect(tellLine(part, { kind: "goOn" }, "Say this in Telugu.")).toContain("Say this in Telugu.");
+  });
+
+  it("the longest story told whole fits GPT-Live's 500-token line (about 4 characters a token)", () => {
+    const story = [...lib].sort((a, b) => b.parts.join(" ").length - a.parts.join(" ").length)[0]!;
+    const st = makeStorySteps(new StoryState(lib, settings({ priorities: ["calm"], age: 12 }), Date.now, Math.random, true), () => {}, { throughQuestion: true });
+    const line = tellLine(st.start(story.id, 260), { kind: "pick", title: story.title }, "Say this in Telugu, in Telugu script only.");
+    expect(line.length / 4).toBeLessThan(500);
   });
 });

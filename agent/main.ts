@@ -16,12 +16,13 @@ import { agentName, parseMsg, type StoryCard, TAP_TOPIC, UI_TOPIC, type UiMsg } 
 import { parseSettings } from "@/lib/story/settings";
 import { jobLoad, liveConfig, llmEffort, sessionConfig, liveEngine, type SessionConfig } from "./config";
 import { buildInstructions } from "./instructions";
+import { DIRECT_MAX_WORDS, tellLine } from "./direct";
 import { createLifecycle } from "./lifecycle";
 import { liveBackendInstructions, liveVoiceInstructions } from "./live";
 import { buildRecap } from "./recap";
 import { type Backstop, checkChild, DISCLOSURE_TEXT, holdUntilSafe, phraseRisk, riskClassifier } from "./safety";
 import { StoryState } from "./state";
-import { makeTools } from "./tools";
+import { makeStorySteps, makeTools, SPEAK_IN } from "./tools";
 import { louder, outputGain } from "./volume";
 
 /** Seconds of silence (both sides) before the check-in, and again after it before the good night. */
@@ -165,6 +166,39 @@ function pipelineSession(vad: silero.VAD, cfg: SessionConfig) {
 /** A story part (about 35 words) takes Nani 10+ seconds to tell; the next one can't be due sooner than this. */
 const MIN_PART_GAP_MS = 4_000;
 
+/** A hand-off still open after this long is taken as lost (its helper never answered). */
+const HANDOFF_MAX_MS = 20_000;
+
+/**
+ * GPT-Live's hand-offs to its helper, from the model's server events: whether one is under way (the stall watch
+ * waits for it), and a log line for each so a session's stalls can be read back afterwards.
+ */
+function watchHandoffs(source: { on(event: string, f: (ev: unknown) => void): unknown }) {
+  const open = new Map<string, number>();
+  source.on("openai_server_event_received", (raw) => {
+    const ev = raw as { type?: string; delegation?: { id?: string }; delegation_id?: string; event?: { type?: string } };
+    if (ev.type === "session.delegation.created" && ev.delegation?.id) {
+      open.set(ev.delegation.id, Date.now());
+      console.info(`[nani] hand-off ${ev.delegation.id} started`);
+      return;
+    }
+    const inner = ev.type === "response.event" ? ev.event?.type : undefined;
+    if (ev.delegation_id && (inner === "response.completed" || inner === "response.failed" || inner === "response.incomplete")) {
+      const at = open.get(ev.delegation_id);
+      if (at === undefined) return; // already closed (a hand-off's response can complete more than once)
+      open.delete(ev.delegation_id);
+      console.info(`[nani] hand-off ${ev.delegation_id} ${inner.slice(9)} after ${Date.now() - at} ms`);
+    }
+  });
+  return {
+    busy(): boolean {
+      const now = Date.now();
+      for (const [id, at] of open) if (now - at > HANDOFF_MAX_MS) open.delete(id);
+      return open.size > 0;
+    },
+  };
+}
+
 /** GPT-Live: it decides its own turns; the VAD only lets the child cut Nani's audio (barge-in). */
 function liveSession(vad: silero.VAD, lang: StoryState["lang"], offered: StoryCard[]) {
   const lv = liveConfig();
@@ -215,6 +249,10 @@ export default defineAgent({
     // GPT-Live: tonight's stories are chosen first, so both Nani and her helper know them (in order).
     const offered = live ? state.offer() : [];
     const session = live ? liveSession(vad, state.lang, offered) : pipelineSession(vad, sessionConfig(settings));
+    // GPT-Live: one story part per hand-off (see ToolOptions); the same steps run from our code (see direct.ts).
+    const steps = makeStorySteps(state, (m) => void ui(m), live ? { minPartGapMs: MIN_PART_GAP_MS, throughQuestion: true } : {});
+    const speakIn = SPEAK_IN[state.lang];
+    let handoffs: ReturnType<typeof watchHandoffs> | undefined;
 
     const life = createLifecycle({
       session,
@@ -227,6 +265,19 @@ export default defineAgent({
       disclosureText: DISCLOSURE_TEXT[state.lang],
       storyGoesOn: live ? () => state.storyGoesOn : undefined,
       msSinceLastPart: live ? () => state.msSinceLastPart() : undefined,
+      direct: live
+        ? {
+            pick: (id) => {
+              if (state.current?.id === id && state.storyUnderWay) return null;
+              const card = offered.find((c) => c.id === id);
+              const step = steps.start(id, DIRECT_MAX_WORDS);
+              return tellLine(step, { kind: "pick", title: card?.title ?? state.current?.title ?? id }, speakIn);
+            },
+            answer: (label) => tellLine(steps.next(DIRECT_MAX_WORDS), { kind: "answer", label }, speakIn),
+            goOn: () => tellLine(steps.next(DIRECT_MAX_WORDS), { kind: "goOn" }, speakIn),
+          }
+        : undefined,
+      handoffBusy: live ? () => handoffs?.busy() ?? false : undefined,
       // The session has drained: give the last audio a moment, close the room (the page's mic too), end the job.
       leave: async (reason) => {
         await new Promise((r) => setTimeout(r, LEAVE_GRACE_MS));
@@ -246,8 +297,7 @@ export default defineAgent({
         : (t) => session.say(t, { allowInterruptions: false, addToChatCtx: false }),
     });
 
-    // GPT-Live: one story part per hand-off (see ToolOptions).
-    const tools = makeTools(state, (m) => void ui(m), life.end, live ? { minPartGapMs: MIN_PART_GAP_MS, throughQuestion: true } : {});
+    const tools = makeTools(state, (m) => void ui(m), life.end, {}, steps);
     // GPT-Live's voice can't call list_stories itself, so tonight's stories are picked up front (and shown as cards).
     const agent = live
       ? new LiveNaniAgent(
@@ -272,7 +322,8 @@ export default defineAgent({
       session.on(voice.AgentSessionEventTypes.UserInputTranscribed, (ev) => {
         const text = ev.isFinal ? ev.transcript.trim() : "";
         if (!text) return;
-        state.childSaid(text);
+        // Heard while Nani talks: maybe her own voice echoed back, so not taken as the answer to her question.
+        state.childSaid(text, session.agentState !== "speaking");
         life.heard(text); // "stop" then "yes": the session ends for sure
         // Checked even while Nani says good night: disclose() overrides a good night and ignores repeats.
         // checkChild runs the phrase list first, then the classifier.
@@ -293,6 +344,7 @@ export default defineAgent({
 
     // A quiet child: one gentle check-in, then (our own timer) good night.
     session.on(voice.AgentSessionEventTypes.UserStateChanged, (ev) => life.onUserState(ev.newState));
+    session.on(voice.AgentSessionEventTypes.AgentStateChanged, (ev) => life.onAgentState(ev.newState));
     // Every close (our drain after an ending, a provider error, the child leaving) runs the same end path once.
     session.on(voice.AgentSessionEventTypes.Close, (ev) => {
       if (ev.error) console.warn(`[nani] session closed on error (${ev.error.type ?? "error"})`);
@@ -300,6 +352,13 @@ export default defineAgent({
     });
 
     await session.start({ agent, room: ctx.room });
+    if (live) {
+      try {
+        handoffs = watchHandoffs((agent as LiveNaniAgent).duplexSession as unknown as Parameters<typeof watchHandoffs>[0]);
+      } catch (e) {
+        console.warn(`[nani] hand-off watch unavailable (${e instanceof Error ? e.message : "error"})`);
+      }
+    }
     life.startClock();
     ctx.addShutdownCallback(async () => life.dispose());
     if (offered.length) void ui({ type: "stories", cards: offered });
